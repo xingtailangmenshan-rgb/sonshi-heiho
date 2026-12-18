@@ -1,0 +1,6 @@
+{
+  "name": "孫子・皇輿図 — 皇帝国家運営シミュレーション",
+  "description": "皇帝となり孫子の兵法を活かして国家を繁栄・存続させる、神様視点のドット絵風グリッド戦略シミュレーション（フェーズ1）。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
