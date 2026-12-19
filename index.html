@@ -1660,37 +1660,38 @@
     }
 
     .flag-preset-grid {
-      display: none;
+      display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
-      padding: 8px;
+      gap: 8px;
+      padding: 10px;
       background-color: #0e1014;
       border: 1px solid var(--border-sumi);
-      margin-top: 8px;
-    }
-
-    .flag-preset-grid.open {
-      display: grid;
+      max-height: min(62vh, 460px);
+      overflow-y: auto;
     }
 
     .flag-preset-item {
-      padding: 3px;
+      padding: 5px;
       background-color: var(--ink-surface);
       border: 1px solid var(--border-sumi);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 4px;
+      color: var(--washi);
+      transition: border-color 0.14s ease, background-color 0.14s ease;
     }
 
     .flag-preset-item:hover {
       border-color: var(--gold-dim);
+      background-color: #1f1b15;
     }
 
     .flag-preset-item.active {
       border-color: var(--gold);
       background-color: #2b2318;
+      box-shadow: 0 0 0 1px var(--gold) inset;
     }
 
     .flag-preset-item canvas {
@@ -1698,6 +1699,22 @@
       height: auto;
       display: block;
       image-rendering: pixelated;
+    }
+
+    .flag-preset-item .flag-preset-label {
+      font-size: 10px;
+      line-height: 1.2;
+      color: var(--washi-muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .flag-preset-item.active .flag-preset-label {
+      color: var(--gold);
+      font-weight: 700;
     }
 
     .color-swatch-grid {
@@ -2419,10 +2436,9 @@
               </button>
               <div style="display:flex;flex-direction:column;gap:4px;">
                 <span id="foundingFlagName" style="font-size:13px;font-weight:700;color:var(--washi);">藍地金輪「皇」</span>
-                <span style="font-size:11px;color:var(--washi-muted);">枠を押すと20種の候補から選び直せます</span>
+                <span style="font-size:11px;color:var(--washi-muted);">枠を押すと独立ポップアップで20種から選べます</span>
               </div>
             </div>
-            <div class="flag-preset-grid" id="foundingFlagGrid"></div>
           </div>
         </div>
         <div class="report-box" style="display:flex;flex-direction:column;gap:10px;">
@@ -2451,6 +2467,17 @@
         <button type="button" class="btn-sumi" id="btnFoundingCancel">候補選択へ戻る</button>
         <button type="button" class="btn-sumi btn-gold" id="btnFoundingStart">建国して開始</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Independent Flag Picker Popup Modal (layered over foundingModal) -->
+  <div class="modal-backdrop hidden" id="flagPickerModal" role="dialog" aria-modal="true" aria-labelledby="flagPickerTitle" style="z-index:75;">
+    <div class="lacquer modal-card" style="width:min(680px,96%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="flagPickerTitle">国旗を選択（20種類）</h2>
+        <button type="button" class="btn-sumi" id="btnCloseFlagPicker">閉じる</button>
+      </div>
+      <div class="flag-preset-grid" id="flagPickerGrid"></div>
     </div>
   </div>
 
@@ -2696,6 +2723,8 @@
     const SEA_LEVEL = 0.5;
     const MAX_ELEVATION = 20.0;
     const MAX_BUILD_SLOPE = 0.55;
+    const ELEV_Y_SCALE = 1.5; // Logical 0.5 -> rendered Y 0.75 (20.0 -> 30.0)
+    const elevToWorldY = (h) => (Number.isFinite(h) ? h : 0) * ELEV_Y_SCALE;
 
     const BIOME = {
       WATER: 0,
@@ -2712,9 +2741,10 @@
       PLAINS: 2,
       FOREST: 3,
       ROCK: 4,
-      SNOW: 5
+      SNOW: 5,
+      SAND: 6
     };
-    const SURFACE_NAMES = ['海域・河川', '沼地', '平野・草地', '森林', '岩肌・山地', '積雪・山頂'];
+    const SURFACE_NAMES = ['海域・河川', '沼地', '平野・草地', '森林', '岩肌・山地', '積雪・山頂', '砂地'];
 
     const SEASONS = [
       { id: 'spring', name: '春', foodMult: 1.0,  fogCol: 0x222930 },
@@ -3120,6 +3150,13 @@
           ctx.fillStyle = '#e4ebf2'; ctx.fillRect(0, 0, 16, 16);
           ctx.fillStyle = '#f4f8fc'; ctx.fillRect(1, 1, 5, 4); ctx.fillRect(9, 8, 6, 4);
           ctx.fillStyle = '#c8d6e6'; ctx.fillRect(0, 10, 5, 3); ctx.fillRect(10, 2, 4, 3);
+        });
+
+        this.textures.sand = this.makeCanvasTexture(16, 16, (ctx) => {
+          ctx.fillStyle = '#ccb684'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#d9c596'; ctx.fillRect(1, 1, 4, 2); ctx.fillRect(9, 5, 5, 2); ctx.fillRect(3, 11, 4, 2);
+          ctx.fillStyle = '#b9a06f'; ctx.fillRect(6, 3, 3, 2); ctx.fillRect(11, 10, 3, 2); ctx.fillRect(0, 8, 2, 2);
+          ctx.fillStyle = '#a38b5d'; ctx.fillRect(4, 7, 1, 1); ctx.fillRect(13, 2, 1, 1); ctx.fillRect(8, 13, 1, 1);
         });
 
         this.nationCitizenCache = new Map();
@@ -3537,14 +3574,48 @@
       return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
     }
 
-    function fbm(x, y, seed) {
-      // Grand macro octaves for sweeping continental mountain ranges and expansive valleys
+    const PERLIN_GRADS = [
+      [1, 1], [-1, 1], [1, -1], [-1, -1],
+      [1, 0], [-1, 0], [0, 1], [0, -1]
+    ];
+
+    function perlinFade(t) {
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    function perlinGrad(ix, iy, fx, fy, seed) {
+      let h = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
+      h = ((h ^ (h >> 13)) * 1274126177) | 0;
+      const g = PERLIN_GRADS[((h ^ (h >> 16)) >>> 0) & 7];
+      return g[0] * fx + g[1] * fy;
+    }
+
+    function perlin2D(x, y, scale, seed) {
+      const sx = x / scale, sy = y / scale;
+      const ix = Math.floor(sx), iy = Math.floor(sy);
+      const fx = sx - ix, fy = sy - iy;
+      const u = perlinFade(fx), v = perlinFade(fy);
+      const n00 = perlinGrad(ix, iy, fx, fy, seed);
+      const n10 = perlinGrad(ix + 1, iy, fx - 1, fy, seed);
+      const n01 = perlinGrad(ix, iy + 1, fx, fy - 1, seed);
+      const n11 = perlinGrad(ix + 1, iy + 1, fx - 1, fy - 1, seed);
+      const nx0 = n00 + (n10 - n00) * u;
+      const nx1 = n01 + (n11 - n01) * u;
+      return Math.max(0, Math.min(1, 0.5 + (nx0 + (nx1 - nx0) * v) * 0.72));
+    }
+
+    function perlinFbm(x, y, seed) {
+      // Minecraft-style octave-composed Perlin noise (macro continent + mid hills + fine micro-terrain)
       return (
-        valueNoise(x, y, 118, seed) * 0.54 +
-        valueNoise(x, y, 48, seed + 17) * 0.27 +
-        valueNoise(x, y, 18, seed + 41) * 0.13 +
-        valueNoise(x, y, 7, seed + 83) * 0.06
+        perlin2D(x, y, 132, seed) * 0.52 +
+        perlin2D(x, y, 58, seed + 23) * 0.28 +
+        perlin2D(x, y, 22, seed + 59) * 0.14 +
+        perlin2D(x, y, 9, seed + 97) * 0.06
       );
+    }
+
+    function fbm(x, y, seed) {
+      return perlinFbm(x, y, seed);
     }
 
     function countZoneBiomes(biome, buildable, minX, minZ, size = 50) {
@@ -3732,13 +3803,15 @@
       const moistField = new Float32Array(total);
       const plainsField = new Float32Array(total);
 
-      // Directional rotated ridge axes for connected mountain chains & passes
+      // =====================================================================
+      // STEP 1: Base Terrain Generation (NO rivers yet)
+      // Octave-composed Perlin noise + non-linear power steepening (0..10 high-elev steps)
+      // =====================================================================
       const ang1 = hash2D(3, 7, seed) * Math.PI;
       const ang2 = ang1 + 0.85 + hash2D(11, 17, seed) * 0.65;
       const c1 = Math.cos(ang1), s1 = Math.sin(ang1);
       const c2 = Math.cos(ang2), s2 = Math.sin(ang2);
 
-      // Coastal dropoff angle so each seed has expansive oceans, bays & estuaries
       const seaAngle = hash2D(29, 43, seed) * Math.PI * 2;
       const seaDx = Math.cos(seaAngle), seaDz = Math.sin(seaAngle);
 
@@ -3748,35 +3821,34 @@
       for (let z = 0; z < MAP_SIZE; z++) {
         for (let x = 0; x < MAP_SIZE; x++) {
           const idx = z * MAP_SIZE + x;
-          const e = fbm(x, z, seed);
-          const warpX = x + (valueNoise(x + 40, z + 15, 96, seed + 131) - 0.5) * 48;
-          const warpZ = z + (valueNoise(x + 190, z + 75, 96, seed + 173) - 0.5) * 48;
+          const e = perlinFbm(x, z, seed);
+          const warpX = x + (perlin2D(x + 40, z + 15, 96, seed + 131) - 0.5) * 44;
+          const warpZ = z + (perlin2D(x + 190, z + 75, 96, seed + 173) - 0.5) * 44;
 
           const u1 = warpX * c1 - warpZ * s1;
           const v1 = warpX * s1 + warpZ * c1;
-          const ridge1 = 1.0 - Math.abs(valueNoise(u1 * 0.54 + 120, v1 * 1.32 + 120, 90, seed + 201) * 2.0 - 1.0);
+          const ridge1 = 1.0 - Math.abs(perlin2D(u1 * 0.56 + 120, v1 * 1.28 + 120, 88, seed + 201) * 2.0 - 1.0);
 
           const u2 = warpX * c2 - warpZ * s2;
           const v2 = warpX * s2 + warpZ * c2;
-          const ridge2 = 1.0 - Math.abs(valueNoise(u2 * 0.68 + 40, v2 * 1.24 + 200, 44, seed + 257) * 2.0 - 1.0);
+          const ridge2 = 1.0 - Math.abs(perlin2D(u2 * 0.72 + 40, v2 * 1.22 + 200, 44, seed + 257) * 2.0 - 1.0);
 
-          const detailRidge = 1.0 - Math.abs(valueNoise(warpX * 1.2 + 80, warpZ * 1.2 + 160, 26, seed + 293) * 2.0 - 1.0);
+          const detailRidge = 1.0 - Math.abs(perlin2D(warpX * 1.25 + 80, warpZ * 1.25 + 160, 24, seed + 293) * 2.0 - 1.0);
 
-          // Continental gradient: expansive surrounding seas & natural mainland landmass
           const nx = (x - MAP_SIZE * 0.5) / (MAP_SIZE * 0.5);
           const nz = (z - MAP_SIZE * 0.5) / (MAP_SIZE * 0.5);
           const seaProj = nx * seaDx + nz * seaDz;
           const edgeDist = Math.hypot(nx, nz);
-          const seaDrop = Math.max(0, seaProj - 0.14) * 0.44 + Math.max(0, edgeDist - 0.78) * 0.34;
-          const basinGuard = Math.max(0, 0.44 - Math.hypot(nx * 1.05, nz * 1.05)) * 0.14;
+          const seaDrop = Math.max(0, seaProj - 0.12) * 0.46 + Math.max(0, edgeDist - 0.76) * 0.36;
+          const basinGuard = Math.max(0, 0.42 - Math.hypot(nx * 1.05, nz * 1.05)) * 0.14;
 
-          const passVal = valueNoise(x + 260, z + 170, 74, seed + 307);
-          const passCut = Math.max(0, 0.40 - passVal) * 0.18;
+          const passVal = perlin2D(x + 260, z + 170, 74, seed + 307);
+          const passCut = Math.max(0, 0.42 - passVal) * 0.16;
 
           const rVal =
-            e * 0.36 +
-            Math.pow(ridge1, 1.85) * 0.42 +
-            Math.pow(ridge2, 1.75) * 0.22 +
+            e * 0.38 +
+            Math.pow(ridge1, 1.8) * 0.40 +
+            Math.pow(ridge2, 1.7) * 0.22 +
             Math.pow(detailRidge, 2.0) * 0.08 +
             basinGuard -
             seaDrop -
@@ -3786,18 +3858,18 @@
           if (rVal > maxRaw) maxRaw = rVal;
           if (rVal < minRaw) minRaw = rVal;
 
-          const mMacro = valueNoise(x + 310, z + 90, 98, seed + 311);
-          const mMid = valueNoise(x + 60, z + 140, 36, seed + 359);
-          const mFine = valueNoise(x + 180, z + 220, 15, seed + 409);
-          moistField[idx] = mMacro * 0.62 + mMid * 0.28 + mFine * 0.10;
+          moistField[idx] =
+            perlin2D(x + 310, z + 90, 96, seed + 311) * 0.58 +
+            perlin2D(x + 60, z + 140, 38, seed + 359) * 0.28 +
+            perlin2D(x + 180, z + 220, 14, seed + 409) * 0.14;
 
-          const pMacro = valueNoise(x + 90, z + 280, 92, seed + 503);
-          const pMid = valueNoise(x + 210, z + 60, 30, seed + 547);
-          plainsField[idx] = pMacro * 0.72 + pMid * 0.28;
+          plainsField[idx] =
+            perlin2D(x + 90, z + 280, 92, seed + 503) * 0.68 +
+            perlin2D(x + 210, z + 60, 28, seed + 547) * 0.32;
         }
       }
 
-      // Normalize moistField & plainsField to full [0, 1] (valueNoise range is narrower than 0..1)
+      // Normalize moistField & plainsField to full [0, 1]
       let minM = Infinity, maxM = -Infinity, minP = Infinity, maxP = -Infinity;
       for (let i = 0; i < total; i++) {
         if (moistField[i] < minM) minM = moistField[i];
@@ -3812,43 +3884,56 @@
         plainsField[i] = (plainsField[i] - minP) / pSpan;
       }
 
-      // Power-law elevation curve up to MAX_ELEVATION = 20.0 with expansive ocean (~40% sea tiles via quantile)
+      // Quantile sea threshold (~42%~45% ocean so 海 is reliably the largest area)
       const rawSpan = Math.max(0.001, maxRaw - minRaw);
       const hist = new Uint32Array(256);
       for (let i = 0; i < total; i++) {
         const bin = Math.min(255, Math.max(0, Math.floor(((rawField[i] - minRaw) / rawSpan) * 255)));
         hist[bin]++;
       }
-      const targetSeaRatio = 0.39 + hash2D(71, 103, seed) * 0.04; // 39%~43% sea -> naturally largest biome
+      const targetSeaRatio = 0.42 + hash2D(71, 103, seed) * 0.03;
       const targetSeaCount = Math.floor(total * targetSeaRatio);
-      let acc = 0, seaBin = 96;
+      let acc = 0, seaBin = 104;
       for (let b = 0; b < 256; b++) {
         acc += hist[b];
         if (acc >= targetSeaCount) { seaBin = b; break; }
       }
-      const seaNorm = Math.max(0.18, Math.min(0.68, (seaBin + 0.5) / 256));
+      const seaNorm = Math.max(0.18, Math.min(0.72, (seaBin + 0.5) / 256));
 
-      for (let i = 0; i < total; i++) {
-        const n = Math.min(1, Math.max(0, (rawField[i] - minRaw) / rawSpan));
-        if (n <= seaNorm) {
-          height[i] = 0.0;
-        } else {
-          const lt = (n - seaNorm) / Math.max(0.001, 1.0 - seaNorm);
-          // Power curve p=2.25 keeps lowlands (1..3) flat and makes alpine peaks soar to 20.0
-          height[i] = 1.0 + Math.pow(lt, 2.25) * (MAX_ELEVATION - 1.0);
+      // Non-linear height formula: h = 0.5 + (MAX - 0.5) * n^2.35
+      // plus steep high-elevation crag amplification (0..10 step jumps near alpine peaks)
+      for (let z = 0; z < MAP_SIZE; z++) {
+        for (let x = 0; x < MAP_SIZE; x++) {
+          const i = z * MAP_SIZE + x;
+          const n = Math.min(1, Math.max(0, (rawField[i] - minRaw) / rawSpan));
+          if (n <= seaNorm) {
+            height[i] = 0.0;
+          } else {
+            const lt = (n - seaNorm) / Math.max(0.001, 1.0 - seaNorm);
+            let h = 0.5 + Math.pow(lt, 2.35) * (MAX_ELEVATION - 0.5);
+            if (h > 7.5) {
+              const altT = Math.min(1.0, (h - 7.5) / (MAX_ELEVATION - 7.5));
+              const crag = perlin2D(x, z, 6.8, seed + 701) * 2.0 - 1.0;
+              const sharpSpike = (hash2D(x, z, seed + 743) - 0.5) * 2.0;
+              // Amplify step delta width smoothly up to 0..10.0 near peak while keeping lowlands flat
+              const delta = (crag * 2.7 + sharpSpike * 1.4) * Math.pow(altT, 1.75);
+              h = Math.max(7.0, Math.min(MAX_ELEVATION, h + delta));
+            }
+            height[i] = h;
+          }
         }
       }
 
-      // Pre-smooth lowlands softly prior to river carving & 0.5-unit quantization
+      // Gently flatten lowlands (0.5..4.5) so plains/swamps are calm & highly buildable
       const smoothTmp = new Float32Array(total);
       for (let z = 1; z < MAP_SIZE - 1; z++) {
         for (let x = 1; x < MAP_SIZE - 1; x++) {
           const idx = z * MAP_SIZE + x;
           const h = height[idx];
-          if (h > 0 && h < 5.5) {
+          if (h > 0 && h < 4.5) {
             const avg = (height[idx - 1] + height[idx + 1] + height[idx - MAP_SIZE] + height[idx + MAP_SIZE] + h * 2.0) / 6.0;
-            const blend = h < 2.8 ? 0.72 : (1.0 - (h - 2.8) / 2.7) * 0.72;
-            smoothTmp[idx] = Math.max(1.0, h + (avg - h) * blend);
+            const blend = h < 2.2 ? 0.78 : (1.0 - (h - 2.2) / 2.3) * 0.78;
+            smoothTmp[idx] = Math.max(0.5, h + (avg - h) * blend);
           } else {
             smoothTmp[idx] = h;
           }
@@ -3861,17 +3946,19 @@
         }
       }
 
-      // Guarantee alpine peaks hit 20.0
+      // Guarantee mountain peaks hit MAX_ELEVATION = 20.0
       let maxH = 0;
       for (let i = 0; i < total; i++) if (height[i] > maxH) maxH = height[i];
       if (maxH > 2.0 && maxH < MAX_ELEVATION - 0.1) {
-        const scaleUp = (MAX_ELEVATION - 1.0) / (maxH - 1.0);
+        const scaleUp = (MAX_ELEVATION - 0.5) / (maxH - 0.5);
         for (let i = 0; i < total; i++) {
-          if (height[i] > 1.0) height[i] = 1.0 + (height[i] - 1.0) * scaleUp;
+          if (height[i] > 0.5) height[i] = Math.min(MAX_ELEVATION, 0.5 + (height[i] - 0.5) * scaleUp);
         }
       }
 
-      // Identify high-elevation headwater sources across ridge lines
+      // =====================================================================
+      // STEP 2: River Generation (headwaters -> V-valleys -> meandering -> deltas)
+      // =====================================================================
       const headwaters = [];
       const candSources = [];
       for (let z = 34; z < MAP_SIZE - 34; z += 18) {
@@ -3879,21 +3966,20 @@
           const jx = x + Math.floor((hash2D(x, z, seed + 613) - 0.5) * 10);
           const jz = z + Math.floor((hash2D(x, z, seed + 619) - 0.5) * 10);
           const h = height[jz * MAP_SIZE + jx];
-          if (h >= 7.0 && h <= 17.0) {
+          if (h >= 7.0 && h <= 17.5) {
             candSources.push({ x: jx, z: jz, h });
           }
         }
       }
       candSources.sort((a, b) => b.h - a.h);
-      const targetRivers = 8;
+      const targetRivers = 7;
       for (const s of candSources) {
         if (headwaters.length >= targetRivers) break;
-        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 62)) {
+        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 68)) {
           headwaters.push(s);
         }
       }
 
-      // Trace hydrological rivers downhill using riverOwner (prevents self-termination on own bank)
       const visited = new Uint8Array(total);
       const isRiverMask = new Uint8Array(total);
       const riverOwner = new Uint8Array(total);
@@ -4015,9 +4101,9 @@
         }
       }
 
-      // QUANTIZE to crisp HD-2D blocky 0.5-unit steps (sea bed = 0.0, water surface >= 0.5, land = 1.0..20.0)
+      // Snap ALL heights to crisp 0.5-unit steps (sea = 0.0, river bed = waterHeight - 0.5, land = 0.5..20.0)
       for (let i = 0; i < total; i++) {
-        if (height[i] <= SEA_LEVEL) {
+        if (height[i] <= 0.05 && isRiverMask[i] === 0) {
           height[i] = 0.0;
           waterHeight[i] = SEA_LEVEL;
         } else if (isRiverMask[i] === 1) {
@@ -4025,116 +4111,189 @@
           waterHeight[i] = qWater;
           height[i] = Math.max(0.0, qWater - 0.5);
         } else {
-          height[i] = Math.max(1.0, Math.min(MAX_ELEVATION, Math.round(height[i] * 2) / 2));
+          height[i] = Math.max(0.5, Math.min(MAX_ELEVATION, Math.round(height[i] * 2) / 2));
           waterHeight[i] = -1;
         }
       }
 
-      // Ensure at least one peak reaches 20.0 cleanly after quantization
+      // Guarantee mountain peak reaches exactly 20.0 after quantization
       let qMax = 0;
       for (let i = 0; i < total; i++) if (height[i] > qMax) qMax = height[i];
       if (qMax >= 10.0 && qMax < MAX_ELEVATION) {
-        const sc = (MAX_ELEVATION - 1.0) / (qMax - 1.0);
+        const sc = (MAX_ELEVATION - 0.5) / (qMax - 0.5);
         for (let i = 0; i < total; i++) {
-          if (height[i] >= 1.0 && isRiverMask[i] === 0) {
-            height[i] = Math.max(1.0, Math.min(MAX_ELEVATION, Math.round((1.0 + (height[i] - 1.0) * sc) * 2) / 2));
+          if (height[i] >= 0.5 && isRiverMask[i] === 0) {
+            height[i] = Math.max(0.5, Math.min(MAX_ELEVATION, Math.round((0.5 + (height[i] - 0.5) * sc) * 2) / 2));
           }
         }
       }
 
-      // Fast river/sea distance transform (for swamps hugging rivers & lush riverside forests)
-      const riverDist = new Uint8Array(total).fill(255);
-      for (let i = 0; i < total; i++) {
-        if (isRiverMask[i] === 1 || height[i] <= SEA_LEVEL) riverDist[i] = 0;
-      }
-      for (let z = 1; z < MAP_SIZE; z++) {
-        for (let x = 1; x < MAP_SIZE; x++) {
-          const idx = z * MAP_SIZE + x;
-          const m = Math.min(riverDist[idx - 1], riverDist[idx - MAP_SIZE]) + 1;
-          if (m < riverDist[idx]) riverDist[idx] = m;
+      // =====================================================================
+      // STEP 3: Biome Elevation Ranges & Priority Overwrite Rules
+      // Distances: riverDist (river-only), seaDist (sea-only), combined waterDist
+      // =====================================================================
+      const runDistTransform = (distArr) => {
+        for (let z = 1; z < MAP_SIZE; z++) {
+          for (let x = 1; x < MAP_SIZE; x++) {
+            const idx = z * MAP_SIZE + x;
+            const m = Math.min(distArr[idx - 1], distArr[idx - MAP_SIZE]) + 1;
+            if (m < distArr[idx]) distArr[idx] = m;
+          }
         }
-      }
-      for (let z = MAP_SIZE - 2; z >= 0; z--) {
-        for (let x = MAP_SIZE - 2; x >= 0; x--) {
-          const idx = z * MAP_SIZE + x;
-          const m = Math.min(riverDist[idx + 1], riverDist[idx + MAP_SIZE]) + 1;
-          if (m < riverDist[idx]) riverDist[idx] = m;
+        for (let z = MAP_SIZE - 2; z >= 0; z--) {
+          for (let x = MAP_SIZE - 2; x >= 0; x--) {
+            const idx = z * MAP_SIZE + x;
+            const m = Math.min(distArr[idx + 1], distArr[idx + MAP_SIZE]) + 1;
+            if (m < distArr[idx]) distArr[idx] = m;
+          }
         }
-      }
+      };
 
-      // Compute block-step slope
+      const riverDist = new Uint8Array(total).fill(255);
+      const seaDist = new Uint8Array(total).fill(255);
+      const waterDist = new Uint8Array(total).fill(255);
+      for (let i = 0; i < total; i++) {
+        const isRiver = isRiverMask[i] === 1;
+        const isSea = !isRiver && height[i] <= 0.0;
+        if (isRiver) riverDist[i] = 0;
+        if (isSea) seaDist[i] = 0;
+        if (isRiver || isSea) waterDist[i] = 0;
+      }
+      runDistTransform(riverDist);
+      runDistTransform(seaDist);
+      runDistTransform(waterDist);
+
+      // Compute 1-tile max diff (stored in slope[]) and 2-tile max diff (Manhattan dist == 2)
+      const lockedRock = new Uint8Array(total);
+      const lockedRiverForest = new Uint8Array(total);
+      const lockedSand = new Uint8Array(total);
+
       for (let z = 0; z < MAP_SIZE; z++) {
         for (let x = 0; x < MAP_SIZE; x++) {
           const idx = z * MAP_SIZE + x;
           const h = height[idx];
-          let maxDiff = 0;
-          if (x > 0) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx - 1]));
-          if (x < MAP_SIZE - 1) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx + 1]));
-          if (z > 0) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx - MAP_SIZE]));
-          if (z < MAP_SIZE - 1) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx + MAP_SIZE]));
-          slope[idx] = maxDiff;
+          let d1 = 0;
+          if (x > 0) d1 = Math.max(d1, Math.abs(h - height[idx - 1]));
+          if (x < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(h - height[idx + 1]));
+          if (z > 0) d1 = Math.max(d1, Math.abs(h - height[idx - MAP_SIZE]));
+          if (z < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(h - height[idx + MAP_SIZE]));
+          slope[idx] = d1;
+
+          let d2 = 0;
+          if (x > 1) d2 = Math.max(d2, Math.abs(h - height[idx - 2]));
+          if (x < MAP_SIZE - 2) d2 = Math.max(d2, Math.abs(h - height[idx + 2]));
+          if (z > 1) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE * 2]));
+          if (z < MAP_SIZE - 2) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE * 2]));
+          if (x > 0 && z > 0) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE - 1]));
+          if (x < MAP_SIZE - 1 && z > 0) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE + 1]));
+          if (x > 0 && z < MAP_SIZE - 1) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE - 1]));
+          if (x < MAP_SIZE - 1 && z < MAP_SIZE - 1) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE + 1]));
+
+          const isWater = (height[idx] <= 0.0 || isRiverMask[idx] === 1);
+          if (!isWater && (d1 >= 2.5 || d2 >= 4.0)) {
+            lockedRock[idx] = 1;
+          }
         }
       }
 
-      // Assign Surface & Biome respecting elevation limits (snow 17..20, rock 8..20, forest <= 6, plains <= 10, swamp <= 2.5)
+      // Base Biome Assignment by strict elevation ranges:
+      // 海 0.0 | 沼地 0.5–1.5 | 平野 0.5–5.0 | 森林 1.0–10.0 | 岩肌 9.0–20.0 (雪 17.0–20.0)
       for (let z = 0; z < MAP_SIZE; z++) {
         for (let x = 0; x < MAP_SIZE; x++) {
           const idx = z * MAP_SIZE + x;
           const h = height[idx];
           const sl = slope[idx];
-          const rd = riverDist[idx];
+          const wd = waterDist[idx];
           const m = moistField[idx];
           const p = plainsField[idx];
 
-          if (h <= SEA_LEVEL || isRiverMask[idx] === 1) {
+          if (h <= 0.0 || isRiverMask[idx] === 1) {
             surface[idx] = SURFACE.WATER;
             biome[idx] = BIOME.WATER;
+            buildable[idx] = 0;
+          } else if (lockedRock[idx] === 1) {
+            // Priority 1: Steep slope (>=2.5 in 1 tile or >=4.0 in 2 tiles) -> Forced ROCK
+            surface[idx] = SURFACE.ROCK;
+            biome[idx] = BIOME.MOUNTAIN;
             buildable[idx] = 0;
           } else if (h >= 17.0) {
             surface[idx] = SURFACE.SNOW;
             biome[idx] = BIOME.MOUNTAIN;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
-          } else if ((h >= 8.0 && (sl >= 0.5 || h >= 10.5)) || (h >= 6.5 && sl >= 1.5)) {
-            surface[idx] = SURFACE.ROCK;
-            biome[idx] = BIOME.MOUNTAIN;
+          } else if (h >= 9.0) {
+            if (h <= 10.0 && m > 0.62 && p < 0.45) {
+              surface[idx] = SURFACE.FOREST;
+              biome[idx] = BIOME.FOREST;
+            } else {
+              surface[idx] = SURFACE.ROCK;
+              biome[idx] = BIOME.MOUNTAIN;
+            }
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
-          } else if (rd <= 6 && h <= 2.5 && sl <= 0.5 && m > 0.58) {
+          } else if (h >= 0.5 && h <= 1.5 && wd <= 12 && sl <= 0.5 && m > 0.60) {
             surface[idx] = SURFACE.SWAMP;
             biome[idx] = BIOME.SWAMP;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
-          } else if (h <= 6.0 && (m + (rd <= 12 ? 0.24 : 0) - p * 0.24) > 0.36) {
+          } else if (h >= 1.0 && h <= 10.0 && (m - p * 0.30) > 0.38) {
             surface[idx] = SURFACE.FOREST;
             biome[idx] = BIOME.FOREST;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
-          } else if (h <= 10.0) {
+          } else if (h >= 0.5 && h <= 5.0) {
             surface[idx] = SURFACE.PLAINS;
             biome[idx] = BIOME.PLAINS;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
           } else {
-            surface[idx] = SURFACE.ROCK;
-            biome[idx] = BIOME.MOUNTAIN;
+            // 5.5..8.5: forest (within range 1.0..10.0)
+            surface[idx] = SURFACE.FOREST;
+            biome[idx] = BIOME.FOREST;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
           }
         }
       }
 
-      // Deterministic biome balance enforcement: ALWAYS satisfy 海 ＞ 森林 ＞ 平野 ＞ 沼地 (and swamp >= 1200)
+      // Priority 2: Near river (5..20 tiles) -> Forced FOREST (unless water or lockedRock)
+      for (let i = 0; i < total; i++) {
+        if (biome[i] === BIOME.WATER || lockedRock[i] === 1) continue;
+        const rd = riverDist[i];
+        if (rd >= 5 && rd <= 20) {
+          biome[i] = BIOME.FOREST;
+          surface[i] = SURFACE.FOREST;
+          lockedRiverForest[i] = 1;
+        }
+      }
+
+      // Priority 3: Near sea (3..15 tiles) on PLAINS -> Forced SAND surface (remains BIOME.PLAINS)
+      for (let i = 0; i < total; i++) {
+        if (biome[i] === BIOME.PLAINS && surface[i] === SURFACE.PLAINS) {
+          const sd = seaDist[i];
+          if (sd >= 3 && sd <= 15) {
+            surface[i] = SURFACE.SAND;
+            lockedSand[i] = 1;
+          }
+        }
+      }
+
+      // Deterministic biome balance enforcement: ALWAYS satisfy 海 ＞ 森林 ＞ 平野 ＞ 沼地 (preserving priority locks!)
       const tally = () => {
         biomeCounts[0] = biomeCounts[1] = biomeCounts[2] = biomeCounts[3] = biomeCounts[4] = 0;
         for (let i = 0; i < total; i++) biomeCounts[biome[i]]++;
       };
       tally();
 
-      // Step A: Ensure swamp >= 1200 (convert low riverside tiles <= 2.5)
+      const setTilePlains = (i) => {
+        biome[i] = BIOME.PLAINS;
+        surface[i] = (seaDist[i] >= 3 && seaDist[i] <= 15) ? SURFACE.SAND : SURFACE.PLAINS;
+      };
+
+      // Step A: Ensure swamp >= 1200 (convert low non-priority tiles 0.5..1.5)
       if (biomeCounts[BIOME.SWAMP] < 1200) {
         const cands = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] !== BIOME.WATER && biome[i] !== BIOME.SWAMP && height[i] <= 2.5 && riverDist[i] <= 10) {
+          if (biome[i] !== BIOME.WATER && biome[i] !== BIOME.SWAMP && lockedRock[i] === 0 && lockedRiverForest[i] === 0 && height[i] >= 0.5 && height[i] <= 1.5 && waterDist[i] <= 14) {
             cands.push(i);
           }
         }
-        cands.sort((a, b) => riverDist[a] - riverDist[b] || moistField[b] - moistField[a]);
-        for (let k = 0; k < cands.length && biomeCounts[BIOME.SWAMP] < 1400; k++) {
+        cands.sort((a, b) => waterDist[a] - waterDist[b] || moistField[b] - moistField[a]);
+        for (let k = 0; k < cands.length && biomeCounts[BIOME.SWAMP] < 1500; k++) {
           const i = cands[k];
           biomeCounts[biome[i]]--;
           biome[i] = BIOME.SWAMP;
@@ -4143,28 +4302,27 @@
         }
       }
 
-      // Step B: If swamp >= plains, convert driest swamp tiles to plains
-      if (biomeCounts[BIOME.SWAMP] >= biomeCounts[BIOME.PLAINS] - 1000) {
+      // Step B: Ensure plains > swamp + 2000
+      if (biomeCounts[BIOME.SWAMP] >= biomeCounts[BIOME.PLAINS] - 1500) {
         const sw = [];
         for (let i = 0; i < total; i++) if (biome[i] === BIOME.SWAMP) sw.push(i);
-        sw.sort((a, b) => riverDist[b] - riverDist[a] || moistField[a] - moistField[b]);
+        sw.sort((a, b) => waterDist[b] - waterDist[a] || moistField[a] - moistField[b]);
         const targetMaxSwamp = Math.max(1200, Math.floor(biomeCounts[BIOME.PLAINS] * 0.45));
         for (let k = 0; k < sw.length && biomeCounts[BIOME.SWAMP] > targetMaxSwamp; k++) {
           const i = sw[k];
-          biome[i] = BIOME.PLAINS;
-          surface[i] = SURFACE.PLAINS;
           biomeCounts[BIOME.SWAMP]--;
+          setTilePlains(i);
           biomeCounts[BIOME.PLAINS]++;
         }
       }
 
-      // Step C: Guarantee forest > plains by converting moist plains <= 6.0 into forest
+      // Step C: Guarantee forest > plains (without violating base elevation limits or priority locks)
       if (biomeCounts[BIOME.FOREST] <= biomeCounts[BIOME.PLAINS] + 2500) {
         const pl = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] === BIOME.PLAINS && height[i] <= 6.0) pl.push(i);
+          if (biome[i] === BIOME.PLAINS && lockedRock[i] === 0 && height[i] >= 1.0 && height[i] <= 10.0) pl.push(i);
         }
-        pl.sort((a, b) => (moistField[b] + (riverDist[b] <= 12 ? 0.25 : 0)) - (moistField[a] + (riverDist[a] <= 12 ? 0.25 : 0)));
+        pl.sort((a, b) => (moistField[b] + (riverDist[b] <= 24 ? 0.25 : 0)) - (moistField[a] + (riverDist[a] <= 24 ? 0.25 : 0)));
         for (let k = 0; k < pl.length && biomeCounts[BIOME.FOREST] <= biomeCounts[BIOME.PLAINS] + 3500; k++) {
           const i = pl[k];
           biome[i] = BIOME.FOREST;
@@ -4174,37 +4332,51 @@
         }
       }
 
-      // Step D: Select 5 non-overlapping 50x50 start candidates (each with plains >= 400 && forest >= 300)
-      const startCandidates = selectStartCandidates(biome, surface, height, slope, buildable, riverDist, seed);
+      // Step D: Select 5 non-overlapping 50x50 start candidates (plains >= 400 && forest >= 300)
+      const startCandidates = selectStartCandidates(biome, surface, height, slope, buildable, waterDist, seed);
 
-      // Step E: Recompute final counts & ensure sea > forest > plains > swamp strictly even after candidate patches
+      // Re-apply sand surface on any newly created plains inside candidates within 3..15 tiles of sea
+      for (const c of startCandidates) {
+        for (let z = c.minZ; z <= c.maxZ; z++) {
+          for (let x = c.minX; x <= c.maxX; x++) {
+            const idx = z * MAP_SIZE + x;
+            if (biome[idx] === BIOME.PLAINS && seaDist[idx] >= 3 && seaDist[idx] <= 15) {
+              surface[idx] = SURFACE.SAND;
+            }
+          }
+        }
+      }
+
+      // Step E: Final strict ordering check: 海 ＞ 森林 ＞ 平野 ＞ 沼地 (outside candidates & priority locks first)
+      const inCandMask = new Uint8Array(total);
+      for (const c of startCandidates) {
+        for (let z = c.minZ; z <= c.maxZ; z++) {
+          const row = z * MAP_SIZE;
+          for (let x = c.minX; x <= c.maxX; x++) inCandMask[row + x] = 1;
+        }
+      }
       tally();
       if (biomeCounts[BIOME.FOREST] >= biomeCounts[BIOME.WATER]) {
         const fo = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] === BIOME.FOREST && height[i] <= 6.0) {
-            const z = Math.floor(i / MAP_SIZE), x = i % MAP_SIZE;
-            const inCand = startCandidates.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
-            if (!inCand) fo.push(i);
+          if (biome[i] === BIOME.FOREST && lockedRiverForest[i] === 0 && height[i] >= 0.5 && height[i] <= 5.0 && inCandMask[i] === 0) {
+            fo.push(i);
           }
         }
         fo.sort((a, b) => plainsField[b] - plainsField[a]);
         const target = Math.floor((biomeCounts[BIOME.WATER] + biomeCounts[BIOME.PLAINS]) * 0.52);
-        for (let k = 0; k < fo.length && biomeCounts[BIOME.FOREST] > Math.min(biomeCounts[BIOME.WATER] - 2000, target); k++) {
+        for (let k = 0; k < fo.length && biomeCounts[BIOME.FOREST] > Math.min(biomeCounts[BIOME.WATER] - 2500, target); k++) {
           const i = fo[k];
-          biome[i] = BIOME.PLAINS;
-          surface[i] = SURFACE.PLAINS;
           biomeCounts[BIOME.FOREST]--;
+          setTilePlains(i);
           biomeCounts[BIOME.PLAINS]++;
         }
       }
       if (biomeCounts[BIOME.FOREST] <= biomeCounts[BIOME.PLAINS]) {
         const pl = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] === BIOME.PLAINS && height[i] <= 6.0) {
-            const z = Math.floor(i / MAP_SIZE), x = i % MAP_SIZE;
-            const inCand = startCandidates.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
-            if (!inCand) pl.push(i);
+          if (biome[i] === BIOME.PLAINS && lockedRock[i] === 0 && height[i] >= 1.0 && height[i] <= 10.0 && inCandMask[i] === 0) {
+            pl.push(i);
           }
         }
         pl.sort((a, b) => moistField[b] - moistField[a]);
@@ -4216,43 +4388,37 @@
           biomeCounts[BIOME.FOREST]++;
         }
       }
-      // If swamp still somehow >= plains, convert outside-candidate swamp to plains
       if (biomeCounts[BIOME.SWAMP] >= biomeCounts[BIOME.PLAINS]) {
         const sw = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] === BIOME.SWAMP) {
-            const z = Math.floor(i / MAP_SIZE), x = i % MAP_SIZE;
-            const inCand = startCandidates.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
-            if (!inCand) sw.push(i);
+          if (biome[i] === BIOME.SWAMP && inCandMask[i] === 0) {
+            sw.push(i);
           }
         }
         for (let k = 0; k < sw.length && biomeCounts[BIOME.SWAMP] >= Math.max(1200, biomeCounts[BIOME.PLAINS] - 1000); k++) {
           const i = sw[k];
-          biome[i] = BIOME.PLAINS;
-          surface[i] = SURFACE.PLAINS;
           biomeCounts[BIOME.SWAMP]--;
+          setTilePlains(i);
           biomeCounts[BIOME.PLAINS]++;
         }
       }
-
-      // If still sea <= forest (extreme edge case), deepen coastal forest tiles outside candidates into sea
+      // Last-resort sea expansion along non-river coast if forest >= water
       if (biomeCounts[BIOME.WATER] <= biomeCounts[BIOME.FOREST]) {
         const coast = [];
         for (let i = 0; i < total; i++) {
-          if (biome[i] === BIOME.FOREST && height[i] <= 1.5 && riverDist[i] <= 4) {
-            const z = Math.floor(i / MAP_SIZE), x = i % MAP_SIZE;
-            const inCand = startCandidates.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
-            if (!inCand) coast.push(i);
+          if (biome[i] !== BIOME.WATER && lockedRiverForest[i] === 0 && seaDist[i] <= 8 && height[i] <= 1.5 && inCandMask[i] === 0) {
+            coast.push(i);
           }
         }
-        for (let k = 0; k < coast.length && biomeCounts[BIOME.WATER] <= biomeCounts[BIOME.FOREST] + 1000; k++) {
+        coast.sort((a, b) => seaDist[a] - seaDist[b]);
+        for (let k = 0; k < coast.length && biomeCounts[BIOME.WATER] <= biomeCounts[BIOME.FOREST] + 1500; k++) {
           const i = coast[k];
+          biomeCounts[biome[i]]--;
           biome[i] = BIOME.WATER;
           surface[i] = SURFACE.WATER;
           height[i] = 0.0;
           waterHeight[i] = SEA_LEVEL;
           buildable[i] = 0;
-          biomeCounts[BIOME.FOREST]--;
           biomeCounts[BIOME.WATER]++;
         }
       }
@@ -4268,7 +4434,7 @@
         c.mountain = fresh.mountain;
       }
       for (let i = 0; i < total; i++) {
-        waterAptitude[i] = riverDist[i] <= 5 ? 1 : 0;
+        waterAptitude[i] = waterDist[i] <= 5 ? 1 : 0;
       }
 
       const bestZone = startCandidates[0];
@@ -4483,7 +4649,7 @@
 
       return {
         seed,
-        terrainVersion: 3,
+        terrainVersion: 4,
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
@@ -4758,7 +4924,7 @@
             if (waterAptitude[idx] === 1) waterBonus = true;
           }
         }
-        const baseY = cntH > 0 ? sumH / cntH : height[gz * MAP_SIZE + gx];
+        const baseY = elevToWorldY(cntH > 0 ? sumH / cntH : height[gz * MAP_SIZE + gx]);
         const b = {
           id,
           type,
@@ -5690,6 +5856,7 @@
           }
         }
 
+        let footBaseH = -1;
         for (let dz = 0; dz < h; dz++) {
           for (let dx = 0; dx < w; dx++) {
             const tx = gx + dx, tz = gz + dz;
@@ -5697,16 +5864,29 @@
             const bType = world.biome[idx];
             const sType = world.surface ? world.surface[idx] : bType;
             const sl = world.slope ? world.slope[idx] : 0;
+            const tileH = world.height[idx];
 
             if (bType === BIOME.WATER) {
               return { ok: false, reason: '海域・河川の上には建設できません' };
             }
-            if (sl > MAX_BUILD_SLOPE) {
-              return { ok: false, reason: '傾斜が急なため建設できません（緩斜面のみ可）' };
+            if (buildingId !== 'road') {
+              if (footBaseH < 0) {
+                footBaseH = tileH;
+              } else if (Math.abs(tileH - footBaseH) > 0.001) {
+                return { ok: false, reason: '敷地に段差があるため建設できません（同一標高の平地が必須）' };
+              }
+              if (sl > MAX_BUILD_SLOPE) {
+                return { ok: false, reason: '傾斜が急なため建設できません（緩斜面のみ可）' };
+              }
             }
             // Specific building surface rules
-            if (buildingId === 'suiden' && (sType === SURFACE.ROCK || sType === SURFACE.SNOW)) {
-              return { ok: false, reason: '岩肌や積雪地には水田を造成できません' };
+            if (buildingId === 'suiden' && (sType === SURFACE.ROCK || sType === SURFACE.SNOW || sType === SURFACE.SAND)) {
+              return {
+                ok: false,
+                reason: sType === SURFACE.SAND
+                  ? '砂地には水田を造成できません（町家は建築可）'
+                  : '岩肌や積雪地には水田を造成できません'
+              };
             }
             if (buildingId === 'machiya' && (sType === SURFACE.SWAMP || bType === BIOME.SWAMP)) {
               return { ok: false, reason: '沼地には町家（民家）を建設できません' };
@@ -5819,7 +5999,7 @@
         b.w = w;
         b.h = h;
         b.rot = rot;
-        b.baseY = cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx];
+        b.baseY = elevToWorldY(cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx]);
         b.waterBonus = waterBonus;
 
         // Clear cached paths of citizens referencing this building so they walk smoothly to the new location
@@ -5932,7 +6112,7 @@
             if (world.waterAptitude[fIdx] === 1) waterBonus = true;
           }
         }
-        const baseY = cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx];
+        const baseY = elevToWorldY(cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx]);
 
         let reqDays = def.days;
         let isEarlyInstantMachiya = false;
@@ -7406,7 +7586,7 @@
             const fb = {
               id: bid,
               type: pickType,
-              gx, gz, w: def.w, h: def.h, rot: 0, baseY: baseH,
+              gx, gz, w: def.w, h: def.h, rot: 0, baseY: elevToWorldY(baseH),
               waterBonus: false,
               state: 'ACTIVE',
               progressDays: 1,
@@ -9769,7 +9949,7 @@
         );
 
         const startAnchor = world.campAnchor || { x: 246, z: 246 };
-        this.camTarget = new THREE.Vector3(startAnchor.x * TILE_SIZE, 1.0, startAnchor.z * TILE_SIZE);
+        this.camTarget = new THREE.Vector3(startAnchor.x * TILE_SIZE, elevToWorldY(1.0), startAnchor.z * TILE_SIZE);
         this.camYaw = Math.PI * 0.25;
         this.camPitch = 0.62;
         this.visibleBounds = {
@@ -9782,22 +9962,27 @@
         this._skyColorNext = new THREE.Color();
         this._sunColorTmp = new THREE.Color();
         this._sunColorNext = new THREE.Color();
+        this._ambColorTmp = new THREE.Color();
+        this._ambColorNext = new THREE.Color();
         this._hemiSkyTmp = new THREE.Color();
         this._hemiSkyNext = new THREE.Color();
         this._hemiGroundTmp = new THREE.Color();
         this._hemiGroundNext = new THREE.Color();
 
-        // Lighting (Sun + Sky Hemisphere)
-        this.hemiLight = new THREE.HemisphereLight(0xb5cae0, 0x3b352a, 0.72);
+        // Lighting (Ambient + Sky Hemisphere + Directional Sun) synced across 24h cycle
+        this.ambientLight = new THREE.AmbientLight(0xc2d1e0, 0.36);
+        this.scene.add(this.ambientLight);
+
+        this.hemiLight = new THREE.HemisphereLight(0xb5cae0, 0x3b352a, 0.68);
         this.scene.add(this.hemiLight);
 
-        this.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
+        this.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.40);
         this.sunLight.castShadow = !this.isSoftwareGl;
         const shadowRes = this.isTouchDevice ? 512 : 1024;
         this.sunLight.shadow.mapSize.set(shadowRes, shadowRes);
         this.sunLight.shadow.camera.near = 5;
-        this.sunLight.shadow.camera.far = 260;
-        const d = 76;
+        this.sunLight.shadow.camera.far = 360;
+        const d = 88;
         this.sunLight.shadow.camera.left = -d;
         this.sunLight.shadow.camera.right = d;
         this.sunLight.shadow.camera.top = d;
@@ -9872,29 +10057,29 @@
       }
 
       initSharedBuildingMaterials() {
-        const plasterMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.plaster, roughness: 0.88, emissive: 0x5c3e18, emissiveIntensity: 0 });
-        const vermMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.vermilion, roughness: 0.68, emissive: 0x592c14, emissiveIntensity: 0 });
+        const plasterMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.plaster, roughness: 0.88, flatShading: true, emissive: 0x5c3e18, emissiveIntensity: 0 });
+        const vermMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.vermilion, roughness: 0.72, flatShading: true, emissive: 0x592c14, emissiveIntensity: 0 });
         this.nightLights.push(plasterMat, vermMat);
 
         this.sharedMats = {
-          scaf: new THREE.MeshStandardMaterial({ map: this.atlas.textures.scaffold, roughness: 0.9 }),
-          plinth: new THREE.MeshStandardMaterial({ color: 0x4b473f, roughness: 0.95 }),
-          kawara: new THREE.MeshStandardMaterial({ map: this.atlas.textures.kawara, roughness: 0.75 }),
+          scaf: new THREE.MeshStandardMaterial({ map: this.atlas.textures.scaffold, roughness: 0.9, flatShading: true }),
+          plinth: new THREE.MeshStandardMaterial({ color: 0x4b473f, roughness: 0.95, flatShading: true }),
+          kawara: new THREE.MeshStandardMaterial({ map: this.atlas.textures.kawara, roughness: 0.78, flatShading: true }),
           plaster: plasterMat,
           vermilion: vermMat,
-          stone: new THREE.MeshStandardMaterial({ color: 0x5c5850, roughness: 0.92 }),
-          gold: new THREE.MeshStandardMaterial({ color: 0xcda052, roughness: 0.35, metalness: 0.65 }),
+          stone: new THREE.MeshStandardMaterial({ color: 0x5c5850, roughness: 0.92, flatShading: true }),
+          gold: new THREE.MeshStandardMaterial({ color: 0xcda052, roughness: 0.35, metalness: 0.65, flatShading: true }),
           lantern: new THREE.MeshStandardMaterial({ color: 0xf4cf76, emissive: 0xe09f3e, emissiveIntensity: 0.75 }),
-          foreignKangaFlag: new THREE.MeshStandardMaterial({ color: 0x3b6778, roughness: 0.8 }),
-          foreignHeishaFlag: new THREE.MeshStandardMaterial({ color: 0x465c75, roughness: 0.8 }),
-          paddy: new THREE.MeshStandardMaterial({ map: this.atlas.textures.paddy, roughness: 0.35 }),
+          foreignKangaFlag: new THREE.MeshStandardMaterial({ color: 0x3b6778, roughness: 0.8, flatShading: true }),
+          foreignHeishaFlag: new THREE.MeshStandardMaterial({ color: 0x465c75, roughness: 0.8, flatShading: true }),
+          paddy: new THREE.MeshStandardMaterial({ map: this.atlas.textures.paddy, roughness: 0.45, flatShading: true }),
           ember: new THREE.MeshStandardMaterial({ color: 0xe06024, emissive: 0xe06024, emissiveIntensity: 1.5 }),
-          yard: new THREE.MeshStandardMaterial({ color: 0x786c58, roughness: 0.95 }),
-          log: new THREE.MeshStandardMaterial({ color: 0x9b764d, roughness: 0.9 }),
+          yard: new THREE.MeshStandardMaterial({ color: 0x786c58, roughness: 0.95, flatShading: true }),
+          log: new THREE.MeshStandardMaterial({ color: 0x9b764d, roughness: 0.9, flatShading: true }),
           stalls: [
-            new THREE.MeshStandardMaterial({ color: 0x9c3a2e, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0xc49545, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0x3b6778, roughness: 0.85 })
+            new THREE.MeshStandardMaterial({ color: 0x9c3a2e, roughness: 0.85, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color: 0xc49545, roughness: 0.85, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color: 0x3b6778, roughness: 0.85, flatShading: true })
           ]
         };
       }
@@ -9983,11 +10168,11 @@
       sampleTerrainHeight(wx, wz) {
         const world = this.world;
         const hArr = world?.height;
-        if (!hArr) return 1.0;
+        if (!hArr) return elevToWorldY(1.0);
         const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(wx / TILE_SIZE)));
         const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(wz / TILE_SIZE)));
         const h = hArr[gz * MAP_SIZE + gx];
-        return h <= SEA_LEVEL ? SEA_LEVEL : h;
+        return elevToWorldY(h <= SEA_LEVEL ? SEA_LEVEL : h);
       }
 
       buildTerrainColorTexture(world) {
@@ -10029,6 +10214,8 @@
               r = 0.26; g = 0.33; b = 0.24;
             } else if (surf === SURFACE.FOREST || bio === BIOME.FOREST) {
               r = 0.20; g = 0.38; b = 0.20;
+            } else if (surf === SURFACE.SAND) {
+              r = 0.80; g = 0.72; b = 0.52; // Coastal sand dot-art tone
             } else {
               // Plains: subtle highland meadow warmth
               const elevTone = Math.min(0.10, Math.max(0, (h - 2.0) * 0.015));
@@ -10068,23 +10255,21 @@
         const waterMat = new THREE.MeshStandardMaterial({
           map: this.atlas.textures.water,
           color: 0x357494,
-          roughness: 0.34,
-          metalness: 0.08,
+          roughness: 0.62,
+          metalness: 0.02,
+          flatShading: true,
           transparent: true,
           opacity: 0.88,
-          envMapIntensity: 0.16
+          envMapIntensity: 0.12
         });
-        const waterUniforms = this.waterUniforms;
         const fogU = this.fogUniforms;
         waterMat.onBeforeCompile = (shader) => {
-          shader.uniforms.uTime = waterUniforms.uTime;
           shader.uniforms.uFogTex = fogU.uFogTex;
           shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
               `#include <common>
-               uniform float uTime;
                varying vec3 vWaterWorldPos;`
             )
             .replace(
@@ -10095,14 +10280,12 @@
                  wPos = instanceMatrix * wPos;
                #endif
                wPos = modelMatrix * wPos;
-               vWaterWorldPos = wPos.xyz;
-               transformed.y += sin(wPos.x * 0.55 + uTime * 1.9) * 0.03 + cos(wPos.z * 0.58 - uTime * 1.5) * 0.025;`
+               vWaterWorldPos = wPos.xyz;`
             );
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <common>',
               `#include <common>
-               uniform float uTime;
                uniform sampler2D uFogTex;
                uniform float uMapWorldSize;
                varying vec3 vWaterWorldPos;`
@@ -10110,16 +10293,12 @@
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
-               float swell = sin(vWaterWorldPos.x * 0.7 + uTime * 1.8) * cos(vWaterWorldPos.z * 0.65 - uTime * 1.4);
-               float glint = pow(max(0.0, sin(vWaterWorldPos.x * 1.1 - vWaterWorldPos.z * 0.85 + uTime * 2.2)), 9.0);
-               diffuseColor.rgb *= (0.92 + 0.10 * swell);
-               diffuseColor.rgb += vec3(0.14, 0.19, 0.22) * glint;
                float fRaw = texture2D(uFogTex, clamp(vWaterWorldPos.xz / uMapWorldSize, 0.0, 1.0)).r;
                float fAmt = smoothstep(0.05, 0.85, fRaw);
                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
             );
         };
-        waterMat.customProgramCacheKey = () => cacheKey;
+        waterMat.customProgramCacheKey = () => `${cacheKey}-flat-clean-v2`;
         return waterMat;
       }
 
@@ -10138,21 +10317,22 @@
         });
         this.attachFogShader(this.overviewMat, 'overview-dotart-v1');
         this.overviewMesh = new THREE.Mesh(ovGeo, this.overviewMat);
-        this.overviewMesh.position.set(mapW * 0.5, 0.5, mapW * 0.5);
+        this.overviewMesh.position.set(mapW * 0.5, elevToWorldY(0.5), mapW * 0.5);
         this.overviewMesh.visible = false;
         this.overviewMesh.frustumCulled = false;
         this.scene.add(this.overviewMesh);
 
-        // 2. Crisp HD-2D Dot-Art Blocky InstancedMesh Terrain (0.5-step quantized blocks, NearestFilter)
+        // 2. Crisp HD-2D Dot-Art Blocky InstancedMesh Terrain (0.5-step quantized blocks, 1.5x visual Y scale, flatShading)
         const blockGeo = new THREE.BoxGeometry(TILE_SIZE, 1.0, TILE_SIZE);
         const tileCap = this.isTouchDevice ? 22000 : 32000;
         const surfDefs = [
           { key: 'swamp', tex: this.atlas.textures.swamp, rough: 0.88, cap: Math.floor(tileCap * 0.45) },
           { key: 'plains', tex: this.atlas.textures.plains, rough: 0.90, cap: tileCap },
+          { key: 'sand', tex: this.atlas.textures.sand, rough: 0.94, cap: Math.floor(tileCap * 0.65) },
           { key: 'forestFloor', tex: this.atlas.textures.forestFloor, rough: 0.92, cap: tileCap },
           { key: 'rock', tex: this.atlas.textures.mountain, rough: 0.95, cap: Math.floor(tileCap * 0.85) },
-          { key: 'snow', tex: this.atlas.textures.snow, rough: 0.82, cap: Math.floor(tileCap * 0.35) },
-          { key: 'seabed', tex: this.atlas.textures.water, rough: 0.72, cap: tileCap }
+          { key: 'snow', tex: this.atlas.textures.snow, rough: 0.84, cap: Math.floor(tileCap * 0.35) },
+          { key: 'seabed', tex: this.atlas.textures.water, rough: 0.82, cap: tileCap }
         ];
         this.surfaceMeshes = {};
         for (const sd of surfDefs) {
@@ -10160,9 +10340,10 @@
             map: sd.tex,
             roughness: sd.rough,
             metalness: 0.02,
+            flatShading: true,
             envMapIntensity: 0.16
           });
-          this.attachFogShader(mat, `block-${sd.key}-v1`);
+          this.attachFogShader(mat, `block-${sd.key}-v2`);
           const mesh = new THREE.InstancedMesh(blockGeo, mat, sd.cap);
           mesh.receiveShadow = !this.isSoftwareGl;
           mesh.castShadow = !this.isSoftwareGl && (sd.key === 'rock' || sd.key === 'snow');
@@ -10173,9 +10354,9 @@
           this.biomeMeshes.push(mesh);
         }
 
-        // 3. Instanced Animated Water Blocks (flat sea at SEA_LEVEL=0.5, stepped mountain/valley rivers at waterHeight)
-        const waterBlockGeo = new THREE.BoxGeometry(TILE_SIZE, 0.5, TILE_SIZE);
-        this.waterBlockMat = this.createWaterMaterial('water-block-dotart-v1');
+        // 3. Instanced Calm Dot-Art Water Blocks (flat sea at SEA_LEVEL=0.5 -> Y 0.75, stepped rivers at elevToWorldY)
+        const waterBlockGeo = new THREE.BoxGeometry(TILE_SIZE, 0.5 * ELEV_Y_SCALE, TILE_SIZE);
+        this.waterBlockMat = this.createWaterMaterial('water-block-dotart-v2');
         this.waterBlockMesh = new THREE.InstancedMesh(waterBlockGeo, this.waterBlockMat, tileCap);
         this.waterBlockMesh.frustumCulled = false;
         this.waterBlockMesh.count = 0;
@@ -10190,8 +10371,8 @@
         const treeCap = this.isTouchDevice ? 9500 : 12000;
         const treeTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 5);
         const treeTopGeo = new THREE.ConeGeometry(0.85, 1.7, 6);
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4d3a28, roughness: 0.95 });
-        const topMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.foliage, roughness: 0.85 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4d3a28, roughness: 0.95, flatShading: true });
+        const topMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.foliage, roughness: 0.85, flatShading: true });
         this.attachFogShader(trunkMat, 'trunk');
         this.attachFogShader(topMat, 'treetop');
         this.treeTrunkMesh = new THREE.InstancedMesh(treeTrunkGeo, trunkMat, treeCap);
@@ -10206,7 +10387,7 @@
         // Instanced Roads & Walls
         const infraCap = this.isTouchDevice ? 8000 : 10000;
         const roadGeo = new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.14, TILE_SIZE * 0.98);
-        const roadMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.road, roughness: 0.85 });
+        const roadMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.road, roughness: 0.88, flatShading: true });
         this.attachFogShader(roadMat, 'road');
         this.roadMesh = new THREE.InstancedMesh(roadGeo, roadMat, infraCap);
         this.roadMesh.receiveShadow = !this.isSoftwareGl;
@@ -10215,7 +10396,7 @@
         this.scene.add(this.roadMesh);
 
         const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.96, 2.3, TILE_SIZE * 0.96);
-        const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, roughness: 0.9 });
+        const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, roughness: 0.9, flatShading: true });
         this.attachFogShader(wallMat, 'wall');
         this.wallMesh = new THREE.InstancedMesh(wallGeo, wallMat, infraCap);
         this.wallMesh.castShadow = !this.isSoftwareGl;
@@ -10246,11 +10427,12 @@
         const izMaxX = (iz.maxX + 1) * TILE_SIZE;
         const izMinZ = iz.minZ * TILE_SIZE;
         const izMaxZ = (iz.maxZ + 1) * TILE_SIZE;
+        const izY = elevToWorldY(1.25);
         const izGeo = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(izMinX, 1.25, izMinZ),
-          new THREE.Vector3(izMaxX, 1.25, izMinZ),
-          new THREE.Vector3(izMaxX, 1.25, izMaxZ),
-          new THREE.Vector3(izMinX, 1.25, izMaxZ)
+          new THREE.Vector3(izMinX, izY, izMinZ),
+          new THREE.Vector3(izMaxX, izY, izMinZ),
+          new THREE.Vector3(izMaxX, izY, izMaxZ),
+          new THREE.Vector3(izMinX, izY, izMaxZ)
         ]);
         this.initialZoneOutline = new THREE.LineLoop(
           izGeo,
@@ -10303,7 +10485,7 @@
           depthWrite: true
         });
         this.fogShroudMesh = new THREE.Mesh(fogPlaneGeo, fogShroudMat);
-        this.fogShroudMesh.position.set(mapW * 0.5, 1.85, mapW * 0.5);
+        this.fogShroudMesh.position.set(mapW * 0.5, 2.35, mapW * 0.5);
         this.fogShroudMesh.renderOrder = 4;
         this.scene.add(this.fogShroudMesh);
 
@@ -10340,7 +10522,7 @@
           depthWrite: false
         });
         this.fogCloudUpperMesh = new THREE.Mesh(fogPlaneGeo, fogCloudUpperMat);
-        this.fogCloudUpperMesh.position.set(mapW * 0.5, 2.75, mapW * 0.5);
+        this.fogCloudUpperMesh.position.set(mapW * 0.5, 3.4, mapW * 0.5);
         this.fogCloudUpperMesh.renderOrder = 5;
         this.scene.add(this.fogCloudUpperMesh);
       }
@@ -11009,8 +11191,8 @@
         this.roadMesh.visible = !isOverview;
         this.wallMesh.visible = !isOverview;
         this.aptitudeMesh.visible = !isOverview;
-        if (this.fogShroudMesh) this.fogShroudMesh.position.y = isOverview ? 0.9 : 1.85;
-        if (this.fogCloudUpperMesh) this.fogCloudUpperMesh.position.y = isOverview ? 1.5 : 2.75;
+        if (this.fogShroudMesh) this.fogShroudMesh.position.y = isOverview ? 0.9 : 2.35;
+        if (this.fogCloudUpperMesh) this.fogCloudUpperMesh.position.y = isOverview ? 1.5 : 3.4;
 
         if (isOverview) {
           this.waterBlockMesh.count = 0;
@@ -11022,11 +11204,11 @@
           return;
         }
 
-        const counts = { swamp: 0, plains: 0, forestFloor: 0, rock: 0, snow: 0, seabed: 0 };
+        const counts = { swamp: 0, plains: 0, sand: 0, forestFloor: 0, rock: 0, snow: 0, seabed: 0 };
         let waterCount = 0, treeCount = 0, roadCount = 0, wallCount = 0, aptCount = 0;
         const sm = this.surfaceMeshes;
         const col = this.blockTmpColor;
-        const baseBottomY = -2.0;
+        const baseBottomY = -3.0;
 
         for (let z = minZ; z <= maxZ; z++) {
           const row = z * MAP_SIZE;
@@ -11038,13 +11220,14 @@
             const wz = z * TILE_SIZE + TILE_SIZE * 0.5;
             const isFogged = world.fogOfWar[idx] === 1;
             const rawH = world.height[idx];
-            // Cap fogged tiles to flat low y=1.0 so unexplored elevation-20 peaks never poke out through fog
+            // Cap fogged tiles to flat low y=elevToWorldY(1.0) so unexplored elevation-20 peaks never poke out
             const h = isFogged ? 1.0 : rawH;
+            const hY = elevToWorldY(h);
 
             if (isFogged) {
               const mesh = sm.plains;
               if (counts.plains < mesh.instanceMatrix.count) {
-                const boxH = Math.max(0.5, h - baseBottomY);
+                const boxH = Math.max(0.5, hY - baseBottomY);
                 this.dummy.position.set(wx, baseBottomY + boxH * 0.5, wz);
                 this.dummy.scale.set(1, boxH, 1);
                 this.dummy.rotation.set(0, 0, 0);
@@ -11061,8 +11244,8 @@
               // Submerged bed block
               const bedMesh = sm.seabed;
               if (counts.seabed < bedMesh.instanceMatrix.count) {
-                const bedTop = Math.max(0.0, rawH);
-                const boxH = Math.max(0.5, bedTop - baseBottomY);
+                const bedTopY = elevToWorldY(Math.max(0.0, rawH));
+                const boxH = Math.max(0.5, bedTopY - baseBottomY);
                 this.dummy.position.set(wx, baseBottomY + boxH * 0.5, wz);
                 this.dummy.scale.set(1, boxH, 1);
                 this.dummy.rotation.set(0, 0, 0);
@@ -11072,10 +11255,11 @@
                 bedMesh.setColorAt(counts.seabed, col);
                 counts.seabed++;
               }
-              // Animated water block at SEA_LEVEL=0.5 (sea) or stepped waterHeight (rivers)
+              // Calm dot-art water block at SEA_LEVEL=0.5 (Y 0.75) or stepped river waterHeight
               if (waterCount < this.waterBlockMesh.instanceMatrix.count) {
                 const wh = (world.waterHeight && world.waterHeight[idx] > SEA_LEVEL) ? world.waterHeight[idx] : SEA_LEVEL;
-                this.dummy.position.set(wx, wh - 0.25, wz);
+                const whY = elevToWorldY(wh);
+                this.dummy.position.set(wx, whY - 0.25 * ELEV_Y_SCALE, wz);
                 this.dummy.scale.set(1, 1, 1);
                 this.dummy.rotation.set(0, 0, 0);
                 this.dummy.updateMatrix();
@@ -11090,10 +11274,11 @@
             else if (surf === SURFACE.ROCK || b === BIOME.MOUNTAIN) key = 'rock';
             else if (surf === SURFACE.SWAMP || b === BIOME.SWAMP) key = 'swamp';
             else if (surf === SURFACE.FOREST || b === BIOME.FOREST) key = 'forestFloor';
+            else if (surf === SURFACE.SAND) key = 'sand';
 
             const mesh = sm[key];
             if (counts[key] < mesh.instanceMatrix.count) {
-              const boxH = Math.max(0.5, h - baseBottomY);
+              const boxH = Math.max(0.5, hY - baseBottomY);
               this.dummy.position.set(wx, baseBottomY + boxH * 0.5, wz);
               this.dummy.scale.set(1, boxH, 1);
               this.dummy.rotation.set(0, 0, 0);
@@ -11107,8 +11292,10 @@
                 col.setRGB(tint * 0.98, tint * 0.95, tint * 0.92);
               } else if (key === 'snow') {
                 col.setRGB(Math.min(1, tint * 1.02), Math.min(1, tint * 1.04), Math.min(1, tint * 1.08));
-              } else if (key === 'plains' && h >= 5.0) {
-                col.setRGB(tint * 1.04, tint * 0.98, tint * 0.88); // Warm highland meadow
+              } else if (key === 'sand') {
+                col.setRGB(Math.min(1, tint * 1.02), Math.min(1, tint * 1.00), Math.min(1, tint * 0.96));
+              } else if (key === 'plains' && h >= 4.0) {
+                col.setRGB(tint * 1.04, tint * 0.98, tint * 0.88);
               } else {
                 col.setRGB(tint, tint, tint);
               }
@@ -11120,13 +11307,13 @@
               const jx = (hash2D(x, z, 7) - 0.5) * 0.55;
               const jz = (hash2D(x, z, 13) - 0.5) * 0.55;
               const sc = 0.8 + hash2D(x, z, 29) * 0.45;
-              this.dummy.position.set(wx + jx, h + 0.72 * sc, wz + jz);
+              this.dummy.position.set(wx + jx, hY + 0.72 * sc, wz + jz);
               this.dummy.scale.set(sc, sc, sc);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.treeTrunkMesh.setMatrixAt(treeCount, this.dummy.matrix);
 
-              this.dummy.position.set(wx + jx, h + 1.92 * sc, wz + jz);
+              this.dummy.position.set(wx + jx, hY + 1.92 * sc, wz + jz);
               this.dummy.updateMatrix();
               this.treeTopMesh.setMatrixAt(treeCount, this.dummy.matrix);
               treeCount++;
@@ -11134,13 +11321,13 @@
 
             const inf = world.infra[idx];
             if (inf === 1 && roadCount < this.roadMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 0.07, wz);
+              this.dummy.position.set(wx, hY + 0.07, wz);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.roadMesh.setMatrixAt(roadCount++, this.dummy.matrix);
             } else if (inf === 2 && wallCount < this.wallMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 1.15, wz);
+              this.dummy.position.set(wx, hY + 1.15, wz);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
@@ -11148,7 +11335,7 @@
             }
 
             if (this.showOverlay && world.waterAptitude[idx] === 1 && world.buildable[idx] === 1 && aptCount < this.aptitudeMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 0.12, wz);
+              this.dummy.position.set(wx, hY + 0.12, wz);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
@@ -11190,7 +11377,7 @@
         if (world.capitalPos && (this.showOverlay || uiState.placingId)) {
           this.territoryRing.visible = true;
           const rWorld = world.territoryRadius * TILE_SIZE;
-          this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, 1.15, world.capitalPos.z * TILE_SIZE);
+          this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, elevToWorldY(1.15), world.capitalPos.z * TILE_SIZE);
           this.territoryRing.scale.set(rWorld, 1, rWorld);
         } else {
           this.territoryRing.visible = false;
@@ -11282,7 +11469,7 @@
           }
           sp.visible = true;
           sp.userData = { kind: 'citizen', citizenId: c.id };
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           const bob = (c.state === 'TO_BUILD' || c.state === 'TO_WORK' || c.state === 'TO_HOME' || c.state === 'TEMP_MOVE' || c.state === 'TO_SHOP' || c.state === 'COMBAT')
             ? Math.abs(Math.sin(nowMs * 0.012 + i)) * 0.14 : 0;
           const wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
@@ -11356,7 +11543,7 @@
             sp.visible = false;
             continue;
           }
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           sp.visible = true;
           sp.position.set(bd.x * TILE_SIZE, gy + 0.95 + Math.abs(Math.sin(nowMs * 0.013 + i)) * 0.14, bd.z * TILE_SIZE);
         }
@@ -11382,7 +11569,7 @@
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(rb.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(rb.z)));
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           sp.visible = true;
           sp.position.set(rb.x * TILE_SIZE, gy + 0.92 + Math.abs(Math.sin(nowMs * 0.014 + i)) * 0.14, rb.z * TILE_SIZE);
         }
@@ -11405,7 +11592,7 @@
             sp.visible = false;
             continue;
           }
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           sp.visible = true;
           sp.position.set(fe.x * TILE_SIZE, gy + 0.95 + Math.abs(Math.sin(nowMs * 0.011 + i)) * 0.14, fe.z * TILE_SIZE);
         }
@@ -11415,7 +11602,7 @@
         }
         if (selCitizenData && selCitizenData.tempOrder) {
           const ord = selCitizenData.tempOrder;
-          const oy = world.height[ord.gz * MAP_SIZE + ord.gx];
+          const oy = elevToWorldY(world.height[ord.gz * MAP_SIZE + ord.gx]);
           this.tempOrderMarker.visible = true;
           this.tempOrderMarker.position.set(ord.x * TILE_SIZE, oy + 0.15, ord.z * TILE_SIZE);
           const pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.008);
@@ -11471,7 +11658,7 @@
           sp.userData = { kind: 'migrant', groupId: m.groupId };
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.z)));
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           const bob = m.moving ? Math.abs(Math.sin(nowMs * 0.011 + m.phase)) * 0.14 : 0;
           sp.position.set(m.x * TILE_SIZE, gy + 0.92 + bob, m.z * TILE_SIZE);
           const tex = this.atlas.textures.citizens[m.prof] || this.atlas.textures.citizens.unemployed;
@@ -11502,7 +11689,7 @@
           sp.userData = { kind: 'alert', groupId: a.groupId };
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(a.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(a.z)));
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           const hover = Math.sin(nowMs * 0.0055 + a.groupId) * 0.22;
           sp.position.set(a.x * TILE_SIZE, gy + 2.85 + hover, a.z * TILE_SIZE);
         }
@@ -11532,7 +11719,7 @@
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ft.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ft.z)));
-          const gy = world.height[gz * MAP_SIZE + gx];
+          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
           const tex = this.atlas.getFloatingTextTexture(ft.text, ft.color);
           if (sp.material.map !== tex) {
             sp.material.map = tex;
@@ -11585,11 +11772,12 @@
         const izMaxX = (iz.maxX + 1) * TILE_SIZE;
         const izMinZ = iz.minZ * TILE_SIZE;
         const izMaxZ = (iz.maxZ + 1) * TILE_SIZE;
+        const izY = elevToWorldY(1.25);
         this.initialZoneOutline.geometry.setFromPoints([
-          new THREE.Vector3(izMinX, 1.25, izMinZ),
-          new THREE.Vector3(izMaxX, 1.25, izMinZ),
-          new THREE.Vector3(izMaxX, 1.25, izMaxZ),
-          new THREE.Vector3(izMinX, 1.25, izMaxZ)
+          new THREE.Vector3(izMinX, izY, izMinZ),
+          new THREE.Vector3(izMaxX, izY, izMinZ),
+          new THREE.Vector3(izMaxX, izY, izMaxZ),
+          new THREE.Vector3(izMinX, izY, izMaxZ)
         ]);
         this.initialZoneOutline.geometry.computeBoundingSphere();
       }
@@ -11663,26 +11851,26 @@
 
         const sunAngle = ((hour - 6) / 24) * Math.PI * 2;
         const elev = Math.sin(sunAngle);
-        const sunDist = 90;
+        const sunDist = 115;
         this.sunLight.position.set(
           this.camTarget.x + Math.cos(sunAngle) * sunDist,
-          this.camTarget.y + Math.max(14, elev * sunDist),
-          this.camTarget.z + 42
+          this.camTarget.y + Math.max(22, elev * sunDist),
+          this.camTarget.z + 48
         );
         this.sunLight.target.position.copy(this.camTarget);
 
-        // Enhanced smooth 24-hour keyframe interpolation (vivid Night -> Dawn -> Clear Noon -> Amber Dusk -> Indigo Night)
+        // Full-world 24h keyframe interpolation synced to DirectionalLight, AmbientLight, HemisphereLight, Fog & Sky
         const skyFrames = [
-          { h: 0.0,  sky: 0x090f20, sun: 0x6281ba, sunInt: 0.36, hemiSky: 0x2f4369, hemiGnd: 0x111520, hemiInt: 0.36, night: 1.0 },
-          { h: 4.5,  sky: 0x121c33, sun: 0x7692c4, sunInt: 0.42, hemiSky: 0x415680, hemiGnd: 0x161b26, hemiInt: 0.42, night: 0.90 },
-          { h: 5.8,  sky: 0x70484e, sun: 0xff9a62, sunInt: 0.85, hemiSky: 0xb8848c, hemiGnd: 0x382b24, hemiInt: 0.62, night: 0.42 },
-          { h: 7.4,  sky: 0x79a4c9, sun: 0xffd59b, sunInt: 1.22, hemiSky: 0xc2ddf2, hemiGnd: 0x423d32, hemiInt: 0.74, night: 0.10 },
-          { h: 12.0, sky: 0x7cb0db, sun: 0xfff7e6, sunInt: 1.48, hemiSky: 0xcfe5f7, hemiGnd: 0x4a453a, hemiInt: 0.82, night: 0.0 },
-          { h: 16.0, sky: 0x739fc4, sun: 0xffe9c2, sunInt: 1.28, hemiSky: 0xc0d6eb, hemiGnd: 0x443e32, hemiInt: 0.74, night: 0.05 },
-          { h: 17.8, sky: 0x874434, sun: 0xff7b3b, sunInt: 0.96, hemiSky: 0xc47758, hemiGnd: 0x3a261e, hemiInt: 0.60, night: 0.38 },
-          { h: 19.3, sky: 0x26223d, sun: 0x8c77b0, sunInt: 0.50, hemiSky: 0x4f4d78, hemiGnd: 0x1c1926, hemiInt: 0.44, night: 0.84 },
-          { h: 21.0, sky: 0x0d1428, sun: 0x6684ba, sunInt: 0.38, hemiSky: 0x33476b, hemiGnd: 0x131722, hemiInt: 0.38, night: 0.98 },
-          { h: 24.0, sky: 0x090f20, sun: 0x6281ba, sunInt: 0.36, hemiSky: 0x2f4369, hemiGnd: 0x111520, hemiInt: 0.36, night: 1.0 }
+          { h: 0.0,  sky: 0x091024, sun: 0x6788c4, sunInt: 0.34, amb: 0x263554, ambInt: 0.24, hemiSky: 0x2c4066, hemiGnd: 0x0f1420, hemiInt: 0.32, night: 1.0 },
+          { h: 4.5,  sky: 0x13203b, sun: 0x7a96cc, sunInt: 0.42, amb: 0x35466b, ambInt: 0.28, hemiSky: 0x415680, hemiGnd: 0x161b26, hemiInt: 0.38, night: 0.90 },
+          { h: 5.8,  sky: 0x85504f, sun: 0xff9a62, sunInt: 0.92, amb: 0x7a5753, ambInt: 0.36, hemiSky: 0xc28a8c, hemiGnd: 0x3d2e26, hemiInt: 0.56, night: 0.42 },
+          { h: 7.4,  sky: 0x7eb0d9, sun: 0xffd79e, sunInt: 1.28, amb: 0x8faac2, ambInt: 0.40, hemiSky: 0xc4e0f5, hemiGnd: 0x454035, hemiInt: 0.66, night: 0.10 },
+          { h: 12.0, sky: 0x7db4e0, sun: 0xfff8eb, sunInt: 1.56, amb: 0x9ab5cc, ambInt: 0.44, hemiSky: 0xd4eafc, hemiGnd: 0x4d483c, hemiInt: 0.72, night: 0.0 },
+          { h: 16.0, sky: 0x75a4cc, sun: 0xffe8bd, sunInt: 1.32, amb: 0x8fa3b8, ambInt: 0.40, hemiSky: 0xc2d8ed, hemiGnd: 0x474134, hemiInt: 0.66, night: 0.05 },
+          { h: 17.8, sky: 0x944835, sun: 0xff7836, sunInt: 1.04, amb: 0x824c3e, ambInt: 0.34, hemiSky: 0xc97856, hemiGnd: 0x3d271e, hemiInt: 0.54, night: 0.38 },
+          { h: 19.3, sky: 0x262344, sun: 0x8e79b8, sunInt: 0.48, amb: 0x3b355c, ambInt: 0.28, hemiSky: 0x4f4d78, hemiGnd: 0x1c1926, hemiInt: 0.40, night: 0.84 },
+          { h: 21.0, sky: 0x0d152b, sun: 0x6a89c4, sunInt: 0.36, amb: 0x293859, ambInt: 0.25, hemiSky: 0x33476b, hemiGnd: 0x131722, hemiInt: 0.34, night: 0.98 },
+          { h: 24.0, sky: 0x091024, sun: 0x6788c4, sunInt: 0.34, amb: 0x263554, ambInt: 0.24, hemiSky: 0x2c4066, hemiGnd: 0x0f1420, hemiInt: 0.32, night: 1.0 }
         ];
 
         let f0 = skyFrames[0], f1 = skyFrames[skyFrames.length - 1];
@@ -11701,10 +11889,9 @@
         this._skyColorNext.setHex(f1.sky);
         this._skyColorTmp.lerp(this._skyColorNext, smoothT);
 
-        // Subtle seasonal & weather atmosphere tint without losing time-of-day clarity
         this._skyColorNext.setHex(season.fogCol);
         const dayWeight = (1.0 - (f0.night + (f1.night - f0.night) * smoothT));
-        this._skyColorTmp.lerp(this._skyColorNext, dayWeight * 0.28);
+        this._skyColorTmp.lerp(this._skyColorNext, dayWeight * 0.24);
         if (weather.id === 'rain') {
           this._skyColorNext.setHex(0x28323d);
           this._skyColorTmp.lerp(this._skyColorNext, 0.35);
@@ -11717,6 +11904,11 @@
         this._sunColorNext.setHex(f1.sun);
         this._sunColorTmp.lerp(this._sunColorNext, smoothT);
         const sunInt = f0.sunInt + (f1.sunInt - f0.sunInt) * smoothT;
+
+        this._ambColorTmp.setHex(f0.amb);
+        this._ambColorNext.setHex(f1.amb);
+        this._ambColorTmp.lerp(this._ambColorNext, smoothT);
+        const ambInt = f0.ambInt + (f1.ambInt - f0.ambInt) * smoothT;
 
         this._hemiSkyTmp.setHex(f0.hemiSky);
         this._hemiSkyNext.setHex(f1.hemiSky);
@@ -11732,6 +11924,10 @@
         const zoomScale = Math.max(1.0, this.frustumSize / 56);
         this.sunLight.color.copy(this._sunColorTmp);
         this.sunLight.intensity = weather.id === 'rain' ? sunInt * 0.72 : (weather.id === 'fog' ? sunInt * 0.85 : sunInt);
+        if (this.ambientLight) {
+          this.ambientLight.color.copy(this._ambColorTmp);
+          this.ambientLight.intensity = weather.id === 'rain' ? ambInt * 0.84 : ambInt;
+        }
         this.hemiLight.color.copy(this._hemiSkyTmp);
         this.hemiLight.groundColor.copy(this._hemiGroundTmp);
         this.hemiLight.intensity = weather.id === 'rain' ? hemiInt * 0.86 : hemiInt;
@@ -11774,7 +11970,7 @@
         let roadCount = 0;
         for (const t of uiState.stagedRoads.values()) {
           if (roadCount >= 600) break;
-          const th = this.world.height[t.gz * MAP_SIZE + t.gx];
+          const th = elevToWorldY(this.world.height[t.gz * MAP_SIZE + t.gx]);
           this.dummy.position.set(t.gx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.16, t.gz * TILE_SIZE + TILE_SIZE * 0.5);
           this.dummy.scale.set(1, 1, 1);
           this.dummy.rotation.set(0, 0, 0);
@@ -11795,7 +11991,7 @@
               if (bldgCount >= 32) break;
               const tx = sb.gx + dx, tz = sb.gz + dz;
               if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
-              const th = this.world.height[tz * MAP_SIZE + tx];
+              const th = elevToWorldY(this.world.height[tz * MAP_SIZE + tx]);
               this.dummy.position.set(tx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.72, tz * TILE_SIZE + TILE_SIZE * 0.5);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
@@ -11813,7 +12009,7 @@
         if (!hoverTile || !placingId) {
           this.ghostMesh.count = 0;
           if (hoverTile && this.world.gameStarted) {
-            const h = this.world.height[hoverTile.gz * MAP_SIZE + hoverTile.gx];
+            const h = elevToWorldY(this.world.height[hoverTile.gz * MAP_SIZE + hoverTile.gx]);
             this.cursorLine.visible = true;
             this.cursorLine.position.set(hoverTile.gx * TILE_SIZE + TILE_SIZE * 0.5, h + 0.12, hoverTile.gz * TILE_SIZE + TILE_SIZE * 0.5);
           } else {
@@ -11832,7 +12028,7 @@
           for (let dx = 0; dx < w; dx++) {
             const tx = hoverTile.gx + dx, tz = hoverTile.gz + dz;
             if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
-            const th = this.world.height[tz * MAP_SIZE + tx];
+            const th = elevToWorldY(this.world.height[tz * MAP_SIZE + tx]);
             this.dummy.position.set(tx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.16, tz * TILE_SIZE + TILE_SIZE * 0.5);
             this.dummy.scale.set(1, 1, 1);
             this.dummy.updateMatrix();
@@ -11884,8 +12080,8 @@
         const heights = this.world.height;
 
         if (dy < -0.05) {
-          const tStart = Math.max(0, (26 - oy) / dy);
-          const tEnd = Math.max(tStart + 1, (-3 - oy) / dy);
+          const tStart = Math.max(0, (36 - oy) / dy);
+          const tEnd = Math.max(tStart + 1, (-4 - oy) / dy);
           const step = 0.28;
           for (let t = tStart; t <= tEnd; t += step) {
             const rx = ox + dx * t;
@@ -11894,7 +12090,7 @@
             const gx = Math.floor(rx / TILE_SIZE);
             const gz = Math.floor(rz / TILE_SIZE);
             if (gx >= 0 && gx < MAP_SIZE && gz >= 0 && gz < MAP_SIZE) {
-              if (ry <= heights[gz * MAP_SIZE + gx]) {
+              if (ry <= elevToWorldY(heights[gz * MAP_SIZE + gx])) {
                 let lo = Math.max(0, t - step);
                 let hi = t;
                 for (let k = 0; k < 4; k++) {
@@ -11904,7 +12100,7 @@
                   const mz = oz + dz * mid;
                   const mgx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(mx / TILE_SIZE)));
                   const mgz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(mz / TILE_SIZE)));
-                  if (my <= heights[mgz * MAP_SIZE + mgx]) hi = mid;
+                  if (my <= elevToWorldY(heights[mgz * MAP_SIZE + mgx])) hi = mid;
                   else lo = mid;
                 }
                 const fx = ox + dx * hi;
@@ -12607,7 +12803,9 @@
       btnToggleFlagPicker: document.getElementById('btnToggleFlagPicker'),
       foundingFlagPreview: document.getElementById('foundingFlagPreview'),
       foundingFlagName: document.getElementById('foundingFlagName'),
-      foundingFlagGrid: document.getElementById('foundingFlagGrid'),
+      flagPickerModal: document.getElementById('flagPickerModal'),
+      btnCloseFlagPicker: document.getElementById('btnCloseFlagPicker'),
+      flagPickerGrid: document.getElementById('flagPickerGrid'),
       foundingColorName: document.getElementById('foundingColorName'),
       foundingColorGrid: document.getElementById('foundingColorGrid'),
       chkCheatInfGold: document.getElementById('chkCheatInfGold'),
@@ -12890,6 +13088,7 @@
         (dom.militaryModal && !dom.militaryModal.classList.contains('hidden')) ||
         (dom.scoutModal && !dom.scoutModal.classList.contains('hidden')) ||
         (dom.foundingModal && !dom.foundingModal.classList.contains('hidden')) ||
+        (dom.flagPickerModal && !dom.flagPickerModal.classList.contains('hidden')) ||
         uiState.startSelect.active ||
         uiState.scoutPinMode
       );
@@ -12958,6 +13157,7 @@
       if (dom.militaryModal) dom.militaryModal.classList.add('hidden');
       if (dom.scoutModal) dom.scoutModal.classList.add('hidden');
       if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
+      if (dom.flagPickerModal) dom.flagPickerModal.classList.add('hidden');
       if (dom.startSelectBar) dom.startSelectBar.classList.remove('visible');
       if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
       dom.jobPopup.classList.remove('visible');
@@ -13909,7 +14109,7 @@
             const curIdx = gz * MAP_SIZE + gx;
             const onRoad = world.infra[curIdx] === 1;
             const inSwamp = world.biome[curIdx] === BIOME.SWAMP;
-            const bName = BIOME_NAMES[world.biome[curIdx]];
+            const bName = SURFACE_NAMES[world.surface ? world.surface[curIdx] : world.biome[curIdx]] || BIOME_NAMES[world.biome[curIdx]];
             const home = c.homeBuildingId !== -1 ? world.buildings[c.homeBuildingId] : null;
             const work = c.workBuildingId !== -1 ? world.buildings[c.workBuildingId] : (c.targetBuildingId !== -1 ? world.buildings[c.targetBuildingId] : null);
             const homeTxt = home && home.state !== 'DEMOLISHED' ? BUILDINGS[home.type].name : (c.isForeign ? '拠点住居' : '野営・仮宿');
@@ -14551,7 +14751,7 @@
           scoutMissions: clonePlain(w.scoutMissions || []),
           nextScoutMissionId: w.nextScoutMissionId || 1,
           relocateCount: w.relocateCount || 0,
-          terrainVersion: 3,
+          terrainVersion: 4,
           nationName: w.nationName || '大皇朝',
           playerColor: w.playerColor || '#1d4d8f',
           cheats: clonePlain(w.cheats || { infiniteGold: false, revealAllFog: false }),
@@ -14585,15 +14785,20 @@
         const restored = clonePlain(b);
         restored.meshGroup = null;
         if (restored.state !== 'DEMOLISHED') {
+          let sumH = 0, cntH = 0;
           for (let dz = 0; dz < restored.h; dz++) {
             for (let dx = 0; dx < restored.w; dx++) {
               const gx = restored.gx + dx;
               const gz = restored.gz + dz;
               if (gx >= 0 && gz >= 0 && gx < MAP_SIZE && gz < MAP_SIZE) {
-                buildingGrid[gz * MAP_SIZE + gx] = restored.id;
+                const fIdx = gz * MAP_SIZE + gx;
+                buildingGrid[fIdx] = restored.id;
+                sumH += terrain.height[fIdx];
+                cntH++;
               }
             }
           }
+          restored.baseY = elevToWorldY(cntH > 0 ? sumH / cntH : terrain.height[Math.max(0, Math.min(MAP_SIZE - 1, restored.gz)) * MAP_SIZE + Math.max(0, Math.min(MAP_SIZE - 1, restored.gx))]);
         }
         return restored;
       });
@@ -14614,7 +14819,7 @@
 
       return {
         seed: st.seed,
-        terrainVersion: st.terrainVersion || 2,
+        terrainVersion: st.terrainVersion || 4,
         initialZone: st.initialZone || terrain.initialZone,
         biome: terrain.biome,
         surface: terrain.surface,
@@ -15022,6 +15227,44 @@
       updateHUD();
     }
 
+    function renderFlagPickerGrid() {
+      if (!dom.flagPickerGrid) return;
+      const draft = uiState.foundingDraft;
+      dom.flagPickerGrid.innerHTML = '';
+      NATION_FLAG_PRESETS.forEach((fp, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flag-preset-item${i === draft.flagIndex ? ' active' : ''}`;
+        btn.title = fp.name;
+        const cv = document.createElement('canvas');
+        cv.width = 64; cv.height = 44;
+        atlas.drawFlagArt(cv.getContext('2d'), 64, 44, fp);
+        const lbl = document.createElement('span');
+        lbl.className = 'flag-preset-label';
+        lbl.textContent = fp.name || `国旗${i + 1}`;
+        btn.appendChild(cv);
+        btn.appendChild(lbl);
+        btn.addEventListener('click', () => {
+          audio.playClack();
+          draft.flagIndex = i;
+          closeFlagPickerModal();
+          renderFoundingModal();
+        });
+        dom.flagPickerGrid.appendChild(btn);
+      });
+    }
+
+    function openFlagPickerModal() {
+      renderFlagPickerGrid();
+      if (dom.flagPickerModal) dom.flagPickerModal.classList.remove('hidden');
+      refreshPauseBadge();
+    }
+
+    function closeFlagPickerModal() {
+      if (dom.flagPickerModal) dom.flagPickerModal.classList.add('hidden');
+      refreshPauseBadge();
+    }
+
     function renderFoundingModal() {
       const draft = uiState.foundingDraft;
       if (dom.foundingNameInput) dom.foundingNameInput.value = draft.nationName || '大皇朝';
@@ -15030,25 +15273,8 @@
       if (dom.foundingFlagPreview) {
         atlas.drawFlagArt(dom.foundingFlagPreview.getContext('2d'), dom.foundingFlagPreview.width, dom.foundingFlagPreview.height, flag);
       }
-      if (dom.foundingFlagGrid) {
-        dom.foundingFlagGrid.innerHTML = '';
-        NATION_FLAG_PRESETS.forEach((fp, i) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `flag-preset-btn${i === draft.flagIndex ? ' active' : ''}`;
-          btn.title = fp.name;
-          const cv = document.createElement('canvas');
-          cv.width = 48; cv.height = 36;
-          atlas.drawFlagArt(cv.getContext('2d'), 48, 36, fp);
-          btn.appendChild(cv);
-          btn.addEventListener('click', () => {
-            audio.playClack();
-            draft.flagIndex = i;
-            dom.foundingFlagGrid.classList.add('hidden');
-            renderFoundingModal();
-          });
-          dom.foundingFlagGrid.appendChild(btn);
-        });
+      if (dom.flagPickerModal && !dom.flagPickerModal.classList.contains('hidden')) {
+        renderFlagPickerGrid();
       }
       const chosenCol = TRADITIONAL_COLORS.find((tc) => tc.hex === draft.colorHex) || TRADITIONAL_COLORS[0];
       if (dom.foundingColorName) dom.foundingColorName.textContent = `${chosenCol.name} (${chosenCol.hex})`;
@@ -15144,9 +15370,25 @@
       });
     }
     if (dom.btnToggleFlagPicker) {
-      dom.btnToggleFlagPicker.addEventListener('click', () => {
+      dom.btnToggleFlagPicker.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         audio.playClack();
-        if (dom.foundingFlagGrid) dom.foundingFlagGrid.classList.toggle('hidden');
+        openFlagPickerModal();
+      });
+    }
+    if (dom.btnCloseFlagPicker) {
+      dom.btnCloseFlagPicker.addEventListener('click', () => {
+        audio.playClack();
+        closeFlagPickerModal();
+      });
+    }
+    if (dom.flagPickerModal) {
+      dom.flagPickerModal.addEventListener('click', (e) => {
+        if (e.target === dom.flagPickerModal) {
+          audio.playClack();
+          closeFlagPickerModal();
+        }
       });
     }
     if (dom.chkCheatInfGold) {
@@ -15366,10 +15608,13 @@
             if (world.fogOfWar[idx] === 1) {
               dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · 未踏の暗雲（視界外）`;
             } else {
-              const bName = BIOME_NAMES[world.biome[idx]];
+              const sType = world.surface ? world.surface[idx] : world.biome[idx];
+              const sName = SURFACE_NAMES[sType] || BIOME_NAMES[world.biome[idx]];
               const hVal = world.height[idx].toFixed(1);
+              const slVal = world.slope ? world.slope[idx] : 0;
+              const slopeTag = world.biome[idx] === BIOME.WATER ? '' : (slVal > MAX_BUILD_SLOPE ? ' · 急斜面' : '');
               const apt = world.waterAptitude[idx] ? ' · 水辺適地' : '';
-              dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${bName} · 標高 ${hVal}${apt}`;
+              dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}${apt}`;
             }
           }
           if (uiState.placingId === 'road') {
