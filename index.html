@@ -1350,6 +1350,143 @@
     body.touch-mode .end-battle-btn {
       bottom: 148px;
     }
+
+    /* Relocation action & Military/Scout UI */
+    .insp-action-row {
+      display: flex;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border-sumi);
+    }
+
+    .insp-action-row .btn-sumi {
+      flex: 1 1 auto;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .military-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .military-action-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      background-color: var(--ink-surface);
+      border: 1px solid var(--border-gold);
+      color: var(--washi);
+      text-align: left;
+    }
+
+    .military-action-card.disabled {
+      border-color: var(--border-sumi);
+      opacity: 0.56;
+      color: var(--washi-muted);
+    }
+
+    .military-action-card h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+
+    .military-action-card.disabled h3 {
+      color: var(--washi-muted);
+    }
+
+    .military-action-card p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--washi-muted);
+    }
+
+    .scout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .scout-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scout-stepper .btn-sumi {
+      min-width: 30px;
+      padding: 4px 8px;
+      font-weight: 700;
+    }
+
+    .scout-stepper input[type="number"] {
+      width: 68px;
+      background: var(--ink-base);
+      color: var(--washi);
+      border: 1px solid var(--border-sumi);
+      padding: 4px 6px;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .scout-wp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 78px;
+    }
+
+    .scout-wp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      background-color: var(--ink-base);
+      border: 1px solid var(--border-sumi);
+      font-size: 12px;
+    }
+
+    .scout-wp-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      background-color: #9e3529;
+      color: #fcf7ec;
+      border: 1px solid var(--gold);
+      margin-right: 6px;
+    }
+
+    .scout-pin-bar {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      max-width: min(94vw, 680px);
+    }
+
+    .scout-pin-bar.visible {
+      display: flex;
+    }
+
+    @media (max-width: 720px) {
+      .military-card-grid, .scout-grid { grid-template-columns: 1fr; }
+      .scout-pin-bar { top: 76px; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -1601,6 +1738,10 @@
       <div id="tradeStatusText" style="font-size:11px;color:var(--washi-muted);line-height:1.4;">通商条約を結んだ国を選択してください</div>
     </div>
 
+    <div class="insp-action-row" id="inspRelocateRow" style="display:none;">
+      <button type="button" class="btn-sumi btn-gold" id="btnRelocateBuilding">移転する</button>
+    </div>
+
     <div class="report-row" style="color:var(--washi-muted);font-size:11px;">
       <span id="inspLblFoot">土地適性</span><span id="inspValFoot">平地</span>
     </div>
@@ -1636,7 +1777,7 @@
     <div class="lacquer main-dock-bar">
       <button type="button" class="dock-btn" data-dock="build">建築</button>
       <button type="button" class="dock-btn" data-dock="domestic">内政</button>
-      <button type="button" class="dock-btn wip" data-dock="military">軍事</button>
+      <button type="button" class="dock-btn" data-dock="military">軍事</button>
       <button type="button" class="dock-btn" data-dock="diplomacy">外交</button>
       <button type="button" class="dock-btn" data-dock="report">報告書</button>
     </div>
@@ -1878,6 +2019,100 @@
     </div>
   </div>
 
+  <!-- Military Command Modal -->
+  <div class="modal-backdrop hidden" id="militaryModal" role="dialog" aria-modal="true" aria-labelledby="militaryTitle">
+    <div class="lacquer modal-card" style="width:min(640px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="militaryTitle">軍政・作戦司令</h2>
+        <button type="button" class="btn-sumi" id="btnCloseMilitary">閉じる (Z)</button>
+      </div>
+      <div class="military-card-grid">
+        <div class="military-action-card">
+          <h3>偵察</h3>
+          <p>兵士と兵糧を編成し、最大3地点の経由ピンを辿って未踏地の霧を晴らします。道中で盗賊・反乱軍と遭遇した場合は自動で迎撃します。</p>
+          <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="tabular" id="milAvailSoldiers" style="font-size:12px;color:var(--gold);">派遣可能兵：0名</span>
+            <button type="button" class="btn-sumi btn-gold" id="btnOpenScoutModal">偵察隊を編成</button>
+          </div>
+        </div>
+        <div class="military-action-card disabled">
+          <h3>侵略（未解放／準備中）</h3>
+          <p>他国の拠点へ本格侵攻する作戦機能です。今後の拡張にて解放予定です。</p>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-sumi" disabled>準備中</button>
+          </div>
+        </div>
+      </div>
+      <div class="report-box tabular" style="margin-top:4px;">
+        <h3>活動中の偵察部隊</h3>
+        <div id="milActiveScoutsList" style="font-size:12px;color:var(--washi-muted);line-height:1.5;">現在派遣中の偵察部隊はありません。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scout Formation Modal -->
+  <div class="modal-backdrop hidden" id="scoutModal" role="dialog" aria-modal="true" aria-labelledby="scoutTitle">
+    <div class="lacquer modal-card" style="width:min(740px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="scoutTitle">偵察部隊の編成</h2>
+        <button type="button" class="btn-sumi" id="btnCloseScoutModal">戻る (Z)</button>
+      </div>
+      <div class="scout-grid tabular">
+        <div class="report-box" style="display:flex;flex-direction:column;gap:10px;">
+          <h3>兵力・兵糧</h3>
+          <div class="report-row">
+            <span>派遣兵士数（利用可：<strong id="scoutAvailSoldiers">0</strong>名）</span>
+            <div class="scout-stepper">
+              <button type="button" class="btn-sumi" id="btnScoutSolMinus">－</button>
+              <input type="number" id="scoutSoldiersInput" min="1" max="50" value="1" />
+              <button type="button" class="btn-sumi" id="btnScoutSolPlus">＋</button>
+            </div>
+          </div>
+          <div class="report-row">
+            <span>携行食料（在庫：<strong id="scoutStockFood">0</strong>石）</span>
+            <div class="scout-stepper">
+              <button type="button" class="btn-sumi" id="btnScoutFoodMinus">－</button>
+              <input type="number" id="scoutFoodInput" min="10" max="5000" step="10" value="40" />
+              <button type="button" class="btn-sumi" id="btnScoutFoodPlus">＋</button>
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border-sumi);padding-top:8px;display:flex;flex-direction:column;gap:4px;">
+            <div class="report-row"><span>支度費用（銭）</span><strong id="scoutCostGold" style="color:var(--gold);">0銭</strong></div>
+            <div class="report-row"><span>消費食料 / 日</span><span id="scoutFoodPerDay">0.0石/日</span></div>
+            <div class="report-row"><span>最大行動目安日数</span><span id="scoutEstDays">0.0日</span></div>
+          </div>
+          <div style="font-size:11px;color:var(--washi-muted);line-height:1.5;">
+            ※代表者1名が先導し、仲間が半径7マスより離れると停止して合流を待ちます。霧の中は移動速度0.7倍。帰路分の食料を残して自動帰還します。
+          </div>
+        </div>
+        <div class="report-box" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">目的地ピン（最大3箇所）</h3>
+            <span id="scoutWpCount" style="font-size:12px;color:var(--gold);">0 / 3</span>
+          </div>
+          <div class="scout-wp-list" id="scoutWpList"></div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-sumi btn-gold" id="btnScoutAddPin" style="flex:1;">目的地を追加</button>
+            <button type="button" class="btn-sumi" id="btnScoutClearPins">全解除</button>
+          </div>
+          <div id="scoutValidationMsg" style="font-size:11px;color:#e08a7c;min-height:16px;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCancelScout">キャンセル</button>
+        <button type="button" class="btn-sumi btn-gold" id="btnDispatchScout">部隊を派遣する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Scout Waypoint Pin Selection Bar -->
+  <div class="lacquer scout-pin-bar tabular" id="scoutPinBar" role="region" aria-label="偵察目的地ピン配置">
+    <span style="color:var(--gold);font-weight:700;font-size:13px;" id="scoutPinBarStatus">地図をクリックして目的地を追加 (0 / 3)</span>
+    <span style="font-size:11px;color:var(--washi-muted);">右ドラッグ移動・拡大縮小可</span>
+    <button type="button" class="btn-sumi btn-gold" id="btnFinishScoutPin">編成画面に戻る</button>
+    <button type="button" class="btn-sumi" id="btnCancelScoutPin">中止</button>
+  </div>
+
   <!-- Demolition Confirmation Modal (Important Buildings) -->
   <div class="modal-backdrop hidden" id="demolishModal" role="dialog" aria-modal="true" aria-labelledby="demolishTitle">
     <div class="lacquer modal-card" style="width:min(460px,100%);">
@@ -2117,6 +2352,10 @@
     const DAYS_PER_SEASON = 12;
     const INITIAL_ZONE = { minX: 220, maxX: 269, minZ: 220, maxZ: 269 }; // Default 50x50 territory fallback
 
+    const SEA_LEVEL = 0.5;
+    const MAX_ELEVATION = 20.0;
+    const MAX_BUILD_SLOPE = 0.55;
+
     const BIOME = {
       WATER: 0,
       SWAMP: 1,
@@ -2124,7 +2363,17 @@
       FOREST: 3,
       MOUNTAIN: 4
     };
-    const BIOME_NAMES = ['河川・湖沼', '沼地', '平野', '森林（竹林・雑木林）', '険しい山地'];
+    const BIOME_NAMES = ['河川・海面', '沼地', '平野', '森林（竹林・雑木林）', '険しい山地'];
+
+    const SURFACE = {
+      WATER: 0,
+      SWAMP: 1,
+      PLAINS: 2,
+      FOREST: 3,
+      ROCK: 4,
+      SNOW: 5
+    };
+    const SURFACE_NAMES = ['海域・河川', '沼地', '平野・草地', '森林', '岩肌・山地', '積雪・山頂'];
 
     const SEASONS = [
       { id: 'spring', name: '春', foodMult: 1.0,  fogCol: 0x222930 },
@@ -2845,12 +3094,16 @@
     function generateTerrainFromSeed(seed) {
       const total = MAP_SIZE * MAP_SIZE;
       const biome = new Uint8Array(total);
+      const surface = new Uint8Array(total);
       const height = new Float32Array(total);
+      const waterHeight = new Float32Array(total);
+      const riverFlow = new Float32Array(total);
+      const slope = new Float32Array(total);
       const buildable = new Uint8Array(total);
       const waterAptitude = new Uint8Array(total);
       const biomeCounts = [0, 0, 0, 0, 0];
 
-      const elevField = new Float32Array(total);
+      const rawField = new Float32Array(total);
       const moistField = new Float32Array(total);
       const plainsField = new Float32Array(total);
 
@@ -2860,87 +3113,378 @@
       const c1 = Math.cos(ang1), s1 = Math.sin(ang1);
       const c2 = Math.cos(ang2), s2 = Math.sin(ang2);
 
+      // Coastal dropoff angle so each seed has a natural sea side / bay & estuaries
+      const seaAngle = hash2D(29, 43, seed) * Math.PI * 2;
+      const seaDx = Math.cos(seaAngle), seaDz = Math.sin(seaAngle);
+
+      let maxRaw = 0.001;
+      let minRaw = 1.0;
+
       for (let z = 0; z < MAP_SIZE; z++) {
         for (let x = 0; x < MAP_SIZE; x++) {
           const idx = z * MAP_SIZE + x;
           const e = fbm(x, z, seed);
-          const warpX = x + (valueNoise(x + 40, z + 15, 92, seed + 131) - 0.5) * 42;
-          const warpZ = z + (valueNoise(x + 190, z + 75, 92, seed + 173) - 0.5) * 42;
+          const warpX = x + (valueNoise(x + 40, z + 15, 96, seed + 131) - 0.5) * 48;
+          const warpZ = z + (valueNoise(x + 190, z + 75, 96, seed + 173) - 0.5) * 48;
 
           const u1 = warpX * c1 - warpZ * s1;
           const v1 = warpX * s1 + warpZ * c1;
-          const ridge1 = 1.0 - Math.abs(valueNoise(u1 * 0.52 + 120, v1 * 1.35 + 120, 88, seed + 201) * 2.0 - 1.0);
+          const ridge1 = 1.0 - Math.abs(valueNoise(u1 * 0.54 + 120, v1 * 1.32 + 120, 90, seed + 201) * 2.0 - 1.0);
 
           const u2 = warpX * c2 - warpZ * s2;
           const v2 = warpX * s2 + warpZ * c2;
-          const ridge2 = 1.0 - Math.abs(valueNoise(u2 * 0.65 + 40, v2 * 1.25 + 200, 42, seed + 257) * 2.0 - 1.0);
+          const ridge2 = 1.0 - Math.abs(valueNoise(u2 * 0.68 + 40, v2 * 1.24 + 200, 44, seed + 257) * 2.0 - 1.0);
+
+          // Fine ridge sharpness for alpine peaks
+          const detailRidge = 1.0 - Math.abs(valueNoise(warpX * 1.2 + 80, warpZ * 1.2 + 160, 26, seed + 293) * 2.0 - 1.0);
+
+          // Continental gradient: gently slopes toward the sea side while keeping inland basin high enough
+          const nx = (x - MAP_SIZE * 0.5) / (MAP_SIZE * 0.5);
+          const nz = (z - MAP_SIZE * 0.5) / (MAP_SIZE * 0.5);
+          const seaProj = nx * seaDx + nz * seaDz; // -1..1
+          const edgeDist = Math.hypot(nx, nz);
+          const seaDrop = Math.max(0, seaProj - 0.28) * 0.42 + Math.max(0, edgeDist - 0.92) * 0.28;
+          // Gentle inland lift near center so starting territory is comfortably above sea level
+          const basinGuard = Math.max(0, 0.36 - Math.hypot(nx * 1.15, nz * 1.15)) * 0.16;
 
           const passVal = valueNoise(x + 260, z + 170, 74, seed + 307);
-          const passCut = Math.max(0, 0.42 - passVal) * 0.35;
+          const passCut = Math.max(0, 0.40 - passVal) * 0.20;
 
-          const rawElev = e * 0.43 + Math.pow(ridge1, 1.75) * 0.39 + Math.pow(ridge2, 1.65) * 0.24 - passCut;
-          elevField[idx] = Math.min(1, Math.max(0, rawElev));
+          const rVal =
+            e * 0.38 +
+            Math.pow(ridge1, 1.85) * 0.40 +
+            Math.pow(ridge2, 1.75) * 0.22 +
+            Math.pow(detailRidge, 2.0) * 0.08 +
+            basinGuard -
+            seaDrop -
+            passCut;
+
+          rawField[idx] = rVal;
+          if (rVal > maxRaw) maxRaw = rVal;
+          if (rVal < minRaw) minRaw = rVal;
 
           const mMacro = valueNoise(x + 310, z + 90, 98, seed + 311);
           const mMid = valueNoise(x + 60, z + 140, 36, seed + 359);
           const mFine = valueNoise(x + 180, z + 220, 15, seed + 409);
-          moistField[idx] = Math.min(1, Math.max(0, mMacro * 0.64 + mMid * 0.26 + mFine * 0.10));
+          moistField[idx] = Math.min(1, Math.max(0, mMacro * 0.62 + mMid * 0.28 + mFine * 0.10));
 
           const pMacro = valueNoise(x + 90, z + 280, 92, seed + 503);
           const pMid = valueNoise(x + 210, z + 60, 30, seed + 547);
           plainsField[idx] = Math.min(1, Math.max(0, pMacro * 0.72 + pMid * 0.28));
-
-          biome[idx] = BIOME.PLAINS;
-          height[idx] = 1.0;
         }
       }
 
-      // Carve lakes & 3 natural winding rivers
+      // Normalize moistField & plainsField to full [0, 1] range (valueNoise is narrower than 0..1)
+      let minM = Infinity, maxM = -Infinity, minP = Infinity, maxP = -Infinity;
       for (let i = 0; i < total; i++) {
-        if (elevField[i] < 0.215) {
-          biome[i] = BIOME.WATER;
-          height[i] = 0.0;
+        if (moistField[i] < minM) minM = moistField[i];
+        if (moistField[i] > maxM) maxM = moistField[i];
+        if (plainsField[i] < minP) minP = plainsField[i];
+        if (plainsField[i] > maxP) maxP = plainsField[i];
+      }
+      const mSpan = Math.max(0.001, maxM - minM);
+      const pSpan = Math.max(0.001, maxP - minP);
+      for (let i = 0; i < total; i++) {
+        moistField[i] = (moistField[i] - minM) / mSpan;
+        plainsField[i] = (plainsField[i] - minP) / pSpan;
+      }
+
+      // Normalize & apply power-law gradient: lowlands (1..3) very flat, mountains (8..20) increasingly steep & sharp
+      const rawSpan = Math.max(0.001, maxRaw - minRaw);
+      const seaNorm = 0.20; // Bottom ~20% of normalized elevation range becomes sea bed & estuaries
+      for (let i = 0; i < total; i++) {
+        const n = Math.min(1, Math.max(0, (rawField[i] - minRaw) / rawSpan));
+        if (n <= seaNorm) {
+          const st = n / seaNorm;
+          height[i] = 0.05 + st * (SEA_LEVEL - 0.05);
+        } else {
+          const lt = (n - seaNorm) / (1.0 - seaNorm);
+          // Power curve p=2.35 makes lowlands very gentle and alpine peaks soar sharply up to MAX_ELEVATION (20.0)
+          height[i] = SEA_LEVEL + Math.pow(lt, 2.35) * (MAX_ELEVATION - SEA_LEVEL);
         }
       }
-      const riverStarts = [
-        Math.floor(105 + hash2D(1, 2, seed) * 32),
-        Math.floor(272 + hash2D(3, 4, seed) * 28),
-        Math.floor(385 + hash2D(5, 6, seed) * 30)
+
+      // Guarantee peak elevation hits near 20.0
+      let maxH = 0;
+      for (let i = 0; i < total; i++) if (height[i] > maxH) maxH = height[i];
+      if (maxH > SEA_LEVEL + 1 && maxH < MAX_ELEVATION - 0.2) {
+        const scaleUp = (MAX_ELEVATION - SEA_LEVEL) / (maxH - SEA_LEVEL);
+        for (let i = 0; i < total; i++) {
+          if (height[i] > SEA_LEVEL) {
+            height[i] = SEA_LEVEL + (height[i] - SEA_LEVEL) * scaleUp;
+          }
+        }
+      }
+
+      // Pre-smooth lowland slightly so elevation 1..3 is super natural and flat, preserving sharp alpine crests
+      const smoothTmp = new Float32Array(total);
+      for (let z = 1; z < MAP_SIZE - 1; z++) {
+        for (let x = 1; x < MAP_SIZE - 1; x++) {
+          const idx = z * MAP_SIZE + x;
+          const h = height[idx];
+          if (h < 5.5) {
+            const avg = (height[idx - 1] + height[idx + 1] + height[idx - MAP_SIZE] + height[idx + MAP_SIZE] + h * 2.0) / 6.0;
+            const blend = h < 2.8 ? 0.85 : (1.0 - (h - 2.8) / 2.7) * 0.85;
+            smoothTmp[idx] = h + (avg - h) * blend;
+          } else {
+            smoothTmp[idx] = h;
+          }
+        }
+      }
+      for (let z = 1; z < MAP_SIZE - 1; z++) {
+        for (let x = 1; x < MAP_SIZE - 1; x++) {
+          const idx = z * MAP_SIZE + x;
+          height[idx] = smoothTmp[idx];
+        }
+      }
+
+      // Identify high-elevation headwater sources spaced across ridge lines
+      const headwaters = [];
+      const candSources = [];
+      for (let z = 34; z < MAP_SIZE - 34; z += 18) {
+        for (let x = 34; x < MAP_SIZE - 34; x += 18) {
+          const jx = x + Math.floor((hash2D(x, z, seed + 613) - 0.5) * 10);
+          const jz = z + Math.floor((hash2D(x, z, seed + 619) - 0.5) * 10);
+          const h = height[jz * MAP_SIZE + jx];
+          if (h >= 7.5 && h <= 16.5) {
+            candSources.push({ x: jx, z: jz, h });
+          }
+        }
+      }
+      candSources.sort((a, b) => b.h - a.h);
+      const targetRivers = 8;
+      for (const s of candSources) {
+        if (headwaters.length >= targetRivers) break;
+        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 66)) {
+          headwaters.push(s);
+        }
+      }
+
+      // Trace realistic hydrological rivers downhill: V-valleys (upper), alluvial fans (transition), meanders (lower), deltas (mouth)
+      const visited = new Uint8Array(total);
+      const isRiverMask = new Uint8Array(total);
+      const riverOwner = new Uint8Array(total);
+      const dirs8 = [
+        [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+        [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]
       ];
-      for (const sx of riverStarts) {
-        let rx = sx;
-        for (let z = 0; z < MAP_SIZE; z++) {
-          const halfW = (z % 9 === 0) ? 2 : 1;
-          for (let dx = -halfW; dx <= halfW; dx++) {
-            const cx = rx + dx;
-            if (cx >= 0 && cx < MAP_SIZE) {
-              const idx = z * MAP_SIZE + cx;
-              biome[idx] = BIOME.WATER;
-              height[idx] = 0.0;
+
+      // Carve helper that lowers bed gently and creates smooth V-valley or wide meander channel
+      const carveChannel = (cx, cz, radius, depth, waterLvl, flowAmt, isUpper, stamp) => {
+        const ir = Math.ceil(radius);
+        for (let dz = -ir; dz <= ir; dz++) {
+          for (let dx = -ir; dx <= ir; dx++) {
+            const nx = cx + dx, nz = cz + dz;
+            if (nx < 1 || nz < 1 || nx >= MAP_SIZE - 1 || nz >= MAP_SIZE - 1) continue;
+            const d = Math.hypot(dx, dz);
+            if (d > radius + 0.5) continue;
+            const idx = nz * MAP_SIZE + nx;
+            const t = Math.max(0, 1.0 - d / (radius + 0.5));
+            const profile = isUpper ? t : t * t * (3 - 2 * t);
+            const targetBed = waterLvl - depth * profile;
+            if (d <= radius * 0.78) {
+              if (height[idx] > targetBed) {
+                height[idx] = height[idx] * (1 - 0.85 * profile) + targetBed * (0.85 * profile);
+              }
+              if (waterLvl > waterHeight[idx]) {
+                waterHeight[idx] = Math.max(SEA_LEVEL, Math.min(waterLvl, height[idx] + depth + 0.08));
+              }
+              isRiverMask[idx] = 1;
+              if (riverOwner[idx] === 0) riverOwner[idx] = stamp;
+            } else {
+              // Soft valley / bank shoulder sloping into water
+              const bankY = waterLvl + (1 - profile) * (isUpper ? 1.65 : 0.45);
+              if (height[idx] > bankY) {
+                height[idx] = height[idx] * (1 - 0.35 * profile) + bankY * (0.35 * profile);
+              }
+            }
+            if (flowAmt > riverFlow[idx]) riverFlow[idx] = flowAmt;
+          }
+        }
+      };
+
+      // Deposit subtle alluvial fan where steep mountain streams exit onto flatter ground
+      const depositFan = (cx, cz, radius, baseH) => {
+        const ir = Math.ceil(radius);
+        for (let dz = -ir; dz <= ir; dz++) {
+          for (let dx = -ir; dx <= ir; dx++) {
+            const nx = cx + dx, nz = cz + dz;
+            if (nx < 1 || nz < 1 || nx >= MAP_SIZE - 1 || nz >= MAP_SIZE - 1) continue;
+            const d = Math.hypot(dx, dz);
+            if (d > radius) continue;
+            const t = 1 - d / radius;
+            const idx = nz * MAP_SIZE + nx;
+            const fanH = baseH + t * 0.28;
+            if (height[idx] > SEA_LEVEL + 0.25 && height[idx] < fanH + 1.8) {
+              height[idx] = height[idx] * (1 - 0.32 * t) + fanH * (0.32 * t);
             }
           }
-          const wander = hash2D(rx, z, seed + sx);
-          if (wander < 0.34 && rx < MAP_SIZE - 5) rx += 1;
-          else if (wander > 0.66 && rx > 5) rx -= 1;
+        }
+      };
+
+      for (let ri = 0; ri < headwaters.length; ri++) {
+        let cx = headwaters[ri].x;
+        let cz = headwaters[ri].z;
+        let curWater = Math.max(SEA_LEVEL, height[cz * MAP_SIZE + cx] - 0.15);
+        let dirX = seaDx, dirZ = seaDz;
+        let flow = 0.2;
+        let fanDone = false;
+        let stamp = ri + 1;
+        let stepCount = 0;
+        const maxSteps = 420;
+
+        while (stepCount < maxSteps) {
+          stepCount++;
+          if (cx < 2 || cz < 2 || cx >= MAP_SIZE - 2 || cz >= MAP_SIZE - 2) break;
+          const idx = cz * MAP_SIZE + cx;
+          if (visited[idx] === stamp) break;
+          visited[idx] = stamp;
+
+          const curH = height[idx];
+          curWater = Math.max(SEA_LEVEL, Math.min(curWater, curH));
+          flow = Math.min(3.6, flow + 0.016);
+
+          // River width widens downstream as flow accumulates and elevation drops
+          const elevFactor = Math.max(0, 1 - (curH - SEA_LEVEL) / 8.0);
+          const radius = 0.95 + elevFactor * 1.45 + Math.min(1.6, flow * 0.45);
+          const isUpper = curH > 4.2;
+          const depth = isUpper ? 0.48 : 0.62;
+
+          if (curH <= SEA_LEVEL + 0.05) {
+            // Reached sea: carve subtle mouth estuary & delta branches
+            carveChannel(cx, cz, radius + 1.8, 0.72, SEA_LEVEL, flow, false, stamp);
+            for (const bSign of [-1, 1]) {
+              const bxAngle = Math.atan2(dirZ, dirX) + bSign * 0.58;
+              let bx = cx, bz = cz;
+              for (let k = 0; k < 12; k++) {
+                bx += Math.cos(bxAngle) * 1.1;
+                bz += Math.sin(bxAngle) * 1.1;
+                const ibx = Math.round(bx), ibz = Math.round(bz);
+                if (ibx > 2 && ibz > 2 && ibx < MAP_SIZE - 2 && ibz < MAP_SIZE - 2) {
+                  carveChannel(ibx, ibz, Math.max(1.0, 2.2 - k * 0.10), 0.42, SEA_LEVEL, flow * 0.65, false, stamp);
+                }
+              }
+            }
+            break;
+          }
+
+          // Trigger alluvial fan at mountain-to-plain transition
+          if (!fanDone && curH < 4.4 && stepCount > 8) {
+            depositFan(cx, cz, 7.5, curH);
+            fanDone = true;
+          }
+
+          carveChannel(cx, cz, radius, depth, curWater, flow, isUpper, stamp);
+
+          // If upper steep reach, widen V-valley walls softly
+          if (isUpper) {
+            const vRad = 4.2;
+            for (let dz = -4; dz <= 4; dz++) {
+              for (let dx = -4; dx <= 4; dx++) {
+                const nx = cx + dx, nz = cz + dz;
+                if (nx < 1 || nz < 1 || nx >= MAP_SIZE - 1 || nz >= MAP_SIZE - 1) continue;
+                const d = Math.hypot(dx, dz);
+                if (d > vRad) continue;
+                const nIdx = nz * MAP_SIZE + nx;
+                const t = 1 - d / vRad;
+                const vTarget = curH + d * 0.72;
+                if (height[nIdx] > vTarget) {
+                  height[nIdx] = height[nIdx] * (1 - 0.28 * t) + vTarget * (0.28 * t);
+                }
+              }
+            }
+          }
+
+          // Choose next steepest downhill cell with momentum & lowland meandering
+          let bestX = -1, bestZ = -1, bestScore = -Infinity;
+          const meanderPhase = Math.sin(stepCount * 0.14 + ri * 2.1);
+          const perpX = -dirZ, perpZ = dirX;
+          for (const [dx, dz, stepLen] of dirs8) {
+            const nx = cx + dx, nz = cz + dz;
+            if (nx < 2 || nz < 2 || nx >= MAP_SIZE - 2 || nz >= MAP_SIZE - 2) continue;
+            const nIdx = nz * MAP_SIZE + nx;
+            if (visited[nIdx] === stamp) continue;
+            const drop = (curH - height[nIdx]) / stepLen;
+            const mom = (dx * dirX + dz * dirZ) / stepLen;
+            const seaPull = (dx * seaDx + dz * seaDz) / stepLen;
+            const meanderBoost = curH < 3.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.20 : 0;
+            // Only join a DIFFERENT river (avoid self-terminating on own carved bank)
+            const isOtherRiver = riverOwner[nIdx] > 0 && riverOwner[nIdx] !== stamp;
+            const joinBoost = (isOtherRiver && height[nIdx] <= curH + 0.15) ? 0.65 : 0;
+            const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.45 : 0;
+            const score = drop * 1.9 + mom * 0.42 + seaPull * 0.36 + meanderBoost + joinBoost + selfBankPen;
+            if (score > bestScore) {
+              bestScore = score;
+              bestX = nx;
+              bestZ = nz;
+            }
+          }
+          if (bestX < 0) break;
+          // If joining an existing DIFFERENT river channel after step 8, stop tracing tributary cleanly
+          const nextIdx = bestZ * MAP_SIZE + bestX;
+          if (stepCount > 8 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp) {
+            riverFlow[nextIdx] = Math.min(4.0, riverFlow[nextIdx] + flow * 0.55);
+            break;
+          }
+          dirX = dirX * 0.55 + (bestX - cx) * 0.45;
+          dirZ = dirZ * 0.55 + (bestZ - cz) * 0.45;
+          const dLen = Math.hypot(dirX, dirZ) || 1;
+          dirX /= dLen; dirZ /= dLen;
+          cx = bestX; cz = bestZ;
         }
       }
 
-      // Select best dynamic 50x50 initialZone near map center avoiding heavy mountains/water
+      // Compute fast river/water proximity (for Swamp near rivers & Forest thriving near water)
+      const riverDist = new Uint8Array(total).fill(255);
+      for (let i = 0; i < total; i++) {
+        if (isRiverMask[i] === 1 || height[i] <= SEA_LEVEL) {
+          riverDist[i] = 0;
+        }
+      }
+      for (let z = 1; z < MAP_SIZE; z++) {
+        for (let x = 1; x < MAP_SIZE; x++) {
+          const idx = z * MAP_SIZE + x;
+          const m = Math.min(riverDist[idx - 1], riverDist[idx - MAP_SIZE]) + 1;
+          if (m < riverDist[idx]) riverDist[idx] = m;
+        }
+      }
+      for (let z = MAP_SIZE - 2; z >= 0; z--) {
+        for (let x = MAP_SIZE - 2; x >= 0; x--) {
+          const idx = z * MAP_SIZE + x;
+          const m = Math.min(riverDist[idx + 1], riverDist[idx + MAP_SIZE]) + 1;
+          if (m < riverDist[idx]) riverDist[idx] = m;
+        }
+      }
+
+      // Set sea waterHeight uniformly to SEA_LEVEL = 0.5
+      for (let i = 0; i < total; i++) {
+        if (height[i] <= SEA_LEVEL) {
+          waterHeight[i] = SEA_LEVEL;
+        } else if (isRiverMask[i] === 1) {
+          waterHeight[i] = Math.max(SEA_LEVEL, Math.max(waterHeight[i], height[i] + 0.14));
+        } else {
+          waterHeight[i] = -1;
+        }
+      }
+
+      // Choose best dynamic 50x50 initialZone near center (gentle lowland above SEA_LEVEL with river access nearby)
       let bestZone = { minX: 220, maxX: 269, minZ: 220, maxZ: 269 };
       let bestZoneScore = -Infinity;
       for (let cz = 175; cz <= 275; cz += 15) {
         for (let cx = 175; cx <= 275; cx += 15) {
-          let waterCnt = 0, lowLandCnt = 0, moistCnt = 0;
+          let waterCnt = 0, lowLandCnt = 0, mtnCnt = 0, nearRiverCnt = 0;
           for (let dz = 2; dz < 48; dz += 3) {
             for (let dx = 2; dx < 48; dx += 3) {
               const idx = (cz + dz) * MAP_SIZE + (cx + dx);
-              if (biome[idx] === BIOME.WATER) waterCnt++;
-              else if (elevField[idx] < 0.56) lowLandCnt++;
-              if (moistField[idx] > 0.48) moistCnt++;
+              const h = height[idx];
+              if (h <= SEA_LEVEL || isRiverMask[idx] === 1) waterCnt++;
+              else if (h <= 4.0) lowLandCnt++;
+              else if (h >= 8.0) mtnCnt++;
+              if (riverDist[idx] <= 8) nearRiverCnt++;
             }
           }
           const centerDist = Math.hypot((cx + 25) - 250, (cz + 25) - 250);
-          const sc = lowLandCnt * 2.2 + Math.min(moistCnt, 90) * 0.5 - waterCnt * 4.5 - centerDist * 0.4;
+          const sc = lowLandCnt * 2.5 + Math.min(nearRiverCnt, 50) * 0.6 - waterCnt * 4.2 - mtnCnt * 3.0 - centerDist * 0.45;
           if (sc > bestZoneScore) {
             bestZoneScore = sc;
             bestZone = { minX: cx, maxX: cx + 49, minZ: cz, maxZ: cz + 49 };
@@ -2948,139 +3492,101 @@
         }
       }
 
-      const zoneMask = new Uint8Array(total);
-      for (let z = bestZone.minZ; z <= bestZone.maxZ; z++) {
-        for (let x = bestZone.minX; x <= bestZone.maxX; x++) {
-          zoneMask[z * MAP_SIZE + x] = 1;
-        }
-      }
-
-      // Enforce 3:4:2:1 clustered land distribution (Mountain 30% : Forest 40% : Plains 20% : Swamp 10%)
-      let totalLand = 0;
-      const elevHist = new Int32Array(256);
-      for (let i = 0; i < total; i++) {
-        if (biome[i] === BIOME.WATER) continue;
-        totalLand++;
-        const bin = Math.min(255, Math.max(0, Math.floor(elevField[i] * 255)));
-        elevHist[bin]++;
-      }
-
-      const targetMountain = Math.round(totalLand * 0.30);
-      const targetForest = Math.round(totalLand * 0.40);
-      const targetSwamp = Math.round(totalLand * 0.10);
-
-      let mtnThresh = 1.0;
-      let acc = 0;
-      for (let b = 255; b >= 0; b--) {
-        acc += elevHist[b];
-        if (acc >= targetMountain) {
-          mtnThresh = b / 255;
-          break;
-        }
-      }
-
-      let mtnAssigned = 0;
-      const swampScore = new Float32Array(total);
-      const swampHist = new Int32Array(256);
-      for (let i = 0; i < total; i++) {
-        if (biome[i] === BIOME.WATER) continue;
-        if (elevField[i] >= mtnThresh && mtnAssigned < targetMountain) {
-          biome[i] = BIOME.MOUNTAIN;
-          const normM = Math.min(1, Math.max(0, (elevField[i] - mtnThresh) / Math.max(0.05, 1.0 - mtnThresh)));
-          height[i] = 2.5 + Math.round(Math.pow(normM, 0.85) * 11) * 0.5;
-          mtnAssigned++;
-        } else {
-          const sc = Math.min(1, Math.max(0, (1.0 - elevField[i]) * 0.48 + moistField[i] * 0.52));
-          swampScore[i] = sc;
-          const bin = Math.min(255, Math.max(0, Math.floor(sc * 255)));
-          swampHist[bin]++;
-        }
-      }
-
-      let swampThresh = 1.0;
-      acc = 0;
-      for (let b = 255; b >= 0; b--) {
-        acc += swampHist[b];
-        if (acc >= targetSwamp) {
-          swampThresh = b / 255;
-          break;
-        }
-      }
-
-      let swampAssigned = 0;
-      const forestHist = new Int32Array(256);
-      const forestScore = new Float32Array(total);
-      for (let i = 0; i < total; i++) {
-        if (biome[i] === BIOME.WATER || biome[i] === BIOME.MOUNTAIN) continue;
-        if (swampScore[i] >= swampThresh && swampAssigned < targetSwamp) {
-          biome[i] = BIOME.SWAMP;
-          height[i] = 0.45;
-          swampAssigned++;
-        } else {
-          const fc = Math.min(1, Math.max(0, moistField[i] * 0.58 + (1.0 - plainsField[i]) * 0.42));
-          forestScore[i] = fc;
-          const bin = Math.min(255, Math.max(0, Math.floor(fc * 255)));
-          forestHist[bin]++;
-        }
-      }
-
-      let forestThresh = 1.0;
-      acc = 0;
-      for (let b = 255; b >= 0; b--) {
-        acc += forestHist[b];
-        if (acc >= targetForest) {
-          forestThresh = b / 255;
-          break;
-        }
-      }
-
-      let forestAssigned = 0;
-      for (let i = 0; i < total; i++) {
-        if (biome[i] === BIOME.WATER || biome[i] === BIOME.MOUNTAIN || biome[i] === BIOME.SWAMP) continue;
-        if (forestScore[i] >= forestThresh && forestAssigned < targetForest) {
-          biome[i] = BIOME.FOREST;
-          height[i] = elevField[i] > 0.52 ? 2.0 : (elevField[i] > 0.45 ? 1.5 : 1.0);
-          forestAssigned++;
-        } else {
-          biome[i] = BIOME.PLAINS;
-          height[i] = elevField[i] > 0.54 ? 2.0 : (elevField[i] > 0.47 ? 1.5 : 1.0);
-        }
-      }
-
-      // Guarantee initial 50x50 zone contains >= 400 buildable PLAINS and >= 200 FOREST tiles, plus a flat central valley for the Capital
+      // Smoothly shape central basin of initialZone so starting camp & Capital sit on a gorgeous gentle plain above SEA_LEVEL
       const zCx = Math.floor((bestZone.minX + bestZone.maxX) * 0.5);
       const zCz = Math.floor((bestZone.minZ + bestZone.maxZ) * 0.5);
-      for (let z = zCz - 9; z <= zCz + 9; z++) {
-        for (let x = zCx - 9; x <= zCx + 9; x++) {
+      const targetBasinH = Math.max(1.35, Math.min(2.6, height[zCz * MAP_SIZE + zCx] < 1.2 ? 1.45 : height[zCz * MAP_SIZE + zCx]));
+      for (let z = bestZone.minZ - 8; z <= bestZone.maxZ + 8; z++) {
+        for (let x = bestZone.minX - 8; x <= bestZone.maxX + 8; x++) {
+          if (x < 2 || z < 2 || x >= MAP_SIZE - 2 || z >= MAP_SIZE - 2) continue;
+          const d = Math.hypot(x - zCx, z - zCz);
+          if (d > 29) continue;
           const idx = z * MAP_SIZE + x;
-          if (biome[idx] !== BIOME.WATER) {
-            biome[idx] = BIOME.PLAINS;
-            height[idx] = 1.0;
+          if (isRiverMask[idx] === 1 && d > 11) continue;
+          const w = d <= 12 ? 1.0 : Math.pow(1 - (d - 12) / 17, 1.5);
+          height[idx] = height[idx] * (1 - w * 0.88) + targetBasinH * (w * 0.88);
+          if (d <= 11 && isRiverMask[idx] === 1) {
+            isRiverMask[idx] = 0;
+            waterHeight[idx] = -1;
           }
         }
       }
 
-      const recomputeBuildable = () => {
+      // Compute continuous terrain slope (max finite elevation difference per tile)
+      const computeSlope = () => {
         for (let z = 0; z < MAP_SIZE; z++) {
           for (let x = 0; x < MAP_SIZE; x++) {
             const idx = z * MAP_SIZE + x;
-            const b = biome[idx];
-            if (b === BIOME.WATER || b === BIOME.MOUNTAIN || b === BIOME.SWAMP) {
-              buildable[idx] = 0;
-              continue;
-            }
             const h = height[idx];
-            let steep = false;
-            if (x > 0 && Math.abs(h - height[idx - 1]) > 0.8) steep = true;
-            if (x < MAP_SIZE - 1 && Math.abs(h - height[idx + 1]) > 0.8) steep = true;
-            if (z > 0 && Math.abs(h - height[idx - MAP_SIZE]) > 0.8) steep = true;
-            if (z < MAP_SIZE - 1 && Math.abs(h - height[idx + MAP_SIZE]) > 0.8) steep = true;
-            buildable[idx] = steep ? 0 : 1;
+            let maxDiff = 0;
+            if (x > 0) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx - 1]));
+            if (x < MAP_SIZE - 1) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx + 1]));
+            if (z > 0) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx - MAP_SIZE]));
+            if (z < MAP_SIZE - 1) maxDiff = Math.max(maxDiff, Math.abs(h - height[idx + MAP_SIZE]));
+            slope[idx] = maxDiff;
           }
         }
       };
+      computeSlope();
 
-      recomputeBuildable();
+      // Assign realistic Surface & Biome purely from elevation, slope, moisture, and river distance
+      for (let z = 0; z < MAP_SIZE; z++) {
+        for (let x = 0; x < MAP_SIZE; x++) {
+          const idx = z * MAP_SIZE + x;
+          const h = height[idx];
+          const sl = slope[idx];
+          const rd = riverDist[idx];
+          const m = moistField[idx];
+          const p = plainsField[idx];
+
+          if (h <= SEA_LEVEL || isRiverMask[idx] === 1) {
+            surface[idx] = SURFACE.WATER;
+            biome[idx] = BIOME.WATER;
+            buildable[idx] = 0;
+          } else if (h >= 17.0) {
+            // Summit snowfields (17..20)
+            surface[idx] = SURFACE.SNOW;
+            biome[idx] = BIOME.MOUNTAIN;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else if ((h >= 8.0 && (sl >= 0.36 || h >= 11.5)) || (h >= 4.5 && sl >= 0.85)) {
+            // Exposed rock on alpine peaks and steep cliffs (8..20)
+            surface[idx] = SURFACE.ROCK;
+            biome[idx] = BIOME.MOUNTAIN;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else if (rd <= 6 && h <= 2.6 && sl <= 0.34 && m > 0.44) {
+            // Swamps hug river banks and estuaries on gentle lowlands
+            surface[idx] = SURFACE.SWAMP;
+            biome[idx] = BIOME.SWAMP;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else if (h <= 6.0 && (m + (rd <= 12 ? 0.30 : 0) - p * 0.28) > 0.46) {
+            // Forests flourish up to elevation 6, especially dense along rivers
+            surface[idx] = SURFACE.FOREST;
+            biome[idx] = BIOME.FOREST;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else if (h <= 10.0) {
+            // Plains & highland meadows allowed anywhere up to elevation 10
+            surface[idx] = SURFACE.PLAINS;
+            biome[idx] = BIOME.PLAINS;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else {
+            surface[idx] = SURFACE.ROCK;
+            biome[idx] = BIOME.MOUNTAIN;
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          }
+        }
+      }
+
+      // Guarantee initial 50x50 zone contains >= 420 buildable PLAINS and >= 220 FOREST tiles (elev <= 6.0)
+      for (let z = zCz - 8; z <= zCz + 8; z++) {
+        for (let x = zCx - 8; x <= zCx + 8; x++) {
+          const idx = z * MAP_SIZE + x;
+          if (biome[idx] !== BIOME.WATER) {
+            surface[idx] = SURFACE.PLAINS;
+            biome[idx] = BIOME.PLAINS;
+            buildable[idx] = slope[idx] <= MAX_BUILD_SLOPE ? 1 : 0;
+          }
+        }
+      }
 
       let zonePlainsBuildable = 0;
       let zoneForest = 0;
@@ -3091,38 +3597,36 @@
           if (biome[idx] === BIOME.PLAINS && buildable[idx] === 1) zonePlainsBuildable++;
           else if (biome[idx] === BIOME.FOREST) zoneForest++;
           if (biome[idx] !== BIOME.WATER) {
-            const dCenter = Math.hypot(x - zCx, z - zCz);
-            zoneOtherTiles.push({ x, z, idx, dCenter });
+            zoneOtherTiles.push({ x, z, idx, dCenter: Math.hypot(x - zCx, z - zCz) });
           }
         }
       }
 
-      // Ensure >= 430 buildable plains near the center of initialZone and >= 220 forest tiles around perimeter
       if (zonePlainsBuildable < 430) {
         zoneOtherTiles.sort((a, b) => a.dCenter - b.dCenter);
         for (const t of zoneOtherTiles) {
-          if (zonePlainsBuildable >= 450) break;
+          if (zonePlainsBuildable >= 460) break;
           if (biome[t.idx] !== BIOME.PLAINS || buildable[t.idx] === 0) {
+            surface[t.idx] = SURFACE.PLAINS;
             biome[t.idx] = BIOME.PLAINS;
-            height[t.idx] = 1.0;
+            height[t.idx] = Math.min(height[t.idx], Math.max(targetBasinH, 1.45));
+            slope[t.idx] = Math.min(slope[t.idx], 0.15);
             buildable[t.idx] = 1;
             zonePlainsBuildable++;
           }
         }
-        recomputeBuildable();
       }
       if (zoneForest < 220) {
         zoneOtherTiles.sort((a, b) => b.dCenter - a.dCenter);
         for (const t of zoneOtherTiles) {
-          if (zoneForest >= 240) break;
-          if (t.dCenter >= 12 && biome[t.idx] !== BIOME.FOREST && !(biome[t.idx] === BIOME.PLAINS && zonePlainsBuildable <= 425)) {
+          if (zoneForest >= 250) break;
+          if (t.dCenter >= 12 && biome[t.idx] !== BIOME.FOREST && height[t.idx] <= 6.0 && !(biome[t.idx] === BIOME.PLAINS && zonePlainsBuildable <= 425)) {
             if (biome[t.idx] === BIOME.PLAINS && buildable[t.idx] === 1) zonePlainsBuildable--;
+            surface[t.idx] = SURFACE.FOREST;
             biome[t.idx] = BIOME.FOREST;
-            height[t.idx] = 1.0;
             zoneForest++;
           }
         }
-        recomputeBuildable();
       }
 
       // Finalize biomeCounts & waterAptitude
@@ -3130,16 +3634,7 @@
         for (let x = 0; x < MAP_SIZE; x++) {
           const idx = z * MAP_SIZE + x;
           biomeCounts[biome[idx]]++;
-          let nearWater = false;
-          for (let dz = -4; dz <= 4 && !nearWater; dz += 2) {
-            for (let dx = -4; dx <= 4; dx += 2) {
-              const nx = x + dx, nz = z + dz;
-              if (nx >= 0 && nz >= 0 && nx < MAP_SIZE && nz < MAP_SIZE) {
-                if (biome[nz * MAP_SIZE + nx] === BIOME.WATER) nearWater = true;
-              }
-            }
-          }
-          waterAptitude[idx] = nearWater ? 1 : 0;
+          waterAptitude[idx] = riverDist[idx] <= 5 ? 1 : 0;
         }
       }
 
@@ -3151,8 +3646,8 @@
           for (let dx = -r; dx <= r && !foundAnchor; dx++) {
             const tx = zCx + dx, tz = zCz + dz;
             if (tx >= bestZone.minX + 2 && tx <= bestZone.maxX - 2 && tz >= bestZone.minZ + 2 && tz <= bestZone.maxZ - 2) {
-              const b = biome[tz * MAP_SIZE + tx];
-              if (b === BIOME.PLAINS || b === BIOME.FOREST) {
+              const idx = tz * MAP_SIZE + tx;
+              if (biome[idx] === BIOME.PLAINS && buildable[idx] === 1) {
                 campAnchor = { x: tx + 0.5, z: tz + 0.5 };
                 foundAnchor = true;
               }
@@ -3164,12 +3659,18 @@
       return {
         seed,
         biome,
+        surface,
         height,
+        waterHeight,
+        riverFlow,
+        slope,
         buildable,
         waterAptitude,
         biomeCounts,
         initialZone: bestZone,
-        campAnchor
+        campAnchor,
+        seaLevel: SEA_LEVEL,
+        maxElevation: MAX_ELEVATION
       };
     }
 
@@ -3180,7 +3681,7 @@
         : (Math.floor(Math.random() * 80000) + 13);
 
       const terrain = generateTerrainFromSeed(seed);
-      const { biome, height, buildable, waterAptitude, biomeCounts, initialZone, campAnchor } = terrain;
+      const { biome, surface, height, waterHeight, riverFlow, slope, buildable, waterAptitude, biomeCounts, initialZone, campAnchor } = terrain;
       const infra = new Uint8Array(total); // 0=none, 1=road, 2=wall
       const buildingGrid = new Int32Array(total).fill(-1);
 
@@ -3190,12 +3691,12 @@
       function isPassableLand(world, x, z) {
         if (x < 2 || z < 2 || x >= MAP_SIZE - 2 || z >= MAP_SIZE - 2) return false;
         const idx = z * MAP_SIZE + x;
-        return world.biome[idx] !== BIOME.WATER && world.biome[idx] !== BIOME.MOUNTAIN && world.infra[idx] !== 2 && world.buildingGrid[idx] === -1;
+        return world.biome[idx] !== BIOME.WATER && world.slope[idx] <= MAX_BUILD_SLOPE * 1.45 && world.infra[idx] !== 2 && world.buildingGrid[idx] === -1;
       }
 
       // Starting 14 citizens camping at campAnchor: 4 builders + 10 unemployed (100銭 each)
       const citizens = [];
-      const tempCheck = { biome, infra, buildingGrid };
+      const tempCheck = { biome, slope, infra, buildingGrid };
       const anchorTileX = Math.floor(campAnchor.x);
       const anchorTileZ = Math.floor(campAnchor.z);
       for (let i = 0; i < 14; i++) {
@@ -3271,6 +3772,8 @@
           moveTicksTotal: 0,
           moveTicksOnRoad: 0,
           lastWageUnpaid: false,
+          scoutMissionId: -1,
+          isScoutLeader: false,
           satisfaction: 75,
           satScores: {},
           satBasePct: 75
@@ -3278,7 +3781,7 @@
       }
 
       const foreignSettlements = generateForeignSettlements({
-        biome, height, buildable, waterAptitude, infra, buildingGrid, buildings, citizens, seed, campAnchor
+        biome, surface, height, slope, buildable, waterAptitude, infra, buildingGrid, buildings, citizens, seed, campAnchor
       });
 
       const createEmptyLedger = () => ({
@@ -3298,8 +3801,9 @@
 
       return {
         seed,
+        terrainVersion: 2,
         initialZone,
-        biome, height, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
+        biome, surface, height, waterHeight, riverFlow, slope, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
         buildings,
         citizens,
         foreignSettlements,
@@ -3307,6 +3811,9 @@
         fogReachabilityDist: new Int32Array(total).fill(-1),
         migrantGroups: [],
         nextMigrantId: 1,
+        scoutMissions: [],
+        nextScoutMissionId: 1,
+        relocateCount: 0,
         capitalPos: null,
         capitalBuildingId: -1,
         capitalCompletedDay: -1,
@@ -3379,7 +3886,7 @@
 
     // Procedural Scaled Foreign Settlements Generator (all start with Neutral relation = 50)
     function generateForeignSettlements(ctx) {
-      const { biome, height, buildable, waterAptitude, infra, buildingGrid, buildings, citizens, seed, campAnchor } = ctx;
+      const { biome, surface, height, slope, buildable, waterAptitude, infra, buildingGrid, buildings, citizens, seed, campAnchor } = ctx;
       const anchorX = campAnchor ? campAnchor.x : 246;
       const anchorZ = campAnchor ? campAnchor.z : 246;
 
@@ -3492,7 +3999,7 @@
           const jz = cz + Math.floor((hash2D(cx, cz, seed + 11) - 0.5) * 10);
           if (Math.hypot(jx - anchorX, jz - anchorZ) < 82) continue;
           const cIdx = jz * MAP_SIZE + jx;
-          if (buildable[cIdx] !== 1) continue;
+          if (buildable[cIdx] !== 1 || (surface && (surface[cIdx] === SURFACE.SWAMP || surface[cIdx] === SURFACE.SNOW || surface[cIdx] === SURFACE.ROCK))) continue;
           const baseH = height[cIdx];
 
           let flatScore = 0;
@@ -3502,13 +4009,14 @@
               const nx = jx + dx, nz = jz + dz;
               if (nx < 6 || nz < 6 || nx >= MAP_SIZE - 6 || nz >= MAP_SIZE - 6) continue;
               const nIdx = nz * MAP_SIZE + nx;
-              if (buildable[nIdx] === 1) {
-                flatScore += Math.abs(height[nIdx] - baseH) <= 0.001 ? 2 : 0.7;
+              if (buildable[nIdx] === 1 && (!surface || (surface[nIdx] !== SURFACE.SWAMP && surface[nIdx] !== SURFACE.SNOW && surface[nIdx] !== SURFACE.ROCK))) {
+                const diff = Math.abs(height[nIdx] - baseH);
+                flatScore += diff <= 0.55 ? 2 : (diff <= 1.4 ? 0.9 : 0.25);
               }
               if (waterAptitude[nIdx] === 1) waterScore++;
             }
           }
-          if (flatScore >= 46) {
+          if (flatScore >= 42) {
             candidates.push({ cx: jx, cz: jz, baseH, score: flatScore * 2 + waterScore * 0.5 });
           }
         }
@@ -3531,12 +4039,13 @@
           for (let dx = 0; dx < w; dx++) {
             const idx = (gz + dz) * MAP_SIZE + (gx + dx);
             if (buildable[idx] !== 1) return false;
+            if (surface && (surface[idx] === SURFACE.SWAMP || surface[idx] === SURFACE.SNOW)) return false;
             if (buildingGrid[idx] !== -1) return false;
             if (infra[idx] !== 0) return false;
             const hVal = height[idx];
             if (refH < 0) refH = hVal;
-            else if (Math.abs(hVal - refH) > 0.001) return false;
-            if (requireExactSameH && Math.abs(hVal - reqBaseH) > 0.001) return false;
+            else if (Math.abs(hVal - refH) > 0.75) return false;
+            if (requireExactSameH && Math.abs(hVal - reqBaseH) > 1.25) return false;
           }
         }
         return true;
@@ -3547,16 +4056,22 @@
         const w = (rot % 2 === 1) ? def.h : def.w;
         const h = (rot % 2 === 1) ? def.w : def.h;
         const id = buildings.length;
-        const baseY = height[gz * MAP_SIZE + gx];
+        let sumH = 0, cntH = 0;
         let waterBonus = false;
         for (let dz = 0; dz < h; dz++) {
           for (let dx = 0; dx < w; dx++) {
             const idx = (gz + dz) * MAP_SIZE + (gx + dx);
             buildingGrid[idx] = id;
-            if (biome[idx] === BIOME.FOREST) biome[idx] = BIOME.PLAINS;
+            sumH += height[idx];
+            cntH++;
+            if (biome[idx] === BIOME.FOREST) {
+              biome[idx] = BIOME.PLAINS;
+              if (surface) surface[idx] = SURFACE.PLAINS;
+            }
             if (waterAptitude[idx] === 1) waterBonus = true;
           }
         }
+        const baseY = cntH > 0 ? sumH / cntH : height[gz * MAP_SIZE + gx];
         const b = {
           id,
           type,
@@ -4302,9 +4817,9 @@
         ];
       }
 
-      isGateEntranceTile(tx, tz) {
+      isGateEntranceTile(tx, tz, ignoreBuildingId = -1) {
         for (const b of this.world.buildings) {
-          if (b.state === 'DEMOLISHED' || b.type !== 'gate') continue;
+          if (b.state === 'DEMOLISHED' || b.type !== 'gate' || b.id === ignoreBuildingId) continue;
           const entries = this.getGateEntranceTiles(b.gx, b.gz, b.rot);
           for (const e of entries) {
             if (e.x === tx && e.z === tz) return true;
@@ -4450,7 +4965,7 @@
         return out;
       }
 
-      canPlaceAt(buildingId, gx, gz, rot, skipGoldCheck = false) {
+      canPlaceAt(buildingId, gx, gz, rot, skipGoldCheck = false, ignoreBuildingId = -1) {
         const def = BUILDINGS[buildingId];
         const { w, h } = this.getRotatedDims(def, rot);
         const world = this.world;
@@ -4463,7 +4978,7 @@
               : 'まず「皇城（都城）」を初期50×50範囲内の平地に配置してください'
           };
         }
-        if (buildingId === 'capital' && this.hasPlacedCapital()) {
+        if (buildingId === 'capital' && this.hasPlacedCapital() && ignoreBuildingId !== world.capitalBuildingId) {
           return { ok: false, reason: '皇城は一国に一城のみ（最大1棟）築けます' };
         }
         if (buildingId === 'capital') {
@@ -4488,24 +5003,33 @@
           }
         }
 
-        let baseH = -1;
         for (let dz = 0; dz < h; dz++) {
           for (let dx = 0; dx < w; dx++) {
             const tx = gx + dx, tz = gz + dz;
             const idx = tz * MAP_SIZE + tx;
-            if (world.buildable[idx] === 0) {
-              const bType = world.biome[idx];
-              if (bType === BIOME.SWAMP) return { ok: false, reason: '沼地には建物を建設できません（通行のみ可）' };
-              return { ok: false, reason: '急峻な山地や水中には建設できません' };
+            const bType = world.biome[idx];
+            const sType = world.surface ? world.surface[idx] : bType;
+            const sl = world.slope ? world.slope[idx] : 0;
+
+            if (bType === BIOME.WATER) {
+              return { ok: false, reason: '海域・河川の上には建設できません' };
             }
-            if (baseH < 0) baseH = world.height[idx];
-            else if (Math.abs(world.height[idx] - baseH) > 0.001) {
-              return { ok: false, reason: '標高差があるため建設できません（同一標高の平地のみ可）' };
+            if (sl > MAX_BUILD_SLOPE) {
+              return { ok: false, reason: '傾斜が急なため建設できません（緩斜面のみ可）' };
             }
-            if (world.buildingGrid[idx] !== -1) {
+            // Specific building surface rules
+            if (buildingId === 'suiden' && (sType === SURFACE.ROCK || sType === SURFACE.SNOW)) {
+              return { ok: false, reason: '岩肌や積雪地には水田を造成できません' };
+            }
+            if (buildingId === 'machiya' && (sType === SURFACE.SWAMP || bType === BIOME.SWAMP)) {
+              return { ok: false, reason: '沼地には町家（民家）を建設できません' };
+            }
+
+            const existingBId = world.buildingGrid[idx];
+            if (existingBId !== -1 && existingBId !== ignoreBuildingId) {
               return { ok: false, reason: '既存の建物と重なっています' };
             }
-            if (buildingId !== 'road' && this.isGateEntranceTile(tx, tz)) {
+            if (buildingId !== 'road' && this.isGateEntranceTile(tx, tz, ignoreBuildingId)) {
               return { ok: false, reason: '城門・関所の出入り口マスには「道」以外の施設を置けません' };
             }
             const inf = world.infra[idx];
@@ -4531,12 +5055,101 @@
               return { ok: false, reason: '城門の出入り口が領域外です' };
             }
             const eIdx = e.z * MAP_SIZE + e.x;
-            if (world.buildingGrid[eIdx] !== -1 || world.infra[eIdx] === 2) {
+            const ebId = world.buildingGrid[eIdx];
+            if ((ebId !== -1 && ebId !== ignoreBuildingId) || world.infra[eIdx] === 2) {
               return { ok: false, reason: '城門の出入り口マスが他の建物・城壁で塞がれています' };
             }
           }
         }
         return { ok: true, reason: '' };
+      }
+
+      getRelocationFee(b) {
+        if (!b) return 0;
+        const def = BUILDINGS[b.type];
+        return Math.max(10, Math.round(((def && def.cost) || 50) * 0.2));
+      }
+
+      relocateBuilding(bId, gx, gz, rot) {
+        const world = this.world;
+        const b = world.buildings.find((x) => x.id === bId);
+        if (!b || b.state === 'DEMOLISHED') return { ok: false, reason: '対象の建物が見つかりません' };
+        if (b.isForeign) return { ok: false, reason: '他国の建物は移転できません' };
+        if (b.type === 'capital') return { ok: false, reason: '皇城（都城）は移転できません' };
+
+        const fee = this.getRelocationFee(b);
+        if (world.resources.gold < fee) {
+          return { ok: false, reason: `移転費用が不足しています（必要: ${fee}銭）` };
+        }
+        const check = this.canPlaceAt(b.type, gx, gz, rot, true, b.id);
+        if (!check.ok) return check;
+
+        const def = BUILDINGS[b.type];
+        const { w, h } = this.getRotatedDims(def, rot);
+
+        // Clear old footprint
+        for (let dz = 0; dz < b.h; dz++) {
+          for (let dx = 0; dx < b.w; dx++) {
+            const ox = b.gx + dx, oz = b.gz + dz;
+            if (ox >= 0 && oz >= 0 && ox < MAP_SIZE && oz < MAP_SIZE) {
+              const oIdx = oz * MAP_SIZE + ox;
+              if (world.buildingGrid[oIdx] === b.id) world.buildingGrid[oIdx] = -1;
+            }
+          }
+        }
+
+        // Apply new footprint
+        let sumH = 0, cntH = 0, waterBonus = false;
+        for (let dz = 0; dz < h; dz++) {
+          for (let dx = 0; dx < w; dx++) {
+            const nx = gx + dx, nz = gz + dz;
+            const nIdx = nz * MAP_SIZE + nx;
+            if (b.type === 'gate' && world.infra[nIdx] === 2) {
+              world.infra[nIdx] = 0;
+            }
+            if (world.biome[nIdx] === BIOME.FOREST) {
+              world.biome[nIdx] = BIOME.PLAINS;
+              if (world.surface) world.surface[nIdx] = SURFACE.PLAINS;
+            }
+            world.buildingGrid[nIdx] = b.id;
+            sumH += world.height[nIdx];
+            cntH++;
+            if (world.waterAptitude[nIdx] === 1) waterBonus = true;
+          }
+        }
+
+        world.resources.gold -= fee;
+        this.recordLedger('gold', def.category === 'military' ? 'militaryOut' : 'otherOut', fee);
+        world.relocateCount = (world.relocateCount || 0) + 1;
+
+        b.gx = gx;
+        b.gz = gz;
+        b.w = w;
+        b.h = h;
+        b.rot = rot;
+        b.baseY = cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx];
+        b.waterBonus = waterBonus;
+
+        // Clear cached paths of citizens referencing this building so they walk smoothly to the new location
+        for (const c of world.citizens) {
+          if (!c.isForeign && (c.homeBuildingId === b.id || c.workBuildingId === b.id || c.targetBuildingId === b.id)) {
+            c.path = [];
+            c.pathGoalKey = '';
+          }
+        }
+        // Reset meshGroup transform cleanly via renderer refresh
+        if (b.meshGroup) {
+          const wSpan = b.w * TILE_SIZE;
+          const dSpan = b.h * TILE_SIZE;
+          b.meshGroup.position.set(b.gx * TILE_SIZE + wSpan * 0.5, b.baseY, b.gz * TILE_SIZE + dSpan * 0.5);
+          b.meshGroup.rotation.y = (b.rot * Math.PI) / 2;
+        }
+        world.terrainDirty = true;
+        this.computeLandReachability();
+        this.computeFogDiscoveriesAndReachability();
+        this.recomputeAllCitizensSatisfaction();
+        this.audio.playBuild();
+        return { ok: true, fee, building: b };
       }
 
       placeRoadsBatch(tiles) {
@@ -4604,13 +5217,20 @@
         }
 
         const id = world.buildings.length;
-        const baseY = world.height[gz * MAP_SIZE + gx];
+        let sumH = 0, cntH = 0;
         let waterBonus = false;
         for (let dz = 0; dz < h; dz++) {
           for (let dx = 0; dx < w; dx++) {
-            if (world.waterAptitude[(gz + dz) * MAP_SIZE + (gx + dx)] === 1) waterBonus = true;
+            const fIdx = (gz + dz) * MAP_SIZE + (gx + dx);
+            sumH += world.height[fIdx];
+            cntH++;
+            if (world.surface && world.biome[fIdx] === BIOME.PLAINS && world.surface[fIdx] === SURFACE.FOREST) {
+              world.surface[fIdx] = SURFACE.PLAINS;
+            }
+            if (world.waterAptitude[fIdx] === 1) waterBonus = true;
           }
         }
+        const baseY = cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx];
 
         let reqDays = def.days;
         let isEarlyInstantMachiya = false;
@@ -5527,6 +6147,285 @@
         world.banditHintShared = false;
       }
 
+      getAvailableScoutSoldiers() {
+        return this.world.citizens.filter(
+          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && (!c.scoutMissionId || c.scoutMissionId === -1) && c.hp > 0
+        );
+      }
+
+      getScoutMissionParams(soldierCount, foodAmount) {
+        const sc = Math.max(1, Math.floor(soldierCount || 1));
+        const food = Math.max(10, Math.floor(foodAmount || 10));
+        const goldCost = sc * 20 + Math.round(food * 0.25);
+        const foodPerDay = sc * 2.0;
+        const estDays = food / Math.max(0.5, foodPerDay);
+        return { soldierCount: sc, foodAmount: food, goldCost, foodPerDay, estDays };
+      }
+
+      dispatchScoutMission(soldierCount, foodAmount, waypoints) {
+        const world = this.world;
+        if (!this.hasActiveCapital()) {
+          return { ok: false, reason: '皇城の竣工後に偵察部隊を派遣できます' };
+        }
+        const avail = this.getAvailableScoutSoldiers();
+        const params = this.getScoutMissionParams(soldierCount, foodAmount);
+        if (avail.length < params.soldierCount) {
+          return { ok: false, reason: `派遣可能な兵士が不足しています（利用可: ${avail.length}名）` };
+        }
+        if (!Array.isArray(waypoints) || waypoints.length === 0 || waypoints.length > 3) {
+          return { ok: false, reason: '目的地ピンを1〜3箇所指定してください' };
+        }
+        if (world.resources.gold < params.goldCost) {
+          return { ok: false, reason: `支度銭が不足しています（必要: ${params.goldCost}銭）` };
+        }
+        if (world.resources.food < params.foodAmount) {
+          return { ok: false, reason: `兵糧が不足しています（必要: ${params.foodAmount}石）` };
+        }
+
+        const chosen = avail.slice(0, params.soldierCount);
+        const missionId = world.nextScoutMissionId = (world.nextScoutMissionId || 1);
+        world.nextScoutMissionId++;
+
+        world.resources.gold -= params.goldCost;
+        world.resources.food -= params.foodAmount;
+        this.recordLedger('gold', 'militaryOut', params.goldCost);
+        this.recordLedger('food', 'militaryOut', params.foodAmount);
+
+        const cap = world.capitalPos || world.campAnchor || { x: 250, z: 250 };
+        const cleanWps = waypoints.map((wp) => {
+          const tx = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(wp.gx)));
+          const tz = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(wp.gz)));
+          return { gx: tx, gz: tz, x: tx + 0.5, z: tz + 0.5 };
+        });
+
+        for (let i = 0; i < chosen.length; i++) {
+          const s = chosen[i];
+          s.scoutMissionId = missionId;
+          s.isScoutLeader = (i === 0);
+          s.insideHome = false;
+          s.path = [];
+          s.pathGoalKey = '';
+          s.destLabel = i === 0 ? '偵察隊・隊長' : '偵察隊・隊員';
+        }
+
+        if (!world.scoutMissions) world.scoutMissions = [];
+        const mission = {
+          id: missionId,
+          memberIds: chosen.map((s) => s.id),
+          leaderId: chosen[0].id,
+          waypoints: cleanWps,
+          currentWpIndex: 0,
+          carriedFood: params.foodAmount,
+          initialFood: params.foodAmount,
+          foodPerDay: params.foodPerDay,
+          state: 'TO_WAYPOINTS', // TO_WAYPOINTS | RETURNING
+          subState: 'MARCHING',  // MARCHING | REGROUPING | COMBAT
+          originX: cap.x,
+          originZ: cap.z,
+          startedDay: world.time.totalDays
+        };
+        world.scoutMissions.push(mission);
+        this.audio.playBuild();
+        this.ui.showNotice(`偵察部隊（${chosen.length}名・兵糧${params.foodAmount}石）を派遣しました`);
+        return { ok: true, mission };
+      }
+
+      updateScoutMissions(simDt, gameDaysDelta) {
+        const world = this.world;
+        const missions = world.scoutMissions;
+        if (!missions || missions.length === 0) return;
+
+        const cap = world.capitalPos || world.campAnchor || { x: 250, z: 250 };
+        const gameDaysPerRealSec = GAME_MIN_PER_REAL_SEC / 1440;
+
+        for (let mi = missions.length - 1; mi >= 0; mi--) {
+          const m = missions[mi];
+          const alive = [];
+          for (const id of m.memberIds) {
+            const c = world.citizens.find((cit) => cit.id === id);
+            if (c && !c.isForeign && c.hp > 0) {
+              c.scoutMissionId = m.id;
+              c.insideHome = false;
+              alive.push(c);
+            }
+          }
+          m.memberIds = alive.map((c) => c.id);
+          if (alive.length === 0) {
+            missions.splice(mi, 1);
+            if (this.ui && this.ui.showNotice) this.ui.showNotice(`偵察部隊#${m.id}は全滅しました`);
+            continue;
+          }
+
+          // Reassign leader automatically if previous leader fell
+          let leader = alive.find((c) => c.id === m.leaderId);
+          if (!leader) {
+            leader = alive[0];
+            m.leaderId = leader.id;
+          }
+          for (const s of alive) {
+            s.isScoutLeader = (s.id === leader.id);
+          }
+
+          // Reveal fog continuously around every scout member
+          for (const s of alive) {
+            const fgx = Math.floor(s.x), fgz = Math.floor(s.z);
+            if (fgx !== s.lastFogGx || fgz !== s.lastFogGz) {
+              s.lastFogGx = fgx;
+              s.lastFogGz = fgz;
+              this.revealFogCircle(s.x, s.z, 12);
+            }
+          }
+
+          // Consume carried food proportionally to living members
+          m.foodPerDay = alive.length * 2.0;
+          m.carriedFood = Math.max(0, m.carriedFood - m.foodPerDay * gameDaysDelta);
+
+          // Check return-trip food reserve -> auto-return preserving return rations
+          if (m.state === 'TO_WAYPOINTS') {
+            const distToCap = Math.hypot(cap.x - leader.x, cap.z - leader.z);
+            const approxTilesPerSec = 1.15 * 0.85;
+            const estReturnDays = (distToCap / Math.max(0.2, approxTilesPerSec)) * gameDaysPerRealSec;
+            const reserveFood = Math.max(2.0, estReturnDays * m.foodPerDay * 1.15);
+            if (m.carriedFood <= reserveFood) {
+              m.state = 'RETURNING';
+              for (const s of alive) { s.path = []; s.pathGoalKey = ''; }
+              if (this.ui && this.ui.showNotice) {
+                this.ui.showNotice(`偵察部隊#${m.id}が帰路分の兵糧を確保し自動帰還を開始しました`);
+              }
+            }
+          }
+
+          // Check nearby enemies (auto-engage bandits & rebels!)
+          let threat = null;
+          let threatDist = 10.5;
+          for (const s of alive) {
+            for (const bd of world.bandits) {
+              if (bd.hp <= 0) continue;
+              const d = Math.hypot(bd.x - s.x, bd.z - s.z);
+              if (d < threatDist) { threatDist = d; threat = bd; }
+            }
+            for (const rg of world.revoltGroups) {
+              for (const rb of rg.members) {
+                if (rb.hp <= 0) continue;
+                const d = Math.hypot(rb.x - s.x, rb.z - s.z);
+                if (d < threatDist) { threatDist = d; threat = rb; }
+              }
+            }
+          }
+
+          if (threat) {
+            m.subState = 'COMBAT';
+            for (const s of alive) {
+              s.combatCooldown = Math.max(0, (s.combatCooldown || 0) - simDt);
+              s.destLabel = '偵察・交戦中';
+              const d = Math.hypot(threat.x - s.x, threat.z - s.z);
+              if (d <= 2.3) {
+                if (s.combatCooldown <= 0) {
+                  s.combatCooldown = 0.85;
+                  const atk = (s.combat?.atk || 10) + (s.combat?.weaponBonus || 0);
+                  const dmg = Math.max(3, atk - (threat.def || 2));
+                  threat.hp -= dmg;
+                  if (threat.hp <= 0) {
+                    this.audio.playComplete();
+                  }
+                }
+              } else {
+                const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(s.x)));
+                const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(s.z)));
+                const curIdx = gz * MAP_SIZE + gx;
+                const spdMult = (world.infra[curIdx] === 1 ? 1.5 : (world.biome[curIdx] === BIOME.SWAMP ? 0.5 : 1.0)) * (world.fogOfWar[curIdx] === 1 ? 0.7 : 1.0);
+                const step = s.speed * spdMult * 1.15 * Math.min(0.25, simDt);
+                const nx = s.x + ((threat.x - s.x) / d) * step;
+                const nz = s.z + ((threat.z - s.z) / d) * step;
+                if (this.isWalkableLandTile(Math.floor(nx), Math.floor(nz))) {
+                  s.x = nx; s.z = nz;
+                }
+              }
+            }
+            continue;
+          }
+
+          // Radius-7 leader regroup check
+          let maxFollowerDist = 0;
+          for (const s of alive) {
+            if (s.id === leader.id) continue;
+            const d = Math.hypot(s.x - leader.x, s.z - leader.z);
+            if (d > maxFollowerDist) maxFollowerDist = d;
+          }
+          const waitingForRegroup = alive.length > 1 && maxFollowerDist > 7.0;
+          m.subState = waitingForRegroup ? 'REGROUPING' : 'MARCHING';
+
+          // Determine leader goal
+          let goalX = cap.x, goalZ = cap.z;
+          if (m.state === 'TO_WAYPOINTS') {
+            if (m.currentWpIndex >= m.waypoints.length) {
+              m.state = 'RETURNING';
+            } else {
+              const wp = m.waypoints[m.currentWpIndex];
+              goalX = wp.x; goalZ = wp.z;
+              if (Math.hypot(goalX - leader.x, goalZ - leader.z) <= 3.2) {
+                m.currentWpIndex++;
+                leader.path = [];
+                leader.pathGoalKey = '';
+                if (m.currentWpIndex >= m.waypoints.length) {
+                  m.state = 'RETURNING';
+                  if (this.ui && this.ui.showNotice) {
+                    this.ui.showNotice(`偵察部隊#${m.id}が全経由地を踏破し帰還します`);
+                  }
+                }
+              }
+            }
+          } else {
+            goalX = cap.x; goalZ = cap.z;
+            if (Math.hypot(goalX - leader.x, goalZ - leader.z) <= 5.0) {
+              // Arrived home: refund leftover food and release soldiers
+              const refund = Math.floor(m.carriedFood);
+              if (refund > 0) {
+                world.resources.food = Math.min(world.resources.foodCap, world.resources.food + refund);
+                this.recordLedger('food', 'militaryIn', refund);
+              }
+              for (const s of alive) {
+                s.scoutMissionId = -1;
+                s.isScoutLeader = false;
+                s.path = [];
+                s.pathGoalKey = '';
+                s.destLabel = '帰還完了';
+              }
+              missions.splice(mi, 1);
+              this.audio.playComplete();
+              if (this.ui && this.ui.showNotice) {
+                this.ui.showNotice(`偵察部隊#${m.id}が帰還しました（余剰兵糧+${refund}石返還）`);
+              }
+              continue;
+            }
+          }
+
+          // Move leader (halts if any living member is > 7 tiles away!)
+          if (!waitingForRegroup) {
+            leader.destLabel = m.state === 'RETURNING' ? '偵察隊・帰還中(隊長)' : `偵察隊・経由${m.currentWpIndex + 1}(隊長)`;
+            const gKey = `${Math.floor(goalX)}_${Math.floor(goalZ)}`;
+            if (!leader.path || leader.path.length === 0 || leader.pathGoalKey !== gKey) {
+              leader.pathGoalKey = gKey;
+              leader.path = this.findGlobalLongPath(leader.x, leader.z, goalX, goalZ, 26000) || [];
+            }
+            this.moveAlongCachedPath(leader, goalX, goalZ, simDt, 1.0);
+          } else {
+            leader.destLabel = '偵察隊・合流待機(隊長)';
+          }
+
+          // Followers trail behind leader closely (catching up slightly faster when regrouping)
+          for (let fi = 0; fi < alive.length; fi++) {
+            const s = alive[fi];
+            if (s.id === leader.id) continue;
+            const dToLeader = Math.hypot(leader.x - s.x, leader.z - s.z);
+            s.destLabel = m.state === 'RETURNING' ? '偵察隊・帰還追従' : (waitingForRegroup ? '偵察隊・合流中' : '偵察隊・追従');
+            if (dToLeader > 2.2) {
+              this.moveCitizenToward(s, leader.x + Math.cos(fi * 2.1) * 1.1, leader.z + Math.sin(fi * 2.1) * 1.1, simDt * (dToLeader > 7.0 ? 1.25 : 1.0));
+            }
+          }
+        }
+      }
+
       updateBandits(simDt) {
         const world = this.world;
         const cap = world.capitalPos || world.campAnchor;
@@ -5970,6 +6869,9 @@
                 if (b.type === 'kyakukan') {
                   this.maybeSpawnMigrantGroup(true);
                 }
+                if (b.requiredDays > 0 && this.ui && this.ui.onBuildingCompletedFireworks) {
+                  this.ui.onBuildingCompletedFireworks(b);
+                }
               }
             }
           }
@@ -6038,6 +6940,7 @@
           this.updateRevolts(simDt, gameDaysDelta);
           if (world.gameOver) return;
           this.updateBandits(simDt);
+          this.updateScoutMissions(simDt, gameDaysDelta);
           this.updateCitizens(simDt);
           this.updateMigrants(simDt);
         }
@@ -6192,24 +7095,52 @@
           members.push({ prof });
         }
 
-        const originNation = world.foreignSettlements.length > 0
-          ? world.foreignSettlements[Math.floor(Math.random() * world.foreignSettlements.length)]
-          : null;
+        const gxHall = guestHall.gx + guestHall.w * 0.5;
+        const gzHall = guestHall.gz + guestHall.h * 0.5;
+
+        // Distance-weighted origin selection: normal migrants favor nearby nations; emergency refugees come from anywhere
+        let originNation = null;
+        const nations = world.foreignSettlements || [];
+        if (nations.length > 0) {
+          if (isEmergency) {
+            originNation = nations[Math.floor(Math.random() * nations.length)];
+          } else {
+            let weightSum = 0;
+            const weights = nations.map((n) => {
+              const dist = Math.hypot((n.cx ?? 250) - gxHall, (n.cz ?? 250) - gzHall);
+              const w = 1.0 / Math.pow(Math.max(25, dist), 1.6);
+              weightSum += w;
+              return w;
+            });
+            let pick = Math.random() * weightSum;
+            originNation = nations[nations.length - 1];
+            for (let i = 0; i < nations.length; i++) {
+              pick -= weights[i];
+              if (pick <= 0) {
+                originNation = nations[i];
+                break;
+              }
+            }
+          }
+        }
         const originName = originNation ? originNation.name : '辺境諸国';
         const originBanner = originNation?.flagConfig?.bg1 || '#3b6778';
         const emInfo = isEmergency ? MIGRANT_COMMENTS_EMERGENCY[Math.floor(Math.random() * MIGRANT_COMMENTS_EMERGENCY.length)] : null;
         const comment = emInfo ? emInfo.text : MIGRANT_COMMENTS_NORMAL[Math.floor(Math.random() * MIGRANT_COMMENTS_NORMAL.length)];
 
-        const gxHall = guestHall.gx + guestHall.w * 0.5;
-        const gzHall = guestHall.gz + guestHall.h * 0.5;
         const appHallInit = this.getBuildingPerimeterApproach(guestHall, gxHall, gzHall);
         const hallRegion = this.getWalkableRegionAt(appHallInit.x, appHallInit.z, 10);
         if (hallRegion <= 0) return;
 
-        // Sample land-connected spawn points (guarantees curved river/mountain detours work & isolated pockets never spawn)
+        // Spawn from the actual direction of originNation toward Guest Hall (with ±20° variance)
+        const baseAngleFromOrigin = originNation
+          ? Math.atan2((originNation.cz ?? gzHall) - gzHall, (originNation.cx ?? gxHall) - gxHall)
+          : Math.random() * Math.PI * 2;
+
         let spawnPos = null;
-        for (let attempt = 0; attempt < 48 && !spawnPos; attempt++) {
-          const angle = Math.random() * Math.PI * 2;
+        for (let attempt = 0; attempt < 56 && !spawnPos; attempt++) {
+          const spread = attempt < 28 ? (Math.random() - 0.5) * 0.7 : (Math.random() - 0.5) * Math.PI * 2;
+          const angle = baseAngleFromOrigin + spread;
           const spawnDist = 36 + Math.random() * 28;
           const baseX = Math.floor(gxHall + Math.cos(angle) * spawnDist);
           const baseZ = Math.floor(gzHall + Math.sin(angle) * spawnDist);
@@ -6225,11 +7156,11 @@
             }
           }
         }
-        // Fallback radial search for closer connected tile if perimeter attempts missed
+        // Fallback radial search for closer connected tile if directional attempts missed
         if (!spawnPos) {
           for (let rad = 32; rad >= 12 && !spawnPos; rad -= 4) {
             for (let a = 0; a < 16 && !spawnPos; a++) {
-              const ang = (Math.PI * 2 * a) / 16 + Math.random() * 0.3;
+              const ang = baseAngleFromOrigin + ((Math.PI * 2 * a) / 16);
               const tx = Math.floor(gxHall + Math.cos(ang) * rad);
               const tz = Math.floor(gzHall + Math.sin(ang) * rad);
               if (this.isWalkableLandTile(tx, tz) && this.landRegionId[tz * MAP_SIZE + tx] === hallRegion) {
@@ -7222,8 +8153,8 @@
             }
           }
 
-          // Envoy missions are driven by updateDiplomaticMissions
-          if (c.missionId) {
+          // Envoy & Scout missions are driven by their own dedicated controllers
+          if (c.missionId || (c.scoutMissionId && c.scoutMissionId !== -1)) {
             c.insideHome = false;
             continue;
           }
@@ -7920,8 +8851,10 @@
         const idx = gz * MAP_SIZE + gx;
         const onRoad = this.world.infra[idx] === 1;
         const inSwamp = this.world.biome[idx] === BIOME.SWAMP;
+        const inFog = this.world.fogOfWar[idx] === 1;
         const terrainMult = onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0);
-        const speedMult = terrainMult * speedFactor;
+        const fogMult = inFog ? 0.7 : 1.0;
+        const speedMult = terrainMult * fogMult * speedFactor;
         const stepDist = c.speed * speedMult * Math.min(0.25, simDt);
         if (!c.isForeign) {
           c.moveTicksTotal = (c.moveTicksTotal || 0) + simDt;
@@ -8007,7 +8940,8 @@
         const curIdx = gz * MAP_SIZE + gx;
         const onRoad = world.infra[curIdx] === 1;
         const inSwamp = world.biome[curIdx] === BIOME.SWAMP;
-        const speedMult = onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0);
+        const inFog = world.fogOfWar[curIdx] === 1;
+        const speedMult = (onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0)) * (inFog ? 0.7 : 1.0);
         if (!c.isForeign) {
           c.moveTicksTotal = (c.moveTicksTotal || 0) + simDt;
           if (onRoad) c.moveTicksOnRoad = (c.moveTicksOnRoad || 0) + simDt;
@@ -8187,6 +9121,8 @@
         this.initPlacementGhost();
         this.initCitizenSprites();
         this.initRainSystem();
+        this.initFireworksSystem();
+        this.initScoutPinSystem();
 
         this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
@@ -8321,86 +9257,260 @@
         mat.customProgramCacheKey = () => `fog-${keySuffix}-v2`;
       }
 
+      sampleTerrainHeight(wx, wz) {
+        const world = this.world;
+        const hArr = world?.height;
+        if (!hArr) return 1.0;
+        const fx = Math.max(0, Math.min(MAP_SIZE - 1.001, wx / TILE_SIZE - 0.5));
+        const fz = Math.max(0, Math.min(MAP_SIZE - 1.001, wz / TILE_SIZE - 0.5));
+        const x0 = Math.floor(fx);
+        const z0 = Math.floor(fz);
+        const x1 = Math.min(MAP_SIZE - 1, x0 + 1);
+        const z1 = Math.min(MAP_SIZE - 1, z0 + 1);
+        const tx = fx - x0;
+        const tz = fz - z0;
+        const h00 = hArr[z0 * MAP_SIZE + x0];
+        const h10 = hArr[z0 * MAP_SIZE + x1];
+        const h01 = hArr[z1 * MAP_SIZE + x0];
+        const h11 = hArr[z1 * MAP_SIZE + x1];
+        return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+      }
+
+      buildTerrainColorTexture(world) {
+        const size = MAP_SIZE;
+        if (!this.terrainColorData) {
+          this.terrainColorData = new Uint8Array(size * size * 4);
+        }
+        const data = this.terrainColorData;
+        const hArr = world.height;
+        const sArr = world.slope || new Float32Array(size * size);
+        const surfArr = world.surface || new Uint8Array(size * size);
+        const bArr = world.biome;
+        const seed = world.seed || 17;
+
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const smooth = (e0, e1, x) => {
+          const t = Math.max(0, Math.min(1, (x - e0) / Math.max(0.0001, e1 - e0)));
+          return t * t * (3 - 2 * t);
+        };
+
+        for (let z = 0; z < size; z++) {
+          for (let x = 0; x < size; x++) {
+            const idx = z * size + x;
+            const p = idx * 4;
+            const h = hArr[idx];
+            const sl = sArr[idx];
+            const surf = surfArr[idx];
+            const bio = bArr[idx];
+            const nFine = hash2D(x, z, seed + 991) * 0.08 - 0.04;
+            const nMacro = Math.sin(x * 0.11 + z * 0.07) * 0.03 + Math.cos(z * 0.13 - x * 0.06) * 0.025;
+            const nv = nFine + nMacro;
+
+            // Start with warm lush plains grassland
+            let r = 0.42 + nv * 0.65;
+            let g = 0.50 + nv * 0.72;
+            let b = 0.28 + nv * 0.45;
+
+            // Subtle shift to golden-olive highland meadow above elevation 5.5
+            const highMeadow = smooth(5.2, 9.8, h);
+            r = lerp(r, 0.49 + nv * 0.5, highMeadow);
+            g = lerp(g, 0.48 + nv * 0.5, highMeadow);
+            b = lerp(b, 0.30 + nv * 0.35, highMeadow);
+
+            // Forest floor moss blending seamlessly
+            if (bio === BIOME.FOREST || surf === SURFACE.FOREST) {
+              const fw = 0.84;
+              r = lerp(r, 0.25 + nv * 0.45, fw);
+              g = lerp(g, 0.38 + nv * 0.55, fw);
+              b = lerp(b, 0.20 + nv * 0.32, fw);
+            }
+
+            // Swamp peat/reed blend near rivers
+            if (bio === BIOME.SWAMP || surf === SURFACE.SWAMP) {
+              const sw = 0.86;
+              r = lerp(r, 0.26 + nv * 0.35, sw);
+              g = lerp(g, 0.31 + nv * 0.35, sw);
+              b = lerp(b, 0.22 + nv * 0.30, sw);
+            }
+
+            // Sand / pebble shoreline right around sea level & riverbanks
+            const shoreBlend = 1.0 - smooth(SEA_LEVEL - 0.08, SEA_LEVEL + 0.34, h);
+            if (shoreBlend > 0.001) {
+              r = lerp(r, 0.48 + nv * 0.35, shoreBlend * 0.85);
+              g = lerp(g, 0.44 + nv * 0.30, shoreBlend * 0.85);
+              b = lerp(b, 0.35 + nv * 0.25, shoreBlend * 0.85);
+            }
+
+            // Submerged river/sea bed silt
+            const deepBlend = 1.0 - smooth(0.12, SEA_LEVEL - 0.02, h);
+            if (deepBlend > 0.001) {
+              r = lerp(r, 0.16, deepBlend * 0.9);
+              g = lerp(g, 0.24, deepBlend * 0.9);
+              b = lerp(b, 0.31, deepBlend * 0.9);
+            }
+
+            // Exposed alpine rock smoothly blended by BOTH elevation (8..20) and steep slope
+            const rockByElev = smooth(7.4, 11.4, h + nv * 8.0);
+            const rockBySlope = smooth(0.30, 0.85, sl) * smooth(3.6, 6.2, h);
+            const rockAmt = Math.min(1, Math.max(rockByElev, rockBySlope));
+            if (rockAmt > 0.001) {
+              const strata = Math.sin(h * 1.9 + x * 0.12 + z * 0.09) * 0.045;
+              const rr = 0.41 + strata + nv * 0.55;
+              const rg = 0.39 + strata + nv * 0.52;
+              const rb = 0.37 + strata + nv * 0.50;
+              r = lerp(r, rr, rockAmt);
+              g = lerp(g, rg, rockAmt);
+              b = lerp(b, rb, rockAmt);
+            }
+
+            // Summit snow (elevation 17..20), clinging slightly softer on extreme vertical cliffs
+            const snowBase = smooth(15.8, 17.5, h + nv * 6.5);
+            const cliffExpose = smooth(1.25, 2.25, sl) * 0.48;
+            const snowAmt = Math.max(0, Math.min(1, snowBase * (1.0 - cliffExpose)));
+            if (snowAmt > 0.001) {
+              r = lerp(r, 0.91 + nv * 0.2, snowAmt);
+              g = lerp(g, 0.94 + nv * 0.2, snowAmt);
+              b = lerp(b, 0.98 + nv * 0.15, snowAmt);
+            }
+
+            data[p]     = Math.max(0, Math.min(255, Math.round(r * 255)));
+            data[p + 1] = Math.max(0, Math.min(255, Math.round(g * 255)));
+            data[p + 2] = Math.max(0, Math.min(255, Math.round(b * 255)));
+            data[p + 3] = 255;
+          }
+        }
+
+        if (this.terrainColorTex) this.terrainColorTex.dispose();
+        this.terrainColorTex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+        this.terrainColorTex.magFilter = THREE.LinearFilter;
+        this.terrainColorTex.minFilter = THREE.LinearFilter;
+        this.terrainColorTex.wrapS = THREE.ClampToEdgeWrapping;
+        this.terrainColorTex.wrapT = THREE.ClampToEdgeWrapping;
+        this.terrainColorTex.needsUpdate = true;
+        if (this.terrainMat) {
+          this.terrainMat.map = this.terrainColorTex;
+          this.terrainMat.needsUpdate = true;
+        }
+      }
+
+      createWaterMaterial(cacheKey) {
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x295f78,
+          roughness: 0.34,
+          metalness: 0.08,
+          transparent: true,
+          opacity: 0.84,
+          envMapIntensity: 0.18
+        });
+        const waterUniforms = this.waterUniforms;
+        const fogU = this.fogUniforms;
+        waterMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = waterUniforms.uTime;
+          shader.uniforms.uFogTex = fogU.uFogTex;
+          shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+               uniform float uTime;
+               varying vec3 vWaterWorldPos;`
+            )
+            .replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+               vec4 wPos = modelMatrix * vec4(transformed, 1.0);
+               vWaterWorldPos = wPos.xyz;
+               float waveY = sin(wPos.x * 0.42 + uTime * 1.95) * 0.04 + cos(wPos.z * 0.48 - uTime * 1.55) * 0.035;
+               transformed.y += waveY;`
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+               uniform float uTime;
+               uniform sampler2D uFogTex;
+               uniform float uMapWorldSize;
+               varying vec3 vWaterWorldPos;`
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+               float swell = sin(vWaterWorldPos.x * 0.55 + uTime * 1.75) * cos(vWaterWorldPos.z * 0.50 - uTime * 1.35);
+               float glint = pow(max(0.0, sin(vWaterWorldPos.x * 1.1 - vWaterWorldPos.z * 0.85 + uTime * 2.2)), 8.0);
+               diffuseColor.rgb *= (0.90 + 0.12 * swell);
+               diffuseColor.rgb += vec3(0.14, 0.18, 0.22) * glint;
+               float fRaw = texture2D(uFogTex, clamp(vWaterWorldPos.xz / uMapWorldSize, 0.0, 1.0)).r;
+               float fAmt = smoothstep(0.05, 0.85, fRaw);
+               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
+            );
+        };
+        waterMat.customProgramCacheKey = () => cacheKey;
+        return waterMat;
+      }
+
       initInstancedWorldMeshes() {
-        const boxGeo = new THREE.BoxGeometry(TILE_SIZE, 1.0, TILE_SIZE);
-        const maxPerBiome = this.isTouchDevice ? 22000 : 28000;
         this.biomeMeshes = [];
 
-        // Water has high roughness & minimal envMapIntensity so rotating the camera never causes white glare
-        const matDefs = [
-          { tex: this.atlas.textures.water,       rough: 0.94, metal: 0.0,  env: 0.03 },
-          { tex: this.atlas.textures.swamp,       rough: 0.93, metal: 0.01, env: 0.14 },
-          { tex: this.atlas.textures.plains,      rough: 0.92, metal: 0.0,  env: 0.25 },
-          { tex: this.atlas.textures.forestFloor, rough: 0.95, metal: 0.0,  env: 0.20 },
-          { tex: this.atlas.textures.mountain,    rough: 0.88, metal: 0.05, env: 0.25 }
-        ];
+        // 1. Build continuous seamless terrain color DataTexture (zero tile boundaries)
+        this.buildTerrainColorTexture(this.world);
 
-        for (let i = 0; i < 5; i++) {
-          const mat = new THREE.MeshStandardMaterial({
-            map: matDefs[i].tex,
-            roughness: matDefs[i].rough,
-            metalness: matDefs[i].metal,
-            envMapIntensity: matDefs[i].env
-          });
-          if (i === BIOME.WATER) {
-            const waterUniforms = this.waterUniforms;
-            const fogU = this.fogUniforms;
-            mat.onBeforeCompile = (shader) => {
-              shader.uniforms.uTime = waterUniforms.uTime;
-              shader.uniforms.uFogTex = fogU.uFogTex;
-              shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
-              shader.vertexShader = shader.vertexShader
-                .replace(
-                  '#include <common>',
-                  `#include <common>
-                   uniform float uTime;
-                   varying vec3 vWaterWorldPos;`
-                )
-                .replace(
-                  '#include <begin_vertex>',
-                  `#include <begin_vertex>
-                   vec4 wPos = vec4(transformed, 1.0);
-                   #ifdef USE_INSTANCING
-                     wPos = instanceMatrix * wPos;
-                   #endif
-                   wPos = modelMatrix * wPos;
-                   vWaterWorldPos = wPos.xyz;
-                   if (position.y > 0.0) {
-                     float waveY = sin(wPos.x * 0.45 + uTime * 1.85) * 0.065 + cos(wPos.z * 0.52 + uTime * 1.45) * 0.055;
-                     transformed.y += waveY;
-                   }`
-                );
-              shader.fragmentShader = shader.fragmentShader
-                .replace(
-                  '#include <common>',
-                  `#include <common>
-                   uniform float uTime;
-                   uniform sampler2D uFogTex;
-                   uniform float uMapWorldSize;
-                   varying vec3 vWaterWorldPos;`
-                )
-                .replace(
-                  '#include <color_fragment>',
-                  `#include <color_fragment>
-                   float swell = sin(vWaterWorldPos.x * 0.42 + uTime * 1.55) * cos(vWaterWorldPos.z * 0.46 - uTime * 1.25);
-                   diffuseColor.rgb *= (0.94 + 0.06 * swell);
-                   float fRaw = texture2D(uFogTex, clamp(vWaterWorldPos.xz / uMapWorldSize, 0.0, 1.0)).r;
-                   float fAmt = smoothstep(0.05, 0.85, fRaw);
-                   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
-                );
-            };
-            mat.customProgramCacheKey = () => 'water-indigo-fog-v4';
-          } else {
-            this.attachFogShader(mat, `biome_${i}`);
+        // 2. Smooth sliding heightfield terrain mesh (updates cleanly around visible bounds)
+        this.terrainGridN = this.isTouchDevice ? 88 : 116;
+        const vertCount = (this.terrainGridN + 1) * (this.terrainGridN + 1);
+        const tPos = new Float32Array(vertCount * 3);
+        const tNorm = new Float32Array(vertCount * 3);
+        const tUv = new Float32Array(vertCount * 2);
+        const idxArr = [];
+        for (let z = 0; z < this.terrainGridN; z++) {
+          for (let x = 0; x < this.terrainGridN; x++) {
+            const a = z * (this.terrainGridN + 1) + x;
+            const b = a + 1;
+            const c = a + (this.terrainGridN + 1);
+            const d = c + 1;
+            idxArr.push(a, c, b, b, c, d);
           }
-
-          const im = new THREE.InstancedMesh(boxGeo, mat, maxPerBiome);
-          im.receiveShadow = !this.isSoftwareGl;
-          im.frustumCulled = false;
-          im.count = 0;
-          this.scene.add(im);
-          this.biomeMeshes.push(im);
         }
+        const tGeo = new THREE.BufferGeometry();
+        tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+        tGeo.setAttribute('normal', new THREE.BufferAttribute(tNorm, 3));
+        tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
+        tGeo.setIndex(idxArr);
+
+        this.terrainMat = new THREE.MeshStandardMaterial({
+          map: this.terrainColorTex,
+          roughness: 0.92,
+          metalness: 0.02,
+          envMapIntensity: 0.18
+        });
+        this.attachFogShader(this.terrainMat, 'terrain-seamless-v3');
+        this.terrainMesh = new THREE.Mesh(tGeo, this.terrainMat);
+        this.terrainMesh.receiveShadow = !this.isSoftwareGl;
+        this.terrainMesh.frustumCulled = false;
+        this.scene.add(this.terrainMesh);
+
+        // 3. Continuous Sea Surface Plane at SEA_LEVEL = 0.5
+        const seaGeo = new THREE.PlaneGeometry(MAP_SIZE * TILE_SIZE, MAP_SIZE * TILE_SIZE, 1, 1);
+        seaGeo.rotateX(-Math.PI / 2);
+        this.seaMat = this.createWaterMaterial('sea-water-seamless-v1');
+        this.seaMesh = new THREE.Mesh(seaGeo, this.seaMat);
+        this.seaMesh.position.set(MAP_SIZE * TILE_SIZE * 0.5, SEA_LEVEL, MAP_SIZE * TILE_SIZE * 0.5);
+        this.seaMesh.frustumCulled = false;
+        this.scene.add(this.seaMesh);
+
+        // 4. Continuous Sliding River Water Surface Mesh (slopes smoothly downhill from ridges to sea)
+        const rPos = new Float32Array(vertCount * 3);
+        const rNorm = new Float32Array(vertCount * 3);
+        for (let i = 0; i < vertCount; i++) {
+          rNorm[i * 3 + 1] = 1;
+        }
+        const rGeo = new THREE.BufferGeometry();
+        rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+        rGeo.setAttribute('normal', new THREE.BufferAttribute(rNorm, 3));
+        rGeo.setIndex(idxArr.slice());
+        this.riverMat = this.createWaterMaterial('river-water-seamless-v1');
+        this.riverMesh = new THREE.Mesh(rGeo, this.riverMat);
+        this.riverMesh.frustumCulled = false;
+        this.scene.add(this.riverMesh);
 
         // Instanced Trees (Bamboo / Mixed Forest canopies)
         const treeCap = this.isTouchDevice ? 9500 : 12000;
@@ -8648,6 +9758,235 @@
         this.scene.add(this.rainPoints);
       }
 
+      initFireworksSystem() {
+        const MAX_P = 1800;
+        this.fwMaxParticles = MAX_P;
+        this.fwPos = new Float32Array(MAX_P * 3);
+        this.fwCol = new Float32Array(MAX_P * 3);
+        this.fwVel = new Float32Array(MAX_P * 3);
+        this.fwLife = new Float32Array(MAX_P);
+        this.fwMaxLife = new Float32Array(MAX_P);
+        this.fwCursor = 0;
+        this.fwBursts = [];
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(this.fwPos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(this.fwCol, 3));
+        const mat = new THREE.PointsMaterial({
+          size: 0.68,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.96,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        this.fwPoints = new THREE.Points(geo, mat);
+        this.fwPoints.frustumCulled = false;
+        this.scene.add(this.fwPoints);
+      }
+
+      spawnFireworkShow(wx, wy, wz, requiredDays) {
+        if (!this.fwPoints || !requiredDays || requiredDays <= 0) return;
+        let tier = 'small';
+        let bursts = 2;
+        let countPerBurst = 44;
+        let minH = 6.5, maxH = 10.5;
+        let speedMin = 4.2, speedMax = 8.4;
+        let palette = [0xffd272, 0xff7b4d];
+
+        if (requiredDays >= 10) {
+          tier = 'large';
+          bursts = 7;
+          countPerBurst = 110;
+          minH = 12.5; maxH = 22.0;
+          speedMin = 6.2; speedMax = 13.5;
+          palette = [0xffdf7a, 0xff5447, 0x62f2c4, 0x70b8ff, 0xf2f0ff, 0xff8ce0];
+        } else if (requiredDays >= 3) {
+          tier = 'medium';
+          bursts = 4;
+          countPerBurst = 72;
+          minH = 9.0; maxH = 15.0;
+          speedMin = 5.2; speedMax = 10.6;
+          palette = [0xffd66b, 0xff6e52, 0x7ae6be, 0x8bc9ff];
+        }
+
+        for (let bi = 0; bi < bursts; bi++) {
+          const delay = bi * (tier === 'large' ? 0.34 : 0.42) + Math.random() * 0.14;
+          const ox = (Math.random() - 0.5) * (tier === 'large' ? 9.5 : 5.5);
+          const oz = (Math.random() - 0.5) * (tier === 'large' ? 9.5 : 5.5);
+          const oy = minH + Math.random() * (maxH - minH);
+          const colHex = palette[bi % palette.length];
+          this.fwBursts.push({
+            delay,
+            x: wx + ox,
+            y: wy + oy,
+            z: wz + oz,
+            count: countPerBurst,
+            color: new THREE.Color(colHex),
+            speedMin,
+            speedMax
+          });
+        }
+      }
+
+      emitFireworkBurst(burst) {
+        const { x, y, z, count, color, speedMin, speedMax } = burst;
+        for (let i = 0; i < count; i++) {
+          const idx = this.fwCursor;
+          this.fwCursor = (this.fwCursor + 1) % this.fwMaxParticles;
+          const i3 = idx * 3;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = speedMin + Math.random() * (speedMax - speedMin);
+          this.fwPos[i3] = x;
+          this.fwPos[i3 + 1] = y;
+          this.fwPos[i3 + 2] = z;
+          this.fwVel[i3] = Math.sin(phi) * Math.cos(theta) * spd;
+          this.fwVel[i3 + 1] = Math.cos(phi) * spd + 2.2;
+          this.fwVel[i3 + 2] = Math.sin(phi) * Math.sin(theta) * spd;
+          const life = 1.05 + Math.random() * 0.85;
+          this.fwLife[idx] = life;
+          this.fwMaxLife[idx] = life;
+          const shade = 0.85 + Math.random() * 0.3;
+          this.fwCol[i3] = Math.min(1, color.r * shade);
+          this.fwCol[i3 + 1] = Math.min(1, color.g * shade);
+          this.fwCol[i3 + 2] = Math.min(1, color.b * shade);
+        }
+      }
+
+      updateFireworks(dt) {
+        if (!this.fwPoints) return;
+        for (let i = this.fwBursts.length - 1; i >= 0; i--) {
+          const b = this.fwBursts[i];
+          b.delay -= dt;
+          if (b.delay <= 0) {
+            this.emitFireworkBurst(b);
+            this.fwBursts.splice(i, 1);
+          }
+        }
+        let anyAlive = false;
+        const pos = this.fwPos;
+        const vel = this.fwVel;
+        const col = this.fwCol;
+        const life = this.fwLife;
+        const maxLife = this.fwMaxLife;
+        for (let i = 0; i < this.fwMaxParticles; i++) {
+          if (life[i] <= 0) continue;
+          anyAlive = true;
+          life[i] -= dt;
+          const i3 = i * 3;
+          if (life[i] <= 0) {
+            pos[i3 + 1] = -999;
+            col[i3] = 0; col[i3 + 1] = 0; col[i3 + 2] = 0;
+            continue;
+          }
+          vel[i3] *= 0.965;
+          vel[i3 + 1] = vel[i3 + 1] * 0.965 - 6.8 * dt;
+          vel[i3 + 2] *= 0.965;
+          pos[i3] += vel[i3] * dt;
+          pos[i3 + 1] += vel[i3 + 1] * dt;
+          pos[i3 + 2] += vel[i3 + 2] * dt;
+          const fade = Math.max(0, life[i] / maxLife[i]);
+          if (fade < 0.35) {
+            col[i3] *= 0.92;
+            col[i3 + 1] *= 0.92;
+            col[i3 + 2] *= 0.92;
+          }
+        }
+        this.fwPoints.visible = anyAlive || this.fwBursts.length > 0;
+        if (anyAlive) {
+          this.fwPoints.geometry.attributes.position.needsUpdate = true;
+          this.fwPoints.geometry.attributes.color.needsUpdate = true;
+        }
+      }
+
+      initScoutPinSystem() {
+        this.scoutPinGroup = new THREE.Group();
+        this.scene.add(this.scoutPinGroup);
+        this.scoutPinTexCache = {};
+        this.scoutPinPool = [];
+        const poleGeo = new THREE.CylinderGeometry(0.11, 0.14, 4.2, 6);
+        const poleMatDraft = new THREE.MeshBasicMaterial({ color: 0xe2bc5b });
+        const poleMatActive = new THREE.MeshBasicMaterial({ color: 0x62c2b2 });
+        this._pinPoleGeo = poleGeo;
+        this._pinPoleMatDraft = poleMatDraft;
+        this._pinPoleMatActive = poleMatActive;
+        for (let i = 0; i < 18; i++) {
+          const g = new THREE.Group();
+          const pole = new THREE.Mesh(poleGeo, poleMatDraft);
+          pole.position.y = 2.1;
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+          sp.scale.set(2.4, 2.4, 1);
+          sp.position.y = 4.9;
+          sp.renderOrder = 14;
+          g.add(pole, sp);
+          g.userData = { pole, sp };
+          g.visible = false;
+          this.scoutPinGroup.add(g);
+          this.scoutPinPool.push(g);
+        }
+      }
+
+      getScoutPinTexture(label, isDraft) {
+        const key = `${label}_${isDraft ? 'd' : 'a'}`;
+        if (this.scoutPinTexCache[key]) return this.scoutPinTexCache[key];
+        const cv = document.createElement('canvas');
+        cv.width = 96; cv.height = 96;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = isDraft ? '#a83326' : '#256b6e';
+        ctx.beginPath();
+        ctx.arc(48, 48, 38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = isDraft ? '#e5c15d' : '#a8e3d6';
+        ctx.stroke();
+        ctx.fillStyle = '#fcf7ec';
+        ctx.font = 'bold 44px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(label), 48, 51);
+        const tex = new THREE.CanvasTexture(cv);
+        this.scoutPinTexCache[key] = tex;
+        return tex;
+      }
+
+      updateScoutPins(uiState) {
+        if (!this.scoutPinPool) return;
+        const entries = [];
+        const draftWps = uiState?.scoutDraft?.waypoints || [];
+        const showDraft = uiState?.scoutPinMode || (dom?.scoutModal && !dom.scoutModal.classList.contains('hidden'));
+        if (showDraft) {
+          for (let i = 0; i < draftWps.length; i++) {
+            entries.push({ gx: draftWps[i].gx, gz: draftWps[i].gz, label: i + 1, isDraft: true });
+          }
+        }
+        for (const m of (this.world.scoutMissions || [])) {
+          if (m.state !== 'TO_WAYPOINTS') continue;
+          for (let i = m.currentWpIndex; i < (m.waypoints || []).length; i++) {
+            entries.push({ gx: m.waypoints[i].gx, gz: m.waypoints[i].gz, label: i + 1, isDraft: false });
+          }
+        }
+        for (let i = 0; i < this.scoutPinPool.length; i++) {
+          const g = this.scoutPinPool[i];
+          if (i >= entries.length) {
+            g.visible = false;
+            continue;
+          }
+          const e = entries[i];
+          const wx = (e.gx + 0.5) * TILE_SIZE;
+          const wz = (e.gz + 0.5) * TILE_SIZE;
+          const wy = this.sampleTerrainHeight(wx, wz);
+          g.position.set(wx, wy, wz);
+          g.userData.pole.material = e.isDraft ? this._pinPoleMatDraft : this._pinPoleMatActive;
+          const tex = this.getScoutPinTexture(e.label, e.isDraft);
+          if (g.userData.sp.material.map !== tex) {
+            g.userData.sp.material.map = tex;
+            g.userData.sp.material.needsUpdate = true;
+          }
+          g.visible = true;
+        }
+      }
+
       createBuildingGroup(b) {
         const group = new THREE.Group();
         const wSpan = b.w * TILE_SIZE;
@@ -8889,36 +10228,89 @@
         this.lastCullKey = cullKey;
 
         const world = this.world;
-        const biomeCounts = [0, 0, 0, 0, 0];
+
+        // 1. Update continuous sliding heightfield terrain mesh & river water surface mesh
+        if (this.terrainMesh && this.riverMesh) {
+          const N = this.terrainGridN;
+          const spanX = Math.max(1, maxX - minX);
+          const spanZ = Math.max(1, maxZ - minZ);
+          const stepX = spanX / N;
+          const stepZ = spanZ / N;
+          const tPos = this.terrainMesh.geometry.attributes.position.array;
+          const tNorm = this.terrainMesh.geometry.attributes.normal.array;
+          const tUv = this.terrainMesh.geometry.attributes.uv.array;
+          const rPos = this.riverMesh.geometry.attributes.position.array;
+          const whArr = world.waterHeight;
+          const invMap = 1 / MAP_SIZE;
+
+          for (let iz = 0; iz <= N; iz++) {
+            const gz = Math.min(MAP_SIZE - 1, minZ + iz * stepZ);
+            const wz = gz * TILE_SIZE + TILE_SIZE * 0.5;
+            for (let ix = 0; ix <= N; ix++) {
+              const gx = Math.min(MAP_SIZE - 1, minX + ix * stepX);
+              const wx = gx * TILE_SIZE + TILE_SIZE * 0.5;
+              const vIdx = iz * (N + 1) + ix;
+              const p3 = vIdx * 3;
+              const p2 = vIdx * 2;
+              const h = this.sampleTerrainHeight(wx, wz);
+
+              tPos[p3] = wx;
+              tPos[p3 + 1] = h;
+              tPos[p3 + 2] = wz;
+              tUv[p2] = (gx + 0.5) * invMap;
+              tUv[p2 + 1] = (gz + 0.5) * invMap;
+
+              // Smooth finite-difference vertex normal
+              const hL = this.sampleTerrainHeight(wx - TILE_SIZE, wz);
+              const hR = this.sampleTerrainHeight(wx + TILE_SIZE, wz);
+              const hD = this.sampleTerrainHeight(wx, wz - TILE_SIZE);
+              const hU = this.sampleTerrainHeight(wx, wz + TILE_SIZE);
+              const nx = hL - hR;
+              const ny = 2.0 * TILE_SIZE;
+              const nz = hD - hU;
+              const nl = Math.hypot(nx, ny, nz) || 1;
+              tNorm[p3] = nx / nl;
+              tNorm[p3 + 1] = ny / nl;
+              tNorm[p3 + 2] = nz / nl;
+
+              // Continuous river water sheet (sits smoothly at waterHeight on rivers, tucked beneath terrain on dry land)
+              const tgx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gx)));
+              const tgz = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gz)));
+              const rw = whArr ? whArr[tgz * MAP_SIZE + tgx] : -1;
+              rPos[p3] = wx;
+              rPos[p3 + 1] = (rw > SEA_LEVEL + 0.03) ? rw : (h - 0.85);
+              rPos[p3 + 2] = wz;
+            }
+          }
+          this.terrainMesh.geometry.attributes.position.needsUpdate = true;
+          this.terrainMesh.geometry.attributes.normal.needsUpdate = true;
+          this.terrainMesh.geometry.attributes.uv.needsUpdate = true;
+          this.riverMesh.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // 2. Sync instanced trees, roads, walls, and aptitude highlight onto continuous terrain
         let treeCount = 0, roadCount = 0, wallCount = 0, aptCount = 0;
 
         for (let z = minZ; z <= maxZ; z++) {
           for (let x = minX; x <= maxX; x++) {
             const idx = z * MAP_SIZE + x;
             const b = world.biome[idx];
-            const h = world.height[idx];
             const wx = x * TILE_SIZE + TILE_SIZE * 0.5;
             const wz = z * TILE_SIZE + TILE_SIZE * 0.5;
-            const colH = Math.max(0.4, h + 1.0);
-
-            if (biomeCounts[b] < this.biomeMeshes[b].instanceMatrix.count) {
-              this.dummy.position.set(wx, h - colH * 0.5, wz);
-              this.dummy.scale.set(1, colH, 1);
-              this.dummy.rotation.set(0, 0, 0);
-              this.dummy.updateMatrix();
-              this.biomeMeshes[b].setMatrixAt(biomeCounts[b]++, this.dummy.matrix);
-            }
+            const h = this.sampleTerrainHeight(wx, wz);
 
             if (b === BIOME.FOREST && world.fogOfWar[idx] === 0 && world.buildingGrid[idx] === -1 && world.infra[idx] === 0 && treeCount < this.treeTrunkMesh.instanceMatrix.count) {
               const jx = (hash2D(x, z, 7) - 0.5) * 0.6;
               const jz = (hash2D(x, z, 13) - 0.5) * 0.6;
               const sc = 0.8 + hash2D(x, z, 29) * 0.45;
-              this.dummy.position.set(wx + jx, h + 0.8 * sc, wz + jz);
+              const th = this.sampleTerrainHeight(wx + jx, wz + jz);
+              this.dummy.position.set(wx + jx, th + 0.72 * sc, wz + jz);
               this.dummy.scale.set(sc, sc, sc);
+              this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.treeTrunkMesh.setMatrixAt(treeCount, this.dummy.matrix);
 
-              this.dummy.position.set(wx + jx, h + 2.0 * sc, wz + jz);
+              this.dummy.position.set(wx + jx, th + 1.92 * sc, wz + jz);
               this.dummy.updateMatrix();
               this.treeTopMesh.setMatrixAt(treeCount, this.dummy.matrix);
               treeCount++;
@@ -8926,30 +10318,29 @@
 
             const inf = world.infra[idx];
             if (inf === 1 && world.fogOfWar[idx] === 0 && roadCount < this.roadMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 0.06, wz);
+              this.dummy.position.set(wx, h + 0.08, wz);
               this.dummy.scale.set(1, 1, 1);
+              this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.roadMesh.setMatrixAt(roadCount++, this.dummy.matrix);
             } else if (inf === 2 && world.fogOfWar[idx] === 0 && wallCount < this.wallMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 1.15, wz);
+              this.dummy.position.set(wx, h + 1.1, wz);
               this.dummy.scale.set(1, 1, 1);
+              this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.wallMesh.setMatrixAt(wallCount++, this.dummy.matrix);
             }
 
             if (this.showOverlay && world.waterAptitude[idx] === 1 && world.buildable[idx] === 1 && aptCount < this.aptitudeMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, h + 0.08, wz);
+              this.dummy.position.set(wx, h + 0.12, wz);
               this.dummy.scale.set(1, 1, 1);
+              this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.aptitudeMesh.setMatrixAt(aptCount++, this.dummy.matrix);
             }
           }
         }
 
-        for (let i = 0; i < 5; i++) {
-          this.biomeMeshes[i].count = biomeCounts[i];
-          this.biomeMeshes[i].instanceMatrix.needsUpdate = true;
-        }
         this.treeTrunkMesh.count = treeCount;
         this.treeTrunkMesh.instanceMatrix.needsUpdate = true;
         this.treeTopMesh.count = treeCount;
@@ -9004,6 +10395,10 @@
           }
           b.meshGroup.visible = visible;
           if (visible) {
+            const wSpan = b.w * TILE_SIZE;
+            const dSpan = b.h * TILE_SIZE;
+            b.meshGroup.position.set(b.gx * TILE_SIZE + wSpan * 0.5, b.baseY, b.gz * TILE_SIZE + dSpan * 0.5);
+            b.meshGroup.rotation.y = (b.rot * Math.PI) / 2;
             b.meshGroup.userData.scafGroup.visible = b.state === 'BUILDING';
             b.meshGroup.userData.finGroup.visible = b.state === 'ACTIVE';
             if (b.meshGroup.userData.capitalLabelSprite) {
@@ -9317,6 +10712,8 @@
           sp.visible = true;
           sp.position.set(ft.x * TILE_SIZE, gy + 2.6 + ft.yOffset, ft.z * TILE_SIZE);
         }
+
+        this.updateScoutPins(uiState);
       }
 
       refreshCapitalNameplates(sim) {
@@ -9408,9 +10805,16 @@
         this.fogTexture.needsUpdate = true;
         this.fogUniforms.uFogTex.value = this.fogTexture;
 
+        this.buildTerrainColorTexture(newWorld);
+        if (this.fwBursts) this.fwBursts.length = 0;
+        if (this.fwLife) {
+          this.fwLife.fill(0);
+          if (this.fwPoints) this.fwPoints.visible = false;
+        }
         this.updateInitialZoneOutline();
         const anchor = newWorld.capitalPos || newWorld.campAnchor || { x: 246, z: 246 };
-        this.camTarget.set(anchor.x * TILE_SIZE, 1.0, anchor.z * TILE_SIZE);
+        const ay = this.sampleTerrainHeight(anchor.x * TILE_SIZE, anchor.z * TILE_SIZE);
+        this.camTarget.set(anchor.x * TILE_SIZE, ay, anchor.z * TILE_SIZE);
         this.forceTerrainRefresh();
       }
 
@@ -9434,18 +10838,18 @@
         );
         this.sunLight.target.position.copy(this.camTarget);
 
-        // Smooth 24-hour keyframe interpolation across Night -> Dawn -> Morning -> Noon -> Dusk -> Night
+        // Enhanced smooth 24-hour keyframe interpolation (vivid Night -> Dawn -> Clear Noon -> Amber Dusk -> Indigo Night)
         const skyFrames = [
-          { h: 0.0,  sky: 0x0e1422, sun: 0x6b87b8, sunInt: 0.45, hemiSky: 0x3b4d6e, hemiGnd: 0x161922, hemiInt: 0.42, night: 1.0 },
-          { h: 4.5,  sky: 0x151e30, sun: 0x7b93bf, sunInt: 0.48, hemiSky: 0x485b7d, hemiGnd: 0x1b1e26, hemiInt: 0.46, night: 0.92 },
-          { h: 5.7,  sky: 0x4f3e48, sun: 0xf09362, sunInt: 0.78, hemiSky: 0x997987, hemiGnd: 0x302924, hemiInt: 0.60, night: 0.45 },
-          { h: 7.2,  sky: 0x64839e, sun: 0xf7c98f, sunInt: 1.12, hemiSky: 0xb0cadf, hemiGnd: 0x3d382e, hemiInt: 0.70, night: 0.12 },
-          { h: 12.0, sky: 0x7096b5, sun: 0xfff4de, sunInt: 1.38, hemiSky: 0xc2d8eb, hemiGnd: 0x443f34, hemiInt: 0.76, night: 0.0 },
-          { h: 16.0, sky: 0x6c8ca3, sun: 0xfde8c4, sunInt: 1.24, hemiSky: 0xb8cade, hemiGnd: 0x413b30, hemiInt: 0.72, night: 0.05 },
-          { h: 17.8, sky: 0x6a4038, sun: 0xeb7f44, sunInt: 0.92, hemiSky: 0xad7664, hemiGnd: 0x362822, hemiInt: 0.60, night: 0.35 },
-          { h: 19.3, sky: 0x26263a, sun: 0x917da8, sunInt: 0.56, hemiSky: 0x565578, hemiGnd: 0x201d26, hemiInt: 0.48, night: 0.80 },
-          { h: 21.0, sky: 0x111726, sun: 0x6d88b8, sunInt: 0.46, hemiSky: 0x3d4f70, hemiGnd: 0x171a24, hemiInt: 0.43, night: 0.98 },
-          { h: 24.0, sky: 0x0e1422, sun: 0x6b87b8, sunInt: 0.45, hemiSky: 0x3b4d6e, hemiGnd: 0x161922, hemiInt: 0.42, night: 1.0 }
+          { h: 0.0,  sky: 0x090f20, sun: 0x6281ba, sunInt: 0.36, hemiSky: 0x2f4369, hemiGnd: 0x111520, hemiInt: 0.36, night: 1.0 },
+          { h: 4.5,  sky: 0x121c33, sun: 0x7692c4, sunInt: 0.42, hemiSky: 0x415680, hemiGnd: 0x161b26, hemiInt: 0.42, night: 0.90 },
+          { h: 5.8,  sky: 0x70484e, sun: 0xff9a62, sunInt: 0.85, hemiSky: 0xb8848c, hemiGnd: 0x382b24, hemiInt: 0.62, night: 0.42 },
+          { h: 7.4,  sky: 0x79a4c9, sun: 0xffd59b, sunInt: 1.22, hemiSky: 0xc2ddf2, hemiGnd: 0x423d32, hemiInt: 0.74, night: 0.10 },
+          { h: 12.0, sky: 0x7cb0db, sun: 0xfff7e6, sunInt: 1.48, hemiSky: 0xcfe5f7, hemiGnd: 0x4a453a, hemiInt: 0.82, night: 0.0 },
+          { h: 16.0, sky: 0x739fc4, sun: 0xffe9c2, sunInt: 1.28, hemiSky: 0xc0d6eb, hemiGnd: 0x443e32, hemiInt: 0.74, night: 0.05 },
+          { h: 17.8, sky: 0x874434, sun: 0xff7b3b, sunInt: 0.96, hemiSky: 0xc47758, hemiGnd: 0x3a261e, hemiInt: 0.60, night: 0.38 },
+          { h: 19.3, sky: 0x26223d, sun: 0x8c77b0, sunInt: 0.50, hemiSky: 0x4f4d78, hemiGnd: 0x1c1926, hemiInt: 0.44, night: 0.84 },
+          { h: 21.0, sky: 0x0d1428, sun: 0x6684ba, sunInt: 0.38, hemiSky: 0x33476b, hemiGnd: 0x131722, hemiInt: 0.38, night: 0.98 },
+          { h: 24.0, sky: 0x090f20, sun: 0x6281ba, sunInt: 0.36, hemiSky: 0x2f4369, hemiGnd: 0x111520, hemiInt: 0.36, night: 1.0 }
         ];
 
         let f0 = skyFrames[0], f1 = skyFrames[skyFrames.length - 1];
@@ -9519,6 +10923,8 @@
           }
           pos.needsUpdate = true;
         }
+
+        this.updateFireworks(dt);
       }
 
       updateCamera() {
@@ -9645,7 +11051,7 @@
         const heights = this.world.height;
 
         if (dy < -0.05) {
-          const tStart = Math.max(0, (22 - oy) / dy);
+          const tStart = Math.max(0, (26 - oy) / dy);
           const tEnd = Math.max(tStart + 1, (-3 - oy) / dy);
           const step = 0.28;
           for (let t = tStart; t <= tEnd; t += step) {
@@ -10471,7 +11877,38 @@
       btnAcceptConfirm: document.getElementById('btnAcceptConfirm'),
       gameOverModal: document.getElementById('gameOverModal'),
       gameOverReasonText: document.getElementById('gameOverReasonText'),
-      btnRestartGame: document.getElementById('btnRestartGame')
+      btnRestartGame: document.getElementById('btnRestartGame'),
+      inspRelocateRow: document.getElementById('inspRelocateRow'),
+      btnRelocateBuilding: document.getElementById('btnRelocateBuilding'),
+      militaryModal: document.getElementById('militaryModal'),
+      btnCloseMilitary: document.getElementById('btnCloseMilitary'),
+      milAvailSoldiers: document.getElementById('milAvailSoldiers'),
+      btnOpenScoutModal: document.getElementById('btnOpenScoutModal'),
+      milActiveScoutsList: document.getElementById('milActiveScoutsList'),
+      scoutModal: document.getElementById('scoutModal'),
+      btnCloseScoutModal: document.getElementById('btnCloseScoutModal'),
+      scoutAvailSoldiers: document.getElementById('scoutAvailSoldiers'),
+      btnScoutSolMinus: document.getElementById('btnScoutSolMinus'),
+      scoutSoldiersInput: document.getElementById('scoutSoldiersInput'),
+      btnScoutSolPlus: document.getElementById('btnScoutSolPlus'),
+      scoutStockFood: document.getElementById('scoutStockFood'),
+      btnScoutFoodMinus: document.getElementById('btnScoutFoodMinus'),
+      scoutFoodInput: document.getElementById('scoutFoodInput'),
+      btnScoutFoodPlus: document.getElementById('btnScoutFoodPlus'),
+      scoutCostGold: document.getElementById('scoutCostGold'),
+      scoutFoodPerDay: document.getElementById('scoutFoodPerDay'),
+      scoutEstDays: document.getElementById('scoutEstDays'),
+      scoutWpCount: document.getElementById('scoutWpCount'),
+      scoutWpList: document.getElementById('scoutWpList'),
+      btnScoutAddPin: document.getElementById('btnScoutAddPin'),
+      btnScoutClearPins: document.getElementById('btnScoutClearPins'),
+      scoutValidationMsg: document.getElementById('scoutValidationMsg'),
+      btnCancelScout: document.getElementById('btnCancelScout'),
+      btnDispatchScout: document.getElementById('btnDispatchScout'),
+      scoutPinBar: document.getElementById('scoutPinBar'),
+      scoutPinBarStatus: document.getElementById('scoutPinBarStatus'),
+      btnFinishScoutPin: document.getElementById('btnFinishScoutPin'),
+      btnCancelScoutPin: document.getElementById('btnCancelScoutPin')
     };
 
     const detectedTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
@@ -10501,7 +11938,10 @@
       escortCount: 0,
       arrivedMissionId: null,
       negActionIdx: 0,
-      negSpeechIdx: 0
+      negSpeechIdx: 0,
+      relocatingBuildingId: null,
+      scoutPinMode: false,
+      scoutDraft: { soldiers: 1, food: 40, waypoints: [] }
     };
 
     let noticeTimeout = null;
@@ -10564,6 +12004,12 @@
         if (typeof triggerAutoSaveToIndexedDB === 'function') {
           triggerAutoSaveToIndexedDB();
         }
+      },
+      onBuildingCompletedFireworks(b) {
+        if (!b || !b.requiredDays || b.requiredDays <= 0) return;
+        const wx = (b.gx + b.w * 0.5) * TILE_SIZE;
+        const wz = (b.gz + b.h * 0.5) * TILE_SIZE;
+        sceneRenderer.spawnFireworkShow(wx, b.baseY, wz, b.requiredDays);
       }
     };
 
@@ -10582,7 +12028,10 @@
         !dom.demolishModal.classList.contains('hidden') ||
         !dom.demoModal.classList.contains('hidden') ||
         !dom.revoltModal.classList.contains('hidden') ||
-        !dom.gameOverModal.classList.contains('hidden')
+        !dom.gameOverModal.classList.contains('hidden') ||
+        (dom.militaryModal && !dom.militaryModal.classList.contains('hidden')) ||
+        (dom.scoutModal && !dom.scoutModal.classList.contains('hidden')) ||
+        uiState.scoutPinMode
       );
     }
 
@@ -10646,6 +12095,9 @@
       dom.gameMenuModal.classList.add('hidden');
       dom.saveLoadModal.classList.add('hidden');
       dom.confirmActionModal.classList.add('hidden');
+      if (dom.militaryModal) dom.militaryModal.classList.add('hidden');
+      if (dom.scoutModal) dom.scoutModal.classList.add('hidden');
+      if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
       dom.jobPopup.classList.remove('visible');
       dom.goldPopup.classList.remove('visible');
       dom.foodPopup.classList.remove('visible');
@@ -10655,6 +12107,8 @@
       uiState.selectedEntity = null;
       uiState.activeMigrantGroupId = null;
       uiState.placingId = null;
+      uiState.relocatingBuildingId = null;
+      uiState.scoutPinMode = false;
       uiState.stagedRoads.clear();
       uiState.stagedBuilding = null;
       uiState.demolishMode = false;
@@ -11279,21 +12733,36 @@
         }
       } else if (uiState.stagedBuilding) {
         const sb = uiState.stagedBuilding;
-        const res = sim.placeBuilding(sb.type, sb.gx, sb.gz, sb.rot);
-        if (res.ok) {
-          uiState.stagedBuilding = null;
-          if (sb.type === 'capital') {
+        if (uiState.relocatingBuildingId !== null && uiState.relocatingBuildingId !== undefined) {
+          const res = sim.relocateBuilding(uiState.relocatingBuildingId, sb.gx, sb.gz, sb.rot);
+          if (res.ok) {
+            uiState.stagedBuilding = null;
             uiState.placingId = null;
-            renderCategoryCards();
-            uiController.showNotice('皇城（都城）の普請を開始しました。完成まで大工が建設します');
+            uiState.relocatingBuildingId = null;
+            sceneRenderer.forceTerrainRefresh();
+            uiController.showNotice(`${BUILDINGS[sb.type].name} を移転しました（費用 -${res.fee}銭）`);
+            updateHUD();
           } else {
-            uiController.showNotice(`${BUILDINGS[sb.type].name} の建築を開始しました`);
+            audio.playError();
+            uiController.showNotice(res.reason);
           }
-          sceneRenderer.forceTerrainRefresh();
-          updateHUD();
         } else {
-          audio.playError();
-          uiController.showNotice(res.reason);
+          const res = sim.placeBuilding(sb.type, sb.gx, sb.gz, sb.rot);
+          if (res.ok) {
+            uiState.stagedBuilding = null;
+            if (sb.type === 'capital') {
+              uiState.placingId = null;
+              renderCategoryCards();
+              uiController.showNotice('皇城（都城）の普請を開始しました。完成まで大工が建設します');
+            } else {
+              uiController.showNotice(`${BUILDINGS[sb.type].name} の建築を開始しました`);
+            }
+            sceneRenderer.forceTerrainRefresh();
+            updateHUD();
+          } else {
+            audio.playError();
+            uiController.showNotice(res.reason);
+          }
         }
       } else if (uiState.placingId) {
         audio.playError();
@@ -11629,6 +13098,7 @@
             dom.inspKanjoshoPanel.style.display = 'none';
             dom.inspBlacksmithPanel.style.display = 'none';
             dom.inspMarketTrade.style.display = 'none';
+            if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
 
             if (c.prof === 'soldier' && c.combat) {
               dom.inspSoldierStats.style.display = 'flex';
@@ -11671,6 +13141,15 @@
             dom.inspValFoot.textContent = b.isForeign
               ? `${b.nationName}・${b.tierName || '拠点'}（他国領）`
               : (b.waterBonus ? '水辺適性あり（収穫・利便増）' : '内陸平地');
+            if (dom.inspRelocateRow && dom.btnRelocateBuilding) {
+              if (!b.isForeign && b.type !== 'capital') {
+                const rFee = sim.getRelocationFee(b);
+                dom.inspRelocateRow.style.display = 'flex';
+                dom.btnRelocateBuilding.textContent = `移転する（費用 ${rFee}銭）`;
+              } else {
+                dom.inspRelocateRow.style.display = 'none';
+              }
+            }
             if (b.state === 'BUILDING') {
               dom.inspVal1.textContent = b.priority ? '普請工事中（優先）' : '普請工事中';
               dom.inspVal3.textContent = `担当大工 ${b.assignedBuilders}/${b.reqBuilders}人`;
@@ -11857,7 +13336,8 @@
         if (!uiState.placingId || uiState.placingId === 'road') return;
         uiState.placingRot = (uiState.placingRot + 1) % 4;
         if (uiState.stagedBuilding) {
-          const check = sim.canPlaceAt(uiState.stagedBuilding.type, uiState.stagedBuilding.gx, uiState.stagedBuilding.gz, uiState.placingRot, false);
+          const ignId = uiState.relocatingBuildingId !== null ? uiState.relocatingBuildingId : -1;
+          const check = sim.canPlaceAt(uiState.stagedBuilding.type, uiState.stagedBuilding.gx, uiState.stagedBuilding.gz, uiState.placingRot, ignId !== -1, ignId);
           if (check.ok) {
             uiState.stagedBuilding.rot = uiState.placingRot;
           } else {
@@ -11870,6 +13350,27 @@
       },
       handlePrimaryAction(clientX, clientY, isInitialClick) {
         if (!world.gameStarted) return;
+
+        if (uiState.scoutPinMode && isInitialClick) {
+          const hit = sceneRenderer.screenToTile(clientX, clientY);
+          if (!hit) return;
+          const idx = hit.gz * MAP_SIZE + hit.gx;
+          if (world.biome[idx] === BIOME.WATER) {
+            audio.playError();
+            uiController.showNotice('海域・河川の上は偵察目的地に設定できません');
+            return;
+          }
+          if (uiState.scoutDraft.waypoints.length >= 3) {
+            audio.playError();
+            uiController.showNotice('目的地ピンは最大3箇所までです');
+            return;
+          }
+          uiState.scoutDraft.waypoints.push({ gx: hit.gx, gz: hit.gz });
+          audio.playClack();
+          updateScoutPinBar();
+          uiController.showNotice(`目的地ピン ${uiState.scoutDraft.waypoints.length} を (${hit.gx}, ${hit.gz}) に追加しました`);
+          return;
+        }
 
         if (uiState.placingId) {
           const hit = sceneRenderer.screenToTile(clientX, clientY);
@@ -11927,7 +13428,9 @@
             }
           }
 
-          const check = sim.canPlaceAt(uiState.placingId, hit.gx, hit.gz, uiState.placingRot, false);
+          const isReloc = uiState.relocatingBuildingId !== null && uiState.relocatingBuildingId !== undefined;
+          const ignId = isReloc ? uiState.relocatingBuildingId : -1;
+          const check = sim.canPlaceAt(uiState.placingId, hit.gx, hit.gz, uiState.placingRot, isReloc, ignId);
           if (check.ok) {
             uiState.stagedBuilding = {
               type: uiState.placingId,
@@ -12150,6 +13653,10 @@
           nextForeignEnvoyId: w.nextForeignEnvoyId || 1,
           migrantGroups: clonePlain(w.migrantGroups || []),
           nextMigrantId: w.nextMigrantId || 1,
+          scoutMissions: clonePlain(w.scoutMissions || []),
+          nextScoutMissionId: w.nextScoutMissionId || 1,
+          relocateCount: w.relocateCount || 0,
+          terrainVersion: 2,
           nextFloatId: w.nextFloatId || 1,
           economy: clonePlain(w.economy),
           diplomacy: clonePlain(w.diplomacy),
@@ -12208,9 +13715,14 @@
 
       return {
         seed: st.seed,
+        terrainVersion: st.terrainVersion || 2,
         initialZone: st.initialZone || terrain.initialZone,
         biome: terrain.biome,
+        surface: terrain.surface,
         height: terrain.height,
+        waterHeight: terrain.waterHeight,
+        riverFlow: terrain.riverFlow,
+        slope: terrain.slope,
         buildable: terrain.buildable,
         waterAptitude: terrain.waterAptitude,
         infra,
@@ -12223,6 +13735,9 @@
         fogReachabilityDist: new Int32Array(total).fill(-1),
         migrantGroups: clonePlain(st.migrantGroups || []),
         nextMigrantId: st.nextMigrantId || 1,
+        scoutMissions: clonePlain(st.scoutMissions || []),
+        nextScoutMissionId: st.nextScoutMissionId || 1,
+        relocateCount: st.relocateCount || 0,
         capitalPos: st.capitalPos ? clonePlain(st.capitalPos) : null,
         capitalBuildingId: st.capitalBuildingId ?? -1,
         capitalCompletedDay: st.capitalCompletedDay ?? -1,
@@ -12630,10 +14145,13 @@
         if (world.fogOfWar[idx] === 1) {
           dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · 未踏の暗雲（視界外）`;
         } else {
-          const bName = BIOME_NAMES[world.biome[idx]];
+          const sType = world.surface ? world.surface[idx] : world.biome[idx];
+          const sName = SURFACE_NAMES[sType] || BIOME_NAMES[world.biome[idx]];
           const hVal = world.height[idx].toFixed(1);
+          const slVal = world.slope ? world.slope[idx] : 0;
+          const slopeTag = world.biome[idx] === BIOME.WATER ? '' : (slVal > MAX_BUILD_SLOPE ? ' · 急斜面' : '');
           const apt = world.waterAptitude[idx] ? ' · 水辺適地' : '';
-          dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${bName} · 標高 ${hVal}${apt}`;
+          dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}${apt}`;
         }
       }
     });
@@ -13271,7 +14789,8 @@
           updateDomesticModal();
           dom.domesticModal.classList.remove('hidden');
         } else if (dock === 'military') {
-          uiController.showNotice('軍事指揮システム：兵舎・物見櫓で防衛力を整備中です');
+          closeBuildDrawer();
+          openMilitaryModal();
         } else if (dock === 'diplomacy') {
           closeBuildDrawer();
           openDiplomacyModal();
@@ -13373,6 +14892,256 @@
         sim.rebalanceProfessions();
         uiController.showNotice(b.priority ? `${BUILDINGS[b.type].name} を最優先普請に指定しました` : `${BUILDINGS[b.type].name} の優先指定を解除しました`);
         updateHUD();
+      });
+    }
+
+    // --- Relocation, Military & Scout Modal Helpers & Listeners ---
+    function openMilitaryModal() {
+      if (!dom.militaryModal) return;
+      const avail = sim.getAvailableScoutSoldiers();
+      if (dom.milAvailSoldiers) dom.milAvailSoldiers.textContent = `派遣可能兵：${avail.length}名`;
+      if (dom.milActiveScoutsList) {
+        const list = world.scoutMissions || [];
+        if (list.length === 0) {
+          dom.milActiveScoutsList.textContent = '現在派遣中の偵察部隊はありません。';
+        } else {
+          dom.milActiveScoutsList.innerHTML = '';
+          for (const m of list) {
+            const row = document.createElement('div');
+            row.className = 'scout-wp-row';
+            const stText = m.state === 'RETURNING'
+              ? '帰還中'
+              : (m.subState === 'COMBAT' ? '交戦中' : (m.subState === 'REGROUPING' ? '合流待機' : `経由${m.currentWpIndex + 1}/${m.waypoints.length}`));
+            row.innerHTML = `<span>偵察隊#${m.id}（${m.memberIds.length}名）</span><span>兵糧 ${Math.floor(m.carriedFood)}石 · ${stText}</span>`;
+            dom.milActiveScoutsList.appendChild(row);
+          }
+        }
+      }
+      dom.militaryModal.classList.remove('hidden');
+      refreshPauseBadge();
+    }
+
+    function updateScoutPinBar() {
+      if (!dom.scoutPinBar || !dom.scoutPinBarStatus) return;
+      const n = uiState.scoutDraft.waypoints.length;
+      dom.scoutPinBarStatus.textContent = `地図をクリックして目的地を追加 (${n} / 3)`;
+      dom.scoutPinBar.classList.toggle('visible', Boolean(uiState.scoutPinMode));
+    }
+
+    function renderScoutModal() {
+      if (!dom.scoutModal) return;
+      const avail = sim.getAvailableScoutSoldiers();
+      const maxSol = Math.max(0, avail.length);
+      if (dom.scoutAvailSoldiers) dom.scoutAvailSoldiers.textContent = String(maxSol);
+      if (dom.scoutStockFood) dom.scoutStockFood.textContent = String(Math.floor(world.resources.food));
+
+      const clampedSol = maxSol > 0 ? Math.max(1, Math.min(maxSol, Math.floor(uiState.scoutDraft.soldiers || 1))) : 0;
+      uiState.scoutDraft.soldiers = clampedSol || 1;
+      const clampedFood = Math.max(10, Math.min(5000, Math.floor(uiState.scoutDraft.food || 40)));
+      uiState.scoutDraft.food = clampedFood;
+      if (dom.scoutSoldiersInput) dom.scoutSoldiersInput.value = String(clampedSol);
+      if (dom.scoutFoodInput) dom.scoutFoodInput.value = String(clampedFood);
+
+      const params = sim.getScoutMissionParams(Math.max(1, clampedSol), clampedFood);
+      if (dom.scoutCostGold) dom.scoutCostGold.textContent = `${params.goldCost}銭`;
+      if (dom.scoutFoodPerDay) dom.scoutFoodPerDay.textContent = `${params.foodPerDay.toFixed(1)}石/日`;
+      if (dom.scoutEstDays) dom.scoutEstDays.textContent = `${params.estDays.toFixed(1)}日`;
+
+      const wps = uiState.scoutDraft.waypoints;
+      if (dom.scoutWpCount) dom.scoutWpCount.textContent = `${wps.length} / 3`;
+      if (dom.scoutWpList) {
+        dom.scoutWpList.innerHTML = '';
+        if (wps.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'font-size:12px;color:var(--washi-muted);padding:8px;';
+          empty.textContent = '「目的地を追加」を押して地図上にピンを配置してください。';
+          dom.scoutWpList.appendChild(empty);
+        } else {
+          wps.forEach((wp, idx) => {
+            const row = document.createElement('div');
+            row.className = 'scout-wp-row';
+            const left = document.createElement('span');
+            left.innerHTML = `<span class="scout-wp-badge">${idx + 1}</span>座標 (${wp.gx}, ${wp.gz})`;
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'btn-sumi';
+            rm.textContent = '削除';
+            rm.addEventListener('click', () => {
+              audio.playClack();
+              uiState.scoutDraft.waypoints.splice(idx, 1);
+              renderScoutModal();
+            });
+            row.append(left, rm);
+            dom.scoutWpList.appendChild(row);
+          });
+        }
+      }
+      if (dom.btnScoutAddPin) dom.btnScoutAddPin.disabled = wps.length >= 3;
+
+      let err = '';
+      if (!sim.hasActiveCapital()) err = '皇城竣工後に派遣できます';
+      else if (maxSol <= 0) err = '派遣可能な兵士がいません（兵舎で養成してください）';
+      else if (world.resources.gold < params.goldCost) err = `銭が不足しています（必要: ${params.goldCost}銭）`;
+      else if (world.resources.food < params.foodAmount) err = `兵糧が不足しています（必要: ${params.foodAmount}石）`;
+      else if (wps.length === 0) err = '目的地ピンを1箇所以上追加してください';
+      if (dom.scoutValidationMsg) dom.scoutValidationMsg.textContent = err;
+      if (dom.btnDispatchScout) dom.btnDispatchScout.disabled = Boolean(err);
+    }
+
+    function openScoutModal(resetDraft = false) {
+      if (!dom.scoutModal) return;
+      if (resetDraft) {
+        uiState.scoutDraft = { soldiers: 1, food: 40, waypoints: [] };
+      }
+      if (dom.militaryModal) dom.militaryModal.classList.add('hidden');
+      uiState.scoutPinMode = false;
+      if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
+      renderScoutModal();
+      dom.scoutModal.classList.remove('hidden');
+      refreshPauseBadge();
+    }
+
+    if (dom.btnRelocateBuilding) {
+      dom.btnRelocateBuilding.addEventListener('click', () => {
+        if (!uiState.selectedEntity || uiState.selectedEntity.kind !== 'building') return;
+        const b = world.buildings[uiState.selectedEntity.id];
+        if (!b || b.isForeign || b.type === 'capital' || b.state === 'DEMOLISHED') return;
+        const fee = sim.getRelocationFee(b);
+        if (world.resources.gold < fee) {
+          audio.playError();
+          uiController.showNotice(`移転費用が不足しています（必要: ${fee}銭）`);
+          return;
+        }
+        audio.playClack();
+        uiState.relocatingBuildingId = b.id;
+        uiState.placingId = b.type;
+        uiState.placingRot = b.rot || 0;
+        uiState.stagedBuilding = null;
+        uiState.demolishMode = false;
+        dom.inspectorCard.classList.remove('visible');
+        closeBuildDrawer();
+        uiController.showNotice(`${BUILDINGS[b.type].name} の新しい設置場所をクリックし「決定」を押してください（費用 ${fee}銭）`);
+        updateHUD();
+      });
+    }
+
+    if (dom.btnCloseMilitary) {
+      dom.btnCloseMilitary.addEventListener('click', () => {
+        audio.playClack();
+        dom.militaryModal.classList.add('hidden');
+        refreshPauseBadge();
+      });
+    }
+    if (dom.btnOpenScoutModal) {
+      dom.btnOpenScoutModal.addEventListener('click', () => {
+        audio.playClack();
+        openScoutModal(true);
+      });
+    }
+    if (dom.btnCloseScoutModal) {
+      dom.btnCloseScoutModal.addEventListener('click', () => {
+        audio.playClack();
+        dom.scoutModal.classList.add('hidden');
+        openMilitaryModal();
+      });
+    }
+    if (dom.btnCancelScout) {
+      dom.btnCancelScout.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutPinMode = false;
+        if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
+        dom.scoutModal.classList.add('hidden');
+        refreshPauseBadge();
+      });
+    }
+    if (dom.btnScoutSolMinus) {
+      dom.btnScoutSolMinus.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutDraft.soldiers = Math.max(1, (uiState.scoutDraft.soldiers || 1) - 1);
+        renderScoutModal();
+      });
+    }
+    if (dom.btnScoutSolPlus) {
+      dom.btnScoutSolPlus.addEventListener('click', () => {
+        audio.playClack();
+        const maxSol = Math.max(1, sim.getAvailableScoutSoldiers().length);
+        uiState.scoutDraft.soldiers = Math.min(maxSol, (uiState.scoutDraft.soldiers || 1) + 1);
+        renderScoutModal();
+      });
+    }
+    if (dom.scoutSoldiersInput) {
+      dom.scoutSoldiersInput.addEventListener('input', () => {
+        uiState.scoutDraft.soldiers = Math.max(1, parseInt(dom.scoutSoldiersInput.value, 10) || 1);
+        renderScoutModal();
+      });
+    }
+    if (dom.btnScoutFoodMinus) {
+      dom.btnScoutFoodMinus.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutDraft.food = Math.max(10, (uiState.scoutDraft.food || 40) - 10);
+        renderScoutModal();
+      });
+    }
+    if (dom.btnScoutFoodPlus) {
+      dom.btnScoutFoodPlus.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutDraft.food = Math.min(5000, (uiState.scoutDraft.food || 40) + 10);
+        renderScoutModal();
+      });
+    }
+    if (dom.scoutFoodInput) {
+      dom.scoutFoodInput.addEventListener('input', () => {
+        uiState.scoutDraft.food = Math.max(10, parseInt(dom.scoutFoodInput.value, 10) || 10);
+        renderScoutModal();
+      });
+    }
+    if (dom.btnScoutClearPins) {
+      dom.btnScoutClearPins.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutDraft.waypoints = [];
+        renderScoutModal();
+      });
+    }
+    if (dom.btnScoutAddPin) {
+      dom.btnScoutAddPin.addEventListener('click', () => {
+        audio.playClack();
+        dom.scoutModal.classList.add('hidden');
+        uiState.scoutPinMode = true;
+        updateScoutPinBar();
+        refreshPauseBadge();
+      });
+    }
+    if (dom.btnFinishScoutPin) {
+      dom.btnFinishScoutPin.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutPinMode = false;
+        dom.scoutPinBar.classList.remove('visible');
+        openScoutModal(false);
+      });
+    }
+    if (dom.btnCancelScoutPin) {
+      dom.btnCancelScoutPin.addEventListener('click', () => {
+        audio.playClack();
+        uiState.scoutPinMode = false;
+        dom.scoutPinBar.classList.remove('visible');
+        refreshPauseBadge();
+      });
+    }
+    if (dom.btnDispatchScout) {
+      dom.btnDispatchScout.addEventListener('click', () => {
+        const res = sim.dispatchScoutMission(uiState.scoutDraft.soldiers, uiState.scoutDraft.food, uiState.scoutDraft.waypoints);
+        if (res.ok) {
+          uiState.scoutPinMode = false;
+          if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
+          dom.scoutModal.classList.add('hidden');
+          uiState.scoutDraft = { soldiers: 1, food: 40, waypoints: [] };
+          refreshPauseBadge();
+          updateHUD();
+        } else {
+          audio.playError();
+          uiController.showNotice(res.reason);
+          renderScoutModal();
+        }
       });
     }
 
