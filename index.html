@@ -1845,9 +1845,52 @@
     .btn-danger-sumi:hover {
       background: rgba(153, 63, 53, 0.25) !important;
     }
+    .lib-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border-sumi); padding-bottom: 8px; }
+    .lib-tab-btn {
+      padding: 6px 18px; background: rgba(24,20,16,0.8); color: var(--washi-muted);
+      border: 1px solid var(--border-sumi); border-radius: 3px; cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .lib-tab-btn.active { color: var(--gold); border-color: var(--gold); background: rgba(205,160,82,0.14); }
+    .lib-body { display: grid; grid-template-columns: 1fr 270px; gap: 14px; min-height: 360px; }
+    .lib-tree-wrap {
+      position: relative; background: radial-gradient(circle at 50% 50%, rgba(44,37,28,0.85), rgba(16,14,11,0.95));
+      border: 1px solid var(--border-sumi); border-radius: 4px; overflow: hidden; min-height: 360px;
+    }
+    .lib-tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .lib-axis-lbl {
+      position: absolute; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: rgba(205,160,82,0.72);
+      pointer-events: none; background: rgba(16,14,11,0.72); padding: 2px 8px; border-radius: 2px;
+      border: 1px solid rgba(205,160,82,0.28);
+    }
+    .lib-node {
+      position: absolute; transform: translate(-50%, -50%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 6px 8px; border-radius: 4px; cursor: pointer;
+      background: #1d1a16; border: 2px solid #594b34; color: var(--washi);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45); transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .lib-node:hover { transform: translate(-50%, -50%) scale(1.06); border-color: var(--gold); }
+    .lib-node.selected { border-color: #fde047; box-shadow: 0 0 0 2px rgba(253,224,71,0.35), 0 4px 14px rgba(0,0,0,0.6); }
+    .lib-node.unlocked { border-color: #4ade80; background: rgba(22,60,38,0.85); color: #dcfce7; }
+    .lib-node.researching { border-color: #facc15; background: rgba(70,56,18,0.88); color: #fef9c3; }
+    .lib-node.locked { opacity: 0.52; border-style: dashed; }
+    .lib-node-title { font-size: 12px; font-weight: 700; line-height: 1.25; }
+    .lib-node-sub { font-size: 10px; color: var(--washi-muted); margin-top: 2px; }
+    .lib-detail {
+      display: flex; flex-direction: column; gap: 10px; padding: 12px;
+      background: rgba(20,17,13,0.88); border: 1px solid var(--border-sumi); border-radius: 4px;
+    }
+    .lib-progress-track { width: 100%; height: 10px; background: #14110e; border: 1px solid var(--border-sumi); border-radius: 2px; overflow: hidden; }
+    .lib-progress-fill { height: 100%; background: linear-gradient(90deg, #b88b35, #facc15); transition: width 0.2s linear; }
+    .diplo-country-flag-btn {
+      background: none; border: none; padding: 0; margin: 0; cursor: pointer; display: inline-flex; align-items: center;
+      border-radius: 2px; flex-shrink: 0;
+    }
+    .diplo-country-flag-btn:hover { outline: 1px solid var(--gold); }
     @media (max-width: 780px) {
       .founding-grid { grid-template-columns: 1fr; }
       .nation-info-grid { grid-template-columns: 1fr; }
+      .lib-body { grid-template-columns: 1fr; }
       .start-cand-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .color-swatch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
@@ -2114,6 +2157,13 @@
       <div id="tradeStatusText" style="font-size:11px;color:var(--washi-muted);line-height:1.4;">通商条約を結んだ国を選択してください</div>
     </div>
 
+    <!-- Library (Toshokan) Subpanel -->
+    <div class="insp-subpanel" id="inspLibraryPanel" style="display:none;">
+      <div class="insp-subhead">図書館：建築・技術研究</div>
+      <div id="inspLibraryStatus" style="font-size:11px;color:var(--washi-muted);line-height:1.4;">研究ツリーを開いて新たな建築や技術を解放します。</div>
+      <button type="button" class="btn-sumi btn-gold" id="btnOpenLibraryModal" style="width:100%;">図書館（研究ツリー）を開く</button>
+    </div>
+
     <div class="insp-action-row" id="inspFollowRow" style="display:none;">
       <button type="button" class="btn-sumi btn-gold" id="btnFollowCitizen">追跡</button>
     </div>
@@ -2130,8 +2180,7 @@
   <!-- Camera & Coordinates Strip (Bottom-Left) -->
   <div class="lacquer camera-strip tabular">
     <div class="camera-actions">
-      <button type="button" class="btn-sumi" id="btnCamRotL">Q 回転</button>
-      <button type="button" class="btn-sumi" id="btnCamRotR">E 回転</button>
+      <button type="button" class="btn-sumi" id="btnToggleTerritory">領土表示</button>
       <button type="button" class="btn-sumi" id="btnToggleOverlay">適性・領地表示</button>
       <button type="button" class="btn-sumi" id="btnCenterCapital">都へ</button>
     </div>
@@ -2938,6 +2987,51 @@
     </div>
   </div>
 
+  <!-- Library (Toshokan) Research Skill Tree Modal -->
+  <div class="modal-backdrop hidden" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryTitle" style="z-index:76;">
+    <div class="lacquer modal-card" style="width:min(900px,96vw);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="libraryTitle">図書館 — 建築・技術研究</h2>
+        <button type="button" class="btn-sumi" id="btnCloseLibrary">閉じる (Z)</button>
+      </div>
+      <div class="lib-tabs" role="tablist">
+        <button type="button" class="lib-tab-btn active" id="btnLibTabBuild" data-lib-tab="build">建築</button>
+        <button type="button" class="lib-tab-btn" id="btnLibTabTech" data-lib-tab="tech">技術</button>
+      </div>
+      <div class="lib-body tabular">
+        <div class="lib-tree-wrap" id="libraryTreeCanvasWrap">
+          <svg class="lib-tree-svg" id="libraryTreeSvg" viewBox="0 0 600 400" preserveAspectRatio="none"></svg>
+          <div class="lib-axis-lbl" id="libAxisUp" style="top:8px;left:50%;transform:translateX(-50%);">民事 ▲</div>
+          <div class="lib-axis-lbl" id="libAxisDown" style="bottom:8px;left:50%;transform:translateX(-50%);">軍事 ▼</div>
+          <div class="lib-axis-lbl" id="libAxisLeft" style="left:8px;top:50%;transform:translateY(-50%);">◀ 産業</div>
+          <div class="lib-axis-lbl" id="libAxisRight" style="right:8px;top:50%;transform:translateY(-50%);">商業 ▶</div>
+          <div id="libraryTreeNodes" style="position:absolute;inset:0;"></div>
+          <div id="libraryTechEmpty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--washi-muted);font-size:13px;padding:20px;text-align:center;">
+            技術研究項目は今後の拡張で追加予定です。<br>現在は「建築」タブから施設の研究を進められます。
+          </div>
+        </div>
+        <div class="lib-detail">
+          <div style="font-size:15px;font-weight:700;color:var(--gold);" id="libDetailName">番匠屋（ばんしょうや）</div>
+          <div style="font-size:11px;color:var(--washi-muted);" id="libDetailCat">起点ノード / 産業</div>
+          <div class="report-row"><span>研究費用</span><strong id="libDetailCost" style="color:var(--gold);">100 銭</strong></div>
+          <div class="report-row"><span>研究時間</span><span id="libDetailHours">12 時間</span></div>
+          <div class="report-row"><span>状態</span><span id="libDetailState">研究可能</span></div>
+          <div id="libDetailDesc" style="font-size:12px;line-height:1.6;color:var(--washi);border-top:1px solid var(--border-sumi);padding-top:8px;">—</div>
+          <div id="libActiveProgressWrap" style="display:none;flex-direction:column;gap:4px;margin-top:4px;">
+            <div class="report-row"><span>進行状況</span><span id="libActiveProgressText" style="color:#facc15;">0%</span></div>
+            <div class="lib-progress-track"><div class="lib-progress-fill" id="libActiveProgressFill" style="width:0%;"></div></div>
+          </div>
+          <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px;">
+            <button type="button" class="btn-sumi btn-gold" id="btnStartResearch" style="width:100%;padding:8px;">研究を開始する</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCloseLibraryFoot">閉じる (Z)</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     async function boot() {
     // =========================================================================
@@ -3015,7 +3109,7 @@
       return spd <= 1 ? spd : spd * 2;
     }
 
-    // Building construction durations scaled to 2/3 (~66%) with instant capital & first 2 machiya preserved
+    // Building definitions (No.24: all positive building morale buffs removed; m-sized machiya & library added)
     const BUILDINGS = {
       capital: {
         id: 'capital', name: '皇城（都城）', category: 'civil', w: 4, h: 4, maxCount: 1,
@@ -3025,30 +3119,38 @@
         suntzu: '「夫れ未だ戦わずして廟算に勝つ者は、算を得ること多ければなり」— 本拠の立地が国家百年の命運を決す。'
       },
       machiya: {
-        id: 'machiya', name: '町家（民家）', category: 'civil', w: 2, h: 2,
+        id: 'machiya', name: '町家(小)', category: 'civil', w: 2, h: 2,
         cost: 50, days: 2.0, builders: 2, jobType: 'unemployed', jobSlots: 0,
-        goldDay: 0, foodDay: 0, popCap: 5, foodCap: 0, moraleBonus: 1, troopCap: 0, maxHp: 120,
-        desc: '燻し瓦の屋根と格子戸を備えた城下町の住まい（最初の2棟は即時完成）。1棟あたり5名まで居住でき、住人は毎晩帰宅して住民税を納める。',
+        goldDay: 0, foodDay: 0, popCap: 5, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 120,
+        desc: '燻し瓦の屋根と格子戸を備えた城下町の住まい（最初の2棟は即時完成）。1棟あたり5名まで居住でき、住人は毎晩23:00に住民税を納める。',
         suntzu: '民の住まいが安定してこそ人口の定着と納税が機能する。'
+      },
+      machiya_m: {
+        id: 'machiya_m', name: '町家(中)', category: 'civil', w: 3, h: 3,
+        cost: 100, days: 3.0, builders: 3, jobType: 'unemployed', jobSlots: 0,
+        goldDay: 0, foodDay: 0, popCap: 12, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 210,
+        requiresResearch: 'machiya_m',
+        desc: '中庭と二階を備えた中規模の町家。1棟あたり12名まで居住可能。図書館での研究「町家(中)」完了後に建築できる。',
+        suntzu: '軒を連ねし大町家は、都の賑わいと税収の礎なり。'
       },
       kyakukan: {
         id: 'kyakukan', name: '客館（駅亭）', category: 'civil', w: 3, h: 3,
         cost: 85, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
-        goldDay: 6, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 3, troopCap: 0, maxHp: 180,
+        goldDay: 6, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '諸国からの移住希望者や亡命者を受け入れ審査する公式の駅亭。住宅の空きの有無に関わらず流民が訪れる。',
         suntzu: '「故に智将は務めて敵に食む」— 他国の人材と情報を招き入れることが覇道の礎となる。'
       },
       kanga: {
         id: 'kanga', name: '役所・郡衙', category: 'civil', w: 3, h: 3,
         cost: 130, days: 3.3, builders: 3, jobType: 'official', jobSlots: 5,
-        goldDay: 8, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 7, troopCap: 0, maxHp: 220,
-        desc: '戸籍・徴税・外交使節の差配を担う官衙。役人が勤務し、領内の治安と民意を大きく高める。',
+        goldDay: 8, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 220,
+        desc: '戸籍・徴税・外交使節の差配を担う官衙。役人が勤務し、竣工するたびに統治可能範囲が+15マス拡大する。',
         suntzu: '「上下欲を同じくする者は勝つ」— 清廉な官僚制が民心と国力を束ねる。'
       },
       kanjosho: {
         id: 'kanjosho', name: '勘定所', category: 'civil', w: 3, h: 3,
         cost: 110, days: 2.7, builders: 2, jobType: 'official', jobSlots: 2,
-        goldDay: -4, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 1, troopCap: 0, maxHp: 190,
+        goldDay: -4, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 190,
         desc: '国家の出納と俸給を司る財務官庁。稼働中に選択すると、すべての職業の1日あたりの給料を調整できる。',
         suntzu: '「凡そ兵を用うるの法、馳車千駟…日費千金」— 財政と俸給の計算なくして長期の繁栄なし。'
       },
@@ -3056,7 +3158,7 @@
         id: 'road', name: '道（街道・石畳）', category: 'civil', w: 1, h: 1, dragBuild: true,
         cost: 4, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 80,
-        desc: '幅（1〜3マス）を選んで敷設できる縁石付きの石畳街道。隣接する道や橋の接続状態に応じて十字路・T字路・カーブへ自動で形状が切り替わり、移動速度が1.5倍になる。',
+        desc: '幅（1〜3マス）を選んで敷設できる縁石付きの石畳街道。標高差0.5の接続箇所には自動で階段が設置され、移動速度が1.5倍になる。',
         suntzu: '「地には馳道あり、通衢あり」— 物流と行軍の速さはそのまま国力と戦力に直結する。'
       },
       bridge: {
@@ -3069,29 +3171,37 @@
       ichiba: {
         id: 'ichiba', name: '市場（座）', category: 'commerce', w: 3, h: 3,
         cost: 110, days: 2.7, builders: 3, jobType: 'merchant', jobSlots: 5,
-        goldDay: 36, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 2, troopCap: 0, maxHp: 160,
+        goldDay: 36, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 160,
         desc: '商人が勤務し同時に10人まで住民が買い物に訪れる交易の要所。外交相手国への米輸出や商業税収も生む。',
         suntzu: '「国に貧しきは遠輸を以てなり」— 自領内の活発な商業と計画的な交易が兵站を支える。'
       },
       komegura: {
         id: 'komegura', name: '米蔵', category: 'commerce', w: 2, h: 2,
         cost: 75, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
-        goldDay: 4, foodDay: 8, popCap: 0, foodCap: 500, moraleBonus: 1, troopCap: 0, maxHp: 180,
+        goldDay: 4, foodDay: 8, popCap: 0, foodCap: 500, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '白壁土蔵造りの穀物倉。1棟につき米（兵糧）の貯蔵上限を+500増やし、凶作や冬期の備蓄・輸出基盤となる。',
         suntzu: '「軍に輜重無ければ則ち亡び、糧食無ければ則ち亡ぶ」— 備蓄なき膨張は破滅を招く。'
+      },
+      toshokan: {
+        id: 'toshokan', name: '図書館', category: 'industry', w: 3, h: 3,
+        cost: 90, days: 2.2, builders: 2, jobType: 'official', jobSlots: 2,
+        goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 170,
+        desc: '建築・技術の知を集積する書院。稼働中の図書館を選択すると研究ツリーが開き、番匠屋や町家(中)などの新施設を解放できる。',
+        suntzu: '「知は力の源、廟算の学ここに極まる」— 知の蓄積が国家の発展段階を押し上げる。'
       },
       suiden: {
         id: 'suiden', name: '水田・畑', category: 'industry', w: 3, h: 3,
         cost: 70, days: 2.0, builders: 2, jobType: 'farmer', jobSlots: 3,
-        goldDay: 0, foodDay: 42, popCap: 0, foodCap: 0, moraleBonus: 1, troopCap: 0, maxHp: 100,
+        goldDay: 0, foodDay: 42, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 100,
         desc: '農民が最大3名まで配属されて耕す灌漑水田。河川や湖畔（水辺適地）の近くに築くと収穫量が大きく増加する。',
         suntzu: '「地利を得る者は勝ち、失う者は敗る」— 水脈と平地の地形を読み切って田を拓け。'
       },
       banjoya: {
         id: 'banjoya', name: '番匠屋（大工所）', category: 'industry', w: 2, h: 2,
         cost: 65, days: 1.7, builders: 2, jobType: 'builder', jobSlots: 4,
-        goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 1, troopCap: 0, maxHp: 150,
-        desc: '大工が所属・作業する専門の普請小屋。無職の住民は自動では大工になれず、番匠屋1棟につき4名まで大工を増員できる。',
+        goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 150,
+        requiresResearch: 'banjoya',
+        desc: '大工が所属・作業する専門の普請小屋。無職の住民は自動では大工になれず、番匠屋1棟につき4名まで大工を増員できる。（図書館で研究後に建築可）',
         suntzu: '「工は其の事を善くせんと欲すれば、必ず先ず其の器を利くす」— 棟梁の拠点が都の造営を加速させる。'
       },
       kajiba: {
@@ -3111,7 +3221,7 @@
       yagura: {
         id: 'yagura', name: '物見櫓', category: 'military', w: 2, h: 2,
         cost: 65, days: 1.3, builders: 2, jobType: 'soldier', jobSlots: 2,
-        goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 1, troopCap: 4, maxHp: 140,
+        goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 4, maxHp: 140,
         desc: '遠方を監視する木組みの高櫓。街道や国境の警戒を担い、敵軍察知と視界確保の要となる。',
         suntzu: '「彼を知り己を知れば、百戦して殆うからず」— 高所の見張りが奇襲を未然に防ぐ。'
       },
@@ -3125,11 +3235,25 @@
       gate: {
         id: 'gate', name: '城門・関所', category: 'military', w: 2, h: 1, replaceWalls: true,
         cost: 45, days: 1.3, builders: 2, jobType: 'soldier', jobSlots: 2,
-        goldDay: -2, foodDay: -1, popCap: 0, foodCap: 0, moraleBonus: 1, troopCap: 2, maxHp: 300,
+        goldDay: -2, foodDay: -1, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 2, maxHp: 300,
         desc: '既存の城壁の上に重ねて自動接続できる関所門。城壁の守りを保ちつつ住民や兵・商隊を通行させる。',
         suntzu: '「一夫関に当れば、万夫も開く莫し」— 要衝の門を押さえ、人の流れを掌握せよ。'
       }
     };
+
+    // Library Research Skill Tree Nodes (center=banjoya, UP=Civil, RIGHT=Commerce, LEFT=Industry, DOWN=Military)
+    const LIBRARY_RESEARCH_NODES = [
+      {
+        id: 'banjoya', name: '番匠屋', catLabel: '起点 / 産業', dir: 'center',
+        cost: 100, hours: 12, prereq: null, x: 300, y: 205, size: 78,
+        desc: '大工の専門普請所「番匠屋（大工所）」を建築一覧に解放します。1棟につき4名まで大工を増員できます。'
+      },
+      {
+        id: 'machiya_m', name: '町家(中)', catLabel: '民事 ▲', dir: 'up',
+        cost: 150, hours: 15, prereq: 'banjoya', x: 300, y: 92, size: 92,
+        desc: '3×3・100銭・工期3.0日・大工3人・居住上限+12の「町家(中)」を建築一覧に解放します。'
+      }
+    ];
 
     const PROFESSIONS = {
       builder:    { id: 'builder',    name: '大工（普請方）', robe: '#8c5a32', accent: '#d9a441', hat: '#e0d2b4', tool: 'hammer' },
@@ -3947,6 +4071,54 @@
         });
       }
 
+      drawMonarchPortrait(ctx, w, h, lookSeed = 1) {
+        const seedVal = typeof lookSeed === 'number' ? lookSeed : String(lookSeed || '1').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+        const robes = ['#2b4c7e', '#8c2d24', '#2f633e', '#54438c', '#8c6122', '#26303d'];
+        const trims = ['#d4af37', '#e6d8b8', '#b83227', '#5db5a8'];
+        const robe = robes[Math.abs(seedVal) % robes.length];
+        const trim = trims[Math.abs(seedVal * 3 + 1) % trims.length];
+        const beard = Math.abs(seedVal) % 3 !== 0;
+
+        ctx.fillStyle = '#1b1713';
+        ctx.fillRect(0, 0, w, h);
+        // Subtle halo frame
+        ctx.fillStyle = '#2d261d';
+        ctx.fillRect(2, 2, w - 4, h - 4);
+        // Shoulders / royal robe
+        ctx.fillStyle = robe;
+        ctx.fillRect(6, 26, 28, 19);
+        ctx.fillStyle = trim;
+        ctx.fillRect(16, 26, 8, 19);
+        ctx.fillRect(6, 26, 28, 3);
+        // Neck & head
+        ctx.fillStyle = '#d9b08c';
+        ctx.fillRect(16, 22, 8, 5);
+        ctx.fillRect(12, 10, 16, 14);
+        // Eyes
+        ctx.fillStyle = '#1a1512';
+        ctx.fillRect(15, 16, 3, 2);
+        ctx.fillRect(22, 16, 3, 2);
+        // Eyebrows
+        ctx.fillStyle = '#2c221a';
+        ctx.fillRect(14, 14, 5, 1);
+        ctx.fillRect(21, 14, 5, 1);
+        // Beard or mouth
+        if (beard) {
+          ctx.fillStyle = Math.abs(seedVal) % 5 === 0 ? '#78716c' : '#241c17';
+          ctx.fillRect(15, 21, 10, 4);
+          ctx.fillRect(17, 25, 6, 3);
+        } else {
+          ctx.fillStyle = '#8b5742';
+          ctx.fillRect(18, 21, 4, 1);
+        }
+        // Crown / headdress
+        ctx.fillStyle = '#1e1c1a';
+        ctx.fillRect(10, 7, 20, 4);
+        ctx.fillStyle = trim;
+        ctx.fillRect(8, 6, 24, 2);
+        ctx.fillRect(18, 3, 4, 4);
+      }
+
       makeCapitalNameplateTexture(name, flag, textColor) {
         const canvas = document.createElement('canvas');
         canvas.width = 256;
@@ -4465,29 +4637,29 @@
         const hi = perlin2D(px, pz, 15, riverNoiseSeedA + 97);
         const combined = low * 0.60 + mid * 0.28 + hi * 0.12;
         const dev = Math.abs(combined - 0.5);
-        // Wide tolerable band (<= 0.18 around 0.5 stays elevated, smoothly tapering outside)
-        const band = dev <= 0.045 ? 1.0 : Math.max(0.0, 1.0 - (dev - 0.045) / 0.28);
+        // Very wide tolerable valley band so long rivers stay continuously connected
+        const band = dev <= 0.085 ? 1.0 : Math.max(0.0, 1.0 - (dev - 0.085) / 0.30);
         return band;
       };
 
       const headwaters = [];
       const candSources = [];
-      for (let z = 34; z < MAP_SIZE - 34; z += 18) {
-        for (let x = 34; x < MAP_SIZE - 34; x += 18) {
+      for (let z = 30; z < MAP_SIZE - 30; z += 16) {
+        for (let x = 30; x < MAP_SIZE - 30; x += 16) {
           const jx = x + Math.floor((hash2D(x, z, seed + 613) - 0.5) * 10);
           const jz = z + Math.floor((hash2D(x, z, seed + 619) - 0.5) * 10);
           const h = height[jz * MAP_SIZE + jx];
-          if (h >= 7.0 && h <= 17.5) {
-            const ridgeBoost = sampleRiverRidge(jx, jz) * 2.2;
+          if (h >= 6.0 && h <= 18.5) {
+            const ridgeBoost = sampleRiverRidge(jx, jz) * 2.6;
             candSources.push({ x: jx, z: jz, h, rank: h + ridgeBoost });
           }
         }
       }
       candSources.sort((a, b) => b.rank - a.rank);
-      const targetRivers = 7;
+      const targetRivers = 10;
       for (const s of candSources) {
         if (headwaters.length >= targetRivers) break;
-        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 64)) {
+        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 56)) {
           headwaters.push(s);
         }
       }
@@ -4525,7 +4697,7 @@
             const t = Math.max(0, 1.0 - d / (radius + 0.5));
             const profile = isUpper ? t : t * t * (3 - 2 * t);
             const targetBed = Math.max(0.0, waterLvl - depth * profile);
-            if (d <= radius * 0.78) {
+            if ((dx === 0 && dz === 0) || d <= radius * 0.80) {
               if (height[idx] > targetBed) {
                 height[idx] = height[idx] * (1 - 0.88 * profile) + targetBed * (0.88 * profile);
               }
@@ -4545,22 +4717,51 @@
         }
       };
 
-      // Precompute nearest sea distance field (coarse 4x4 step or quick border/sea seed) so rivers always know downhill gradient to sea (0.0)
+      // Precompute nearest TRUE BORDER-CONNECTED sea distance field (coarse 4x4 grid)
+      // so rivers never terminate in isolated inland basins that Step 2.5 removes.
       const seaGridN = Math.ceil(MAP_SIZE / 4);
-      const seaDistCoarse = new Float32Array(seaGridN * seaGridN).fill(1e6);
-      const sqCoarse = new Int32Array(seaGridN * seaGridN);
-      let sHead = 0, sTail = 0;
+      const isCoarseWater = new Uint8Array(seaGridN * seaGridN);
       for (let gz = 0; gz < seaGridN; gz++) {
         const z = Math.min(MAP_SIZE - 1, gz * 4 + 2);
         for (let gx = 0; gx < seaGridN; gx++) {
           const x = Math.min(MAP_SIZE - 1, gx * 4 + 2);
           if (height[z * MAP_SIZE + x] <= 0.05 || gx === 0 || gz === 0 || gx === seaGridN - 1 || gz === seaGridN - 1) {
-            const ci = gz * seaGridN + gx;
+            isCoarseWater[gz * seaGridN + gx] = 1;
+          }
+        }
+      }
+      const seaDistCoarse = new Float32Array(seaGridN * seaGridN).fill(1e6);
+      const sqCoarse = new Int32Array(seaGridN * seaGridN);
+      let sHead = 0, sTail = 0;
+      const isBorderConnectedSea = new Uint8Array(seaGridN * seaGridN);
+      // Step A: flood-fill ONLY water connected to map borders
+      for (let g = 0; g < seaGridN; g++) {
+        const borders = [g, (seaGridN - 1) * seaGridN + g, g * seaGridN, g * seaGridN + (seaGridN - 1)];
+        for (const ci of borders) {
+          if (isCoarseWater[ci] && !isBorderConnectedSea[ci]) {
+            isBorderConnectedSea[ci] = 1;
             seaDistCoarse[ci] = 0;
             sqCoarse[sTail++] = ci;
           }
         }
       }
+      while (sHead < sTail) {
+        const ci = sqCoarse[sHead++];
+        const gx = ci % seaGridN;
+        const gz = (ci - gx) / seaGridN;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = gx + dx, nz = gz + dz;
+          if (nx < 0 || nz < 0 || nx >= seaGridN || nz >= seaGridN) continue;
+          const ni = nz * seaGridN + nx;
+          if (isCoarseWater[ni] && !isBorderConnectedSea[ni]) {
+            isBorderConnectedSea[ni] = 1;
+            seaDistCoarse[ni] = 0;
+            sqCoarse[sTail++] = ni;
+          }
+        }
+      }
+      // Step B: BFS distance field from border-connected ocean
+      sHead = 0;
       while (sHead < sTail) {
         const ci = sqCoarse[sHead++];
         const gx = ci % seaGridN;
@@ -4576,6 +4777,12 @@
         const gz = Math.max(0, Math.min(seaGridN - 1, pz >> 2));
         return seaDistCoarse[gz * seaGridN + gx];
       };
+      const isBorderSeaAt = (px, pz) => {
+        const gx = Math.max(0, Math.min(seaGridN - 1, px >> 2));
+        const gz = Math.max(0, Math.min(seaGridN - 1, pz >> 2));
+        return isBorderConnectedSea[gz * seaGridN + gx] === 1;
+      };
+      const riverReachedSea = new Uint8Array(headwaters.length + 2);
 
       for (let ri = 0; ri < headwaters.length; ri++) {
         let cx = headwaters[ri].x;
@@ -4587,13 +4794,15 @@
         let flow = isTrib ? 0.18 : 0.28;
         const stamp = ri + 1;
         let stepCount = 0;
-        const maxSteps = isTrib ? 300 : 540;
+        const maxSteps = isTrib ? 420 : 720;
         let reachedWater = false;
 
         while (stepCount < maxSteps) {
           stepCount++;
           if (cx < 2 || cz < 2 || cx >= MAP_SIZE - 2 || cz >= MAP_SIZE - 2) {
+            carveChannel(cx, cz, 1.8, 0.55, SEA_LEVEL, flow, false, stamp);
             reachedWater = true;
+            riverReachedSea[stamp] = 1;
             break;
           }
           const idx = cz * MAP_SIZE + cx;
@@ -4606,12 +4815,12 @@
           flow = Math.min(3.8, flow + 0.018);
 
           const elevFactor = Math.max(0, 1 - (curH - SEA_LEVEL) / 8.0);
-          const radius = (isTrib ? 0.85 : 1.15) + elevFactor * (isTrib ? 0.95 : 1.55) + Math.min(1.5, flow * 0.42);
+          const radius = (isTrib ? 1.05 : 1.30) + elevFactor * (isTrib ? 0.95 : 1.55) + Math.min(1.5, flow * 0.42);
           const isUpper = curH > 4.2;
           const depth = isUpper ? 0.52 : 0.72;
 
-          if (curH <= 0.05) {
-            // Smooth delta fanning out into sea (0.0 seabed / SEA_LEVEL 0.5 water)
+          if (curH <= 0.05 && isBorderSeaAt(cx, cz)) {
+            // Smooth delta fanning out into true border-connected sea (0.0 seabed / SEA_LEVEL 0.5 water)
             carveChannel(cx, cz, radius + 1.9, 0.55, SEA_LEVEL, flow, false, stamp);
             for (const bSign of [-1, 1]) {
               const bxAngle = Math.atan2(dirZ, dirX) + bSign * 0.52;
@@ -4626,6 +4835,7 @@
               }
             }
             reachedWater = true;
+            riverReachedSea[stamp] = 1;
             break;
           }
 
@@ -4653,7 +4863,7 @@
             const nRidge = sampleRiverRidge(nx, nz);
             const noiseFollow = (nRidge - curRidge) * 1.55 + nRidge * 0.25 + (nearTransition * nRidge * 0.35);
             const meanderBoost = curH < 5.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.30 : 0;
-            const isOtherRiver = riverOwner[nIdx] > 0 && riverOwner[nIdx] !== stamp;
+            const isOtherRiver = riverOwner[nIdx] > 0 && riverOwner[nIdx] !== stamp && riverReachedSea[riverOwner[nIdx]] === 1;
             const joinBoost = (isOtherRiver && nH <= curH + 0.35) ? 1.15 : 0;
             const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.60 : 0;
             // Strong sea-gradient term ensures channels carve past shallow ridges and never stall in basins
@@ -4666,9 +4876,11 @@
           }
           if (bestX < 0) break;
           const nextIdx = bestZ * MAP_SIZE + bestX;
-          if (stepCount > 6 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp) {
+          if (stepCount > 6 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp && riverReachedSea[riverOwner[nextIdx]] === 1) {
+            carveChannel(bestX, bestZ, 1.5, 0.55, curWater, flow, false, stamp);
             riverFlow[nextIdx] = Math.min(4.0, riverFlow[nextIdx] + flow * 0.55);
             reachedWater = true;
+            riverReachedSea[stamp] = 1;
             break;
           }
           // Carve down slightly along the chosen path if stepping over a minor lip/ridge
@@ -4682,18 +4894,23 @@
           cx = bestX; cz = bestZ;
         }
 
-        // Guaranteed sea-bound fallback carving if river ended inside a basin before reaching sea (0.0)
+        // Guaranteed border-sea-bound fallback carving if river ended inland before reaching true ocean
         if (!reachedWater) {
           let gx = cx, gz = cz;
-          for (let k = 0; k < 280; k++) {
-            if (gx < 2 || gz < 2 || gx >= MAP_SIZE - 2 || gz >= MAP_SIZE - 2) break;
-            const gIdx = gz * MAP_SIZE + gx;
-            if (height[gIdx] <= 0.05 || (k > 2 && riverOwner[gIdx] > 0 && riverOwner[gIdx] !== stamp)) {
+          for (let k = 0; k < 460; k++) {
+            if (gx < 2 || gz < 2 || gx >= MAP_SIZE - 2 || gz >= MAP_SIZE - 2) {
               carveChannel(gx, gz, 1.8, 0.55, SEA_LEVEL, flow, false, stamp);
+              riverReachedSea[stamp] = 1;
+              break;
+            }
+            const gIdx = gz * MAP_SIZE + gx;
+            if ((height[gIdx] <= 0.05 && isBorderSeaAt(gx, gz)) || (k > 2 && riverOwner[gIdx] > 0 && riverOwner[gIdx] !== stamp && riverReachedSea[riverOwner[gIdx]] === 1)) {
+              carveChannel(gx, gz, 1.8, 0.55, SEA_LEVEL, flow, false, stamp);
+              riverReachedSea[stamp] = 1;
               break;
             }
             curWater = Math.max(SEA_LEVEL, Math.min(curWater, height[gIdx] - 0.02));
-            carveChannel(gx, gz, 1.35, 0.60, curWater, flow, false, stamp);
+            carveChannel(gx, gz, 1.5, 0.60, curWater, flow, false, stamp);
             let nBestX = -1, nBestZ = -1, nBestD = Infinity;
             for (const [dx, dz] of dirs8) {
               const tx = gx + dx, tz = gz + dz;
@@ -5465,7 +5682,7 @@
 
       return {
         seed,
-        terrainVersion: 7,
+        terrainVersion: 8,
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
@@ -5502,7 +5719,8 @@
         cheats: { infiniteGold: false, revealAllFog: false },
         cheatsUsedEver: false,
         exploredFogMemory,
-        territoryRadius: 60,
+        territoryRadius: 25,
+        research: { unlocked: [], active: null },
         gameStarted: false,
         gameOver: false,
         gameOverReason: '',
@@ -5523,6 +5741,8 @@
           commercialTaxRate: 5,
           wages: { ...DEFAULT_WAGES },
           lastSettlementDay: 0,
+          lastWagePayDay: 0,
+          lastTaxCollectDay: 0,
           history7Days: [createEmptyLedger()],
           breakdown: {
             goldTaxIn: 0, goldFacIn: 0, goldUpkeepOut: 0, goldWageOut: 0,
@@ -6444,9 +6664,62 @@
         for (const b of (world.buildings || [])) {
           if (!b.isForeign && b.type === 'kanga' && b.state === 'ACTIVE') kangaCount++;
         }
-        const rad = 60 + kangaCount * 30;
+        const rad = 25 + kangaCount * 15;
         world.territoryRadius = rad;
         return rad;
+      }
+
+      isResearchUnlocked(nodeId) {
+        if (!nodeId) return true;
+        const unlocked = this.world.research?.unlocked || [];
+        return unlocked.includes(nodeId);
+      }
+
+      startResearch(nodeId) {
+        const world = this.world;
+        if (!world.research) world.research = { unlocked: [], active: null };
+        const node = LIBRARY_RESEARCH_NODES.find((n) => n.id === nodeId);
+        if (!node) return { ok: false, reason: '研究項目が見つかりません' };
+        if (this.isResearchUnlocked(node.id)) return { ok: false, reason: 'すでに研究完了済みです' };
+        if (world.research.active) return { ok: false, reason: '現在ほかの研究が進行中です' };
+        if (node.prereq && !this.isResearchUnlocked(node.prereq)) {
+          return { ok: false, reason: '前提となる研究が未完了です' };
+        }
+        const hasLib = world.buildings.some((b) => !b.isForeign && b.type === 'toshokan' && b.state === 'ACTIVE');
+        if (!hasLib) return { ok: false, reason: '稼働中の「図書館」が必要です' };
+        if (!(world.cheats && world.cheats.infiniteGold) && world.resources.gold < node.cost) {
+          return { ok: false, reason: `資金が不足しています（必要: ${node.cost}銭）` };
+        }
+        if (!(world.cheats && world.cheats.infiniteGold)) {
+          world.resources.gold -= node.cost;
+          this.recordLedger('gold', 'otherOut', node.cost);
+        }
+        world.research.active = {
+          nodeId: node.id,
+          progressHours: 0,
+          requiredHours: node.hours
+        };
+        return { ok: true, node };
+      }
+
+      updateResearch(gameMinutesDelta) {
+        const world = this.world;
+        if (!world.research || !world.research.active) return false;
+        const hasLib = world.buildings.some((b) => !b.isForeign && b.type === 'toshokan' && b.state === 'ACTIVE');
+        if (!hasLib) return false;
+        const act = world.research.active;
+        act.progressHours += gameMinutesDelta / 60;
+        if (act.progressHours >= act.requiredHours) {
+          const doneId = act.nodeId;
+          if (!world.research.unlocked.includes(doneId)) world.research.unlocked.push(doneId);
+          world.research.active = null;
+          const node = LIBRARY_RESEARCH_NODES.find((n) => n.id === doneId);
+          this.audio.playComplete();
+          this.ui?.showNotice(`【研究完了】「${node ? node.name : doneId}」が建築可能になりました`);
+          if (this.ui?.onResearchChanged) this.ui.onResearchChanged();
+          return true;
+        }
+        return false;
       }
 
       applyFogCheatToggle(enabled) {
@@ -6516,9 +6789,16 @@
             if (d > maxR) continue;
             const idx = gz * MAP_SIZE + gx;
             const existing = masks[idx];
-            // Never overwrite another nation's already claimed territory unless purchased/shared
-            if (existing === 0 || (existing & ownerBit) || (existing & allowOverwriteBit) || purchasedSet.has(idx)) {
-              masks[idx] |= ownerBit;
+            // Strict single-owner semantics: never overwrite another nation's already claimed tile outside purchase
+            if (existing === 0) {
+              masks[idx] = ownerBit;
+            } else if (existing === ownerBit) {
+              // already owned
+            } else if (allowOverwriteBit && (existing & allowOverwriteBit)) {
+              masks[idx] = ownerBit;
+            } else {
+              // Blocked by another nation's territory ownership
+              continue;
             }
             // Water/river blocks spread halfway unless bridged (infra === 3)
             const isWater = world.biome[idx] === BIOME.WATER && world.infra[idx] !== 3;
@@ -6832,19 +7112,23 @@
           return a;
         };
         const MAX_HEAD = (75 * Math.PI) / 180; // ±75 degrees
+        const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT' || Boolean(c.fleeing);
+        const bodyTurnSpeed = (inCombat ? 7.2 : 3.2) * simDt;
 
+        let desiredHead = 0;
+        let bodyDesiredYaw = null;
         if (moved > 0.002) {
-          const desiredBody = Math.atan2(dx, dz);
-          const diff = wrapAngle(desiredBody - c.facingYaw);
-          const turnRate = Math.min(1, simDt * 7.5);
-          c.facingYaw = wrapAngle(c.facingYaw + diff * turnRate);
+          bodyDesiredYaw = Math.atan2(dx, dz);
         }
 
-        const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
-        let desiredHead = 0;
         if (c.gazeFocusPos) {
           const fAng = Math.atan2(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
-          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - c.facingYaw)));
+          const relAng = wrapAngle(fAng - (bodyDesiredYaw !== null ? bodyDesiredYaw : c.facingYaw));
+          if (Math.abs(relAng) > MAX_HEAD) {
+            // Turn the body itself when gaze target exceeds ±75° neck limit
+            bodyDesiredYaw = wrapAngle(fAng - Math.sign(relAng) * (MAX_HEAD * 0.65));
+          }
+          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - (bodyDesiredYaw !== null ? bodyDesiredYaw : c.facingYaw))));
         } else if (inCombat || c.state === 'TEMP_MOVE' || c.prof === 'soldier' || c.scoutMissionId >= 0 || c.spyMissionId !== undefined) {
           c.gazeScanTimer -= simDt * (inCombat ? 2.4 : 1.0);
           if (c.gazeScanTimer <= 0) {
@@ -6856,7 +7140,13 @@
           desiredHead = 0;
         }
 
-        const headSpeed = (inCombat ? 6.8 : 2.8) * simDt;
+        if (bodyDesiredYaw !== null) {
+          const bDiff = wrapAngle(bodyDesiredYaw - c.facingYaw);
+          if (Math.abs(bDiff) <= bodyTurnSpeed) c.facingYaw = bodyDesiredYaw;
+          else c.facingYaw = wrapAngle(c.facingYaw + Math.sign(bDiff) * bodyTurnSpeed);
+        }
+
+        const headSpeed = (inCombat ? 7.8 : 2.8) * simDt;
         const hDiff = desiredHead - c.headYaw;
         if (Math.abs(hDiff) <= headSpeed) c.headYaw = desiredHead;
         else c.headYaw += Math.sign(hDiff) * headSpeed;
@@ -7201,8 +7491,13 @@
                   : '積雪地には水田を造成できません'
               };
             }
-            if (buildingId === 'machiya' && (sType === SURFACE.SWAMP || bType === BIOME.SWAMP)) {
-              return { ok: false, reason: '沼地には町家（民家）を建設できません' };
+            if (buildingId === 'machiya' || buildingId === 'machiya_m') {
+              if (sType === SURFACE.SWAMP || bType === BIOME.SWAMP) {
+                return { ok: false, reason: '沼地には町家を建設できません' };
+              }
+            }
+            if (world.territoryOwners && (world.territoryOwners[idx] & ~1) !== 0 && buildingId !== 'capital') {
+              return { ok: false, reason: '他国の領土内には建築できません' };
             }
 
             const existingBId = world.buildingGrid[idx];
@@ -7748,12 +8043,14 @@
         return { ok: true, name: def.name, refund };
       }
 
-      // Housing strictly uses active machiya (5/house). Builders cannot auto-promote without 番匠屋.
+      // Housing strictly uses active machiya (small=5, medium=12). Builders cannot auto-promote without 番匠屋.
       rebalanceProfessions() {
         const world = this.world;
         const activeSites = world.buildings.filter((b) => !b.isForeign && b.state === 'BUILDING');
         const activeWorkplaces = world.buildings.filter((b) => !b.isForeign && b.state === 'ACTIVE' && BUILDINGS[b.type].jobSlots > 0);
-        const homes = world.buildings.filter((b) => !b.isForeign && b.state === 'ACTIVE' && b.type === 'machiya');
+        const homes = world.buildings.filter((b) => !b.isForeign && b.state === 'ACTIVE' && (b.type === 'machiya' || b.type === 'machiya_m'));
+        const homeCapMap = new Map();
+        for (const h of homes) homeCapMap.set(h.id, BUILDINGS[h.type]?.popCap || 5);
 
         for (const b of world.buildings) {
           if (b.isForeign) continue;
@@ -7763,13 +8060,14 @@
 
         const playerCitizens = world.citizens.filter((c) => !c.isForeign);
 
-        // Assign strictly up to 5 residents per active machiya; rest are unhoused (-1)
+        // Assign strictly up to building popCap per active machiya; rest are unhoused (-1)
         const homeOccupancy = new Map();
         for (const h of homes) homeOccupancy.set(h.id, 0);
         for (const c of playerCitizens) {
           if (c.homeBuildingId !== -1) {
             const curOcc = homeOccupancy.get(c.homeBuildingId);
-            if (curOcc !== undefined && curOcc < 5) {
+            const cap = homeCapMap.get(c.homeBuildingId) || 5;
+            if (curOcc !== undefined && curOcc < cap) {
               homeOccupancy.set(c.homeBuildingId, curOcc + 1);
             } else {
               c.homeBuildingId = -1;
@@ -7781,7 +8079,8 @@
           if (c.homeBuildingId === -1 && (!c.evictedUntilDay || world.time.totalDays >= c.evictedUntilDay)) {
             for (const h of homes) {
               const occ = homeOccupancy.get(h.id);
-              if (occ < 5) {
+              const cap = homeCapMap.get(h.id) || 5;
+              if (occ < cap) {
                 c.homeBuildingId = h.id;
                 homeOccupancy.set(h.id, occ + 1);
                 break;
@@ -7957,7 +8256,8 @@
 
           popCap += def.popCap;
           foodCap += def.foodCap || 0;
-          moraleTarget += def.moraleBonus;
+          // No.24: Positive building morale buffs completely removed
+          if ((def.moraleBonus || 0) < 0) moraleTarget += def.moraleBonus;
           troopCap += def.troopCap;
         }
 
@@ -8009,18 +8309,14 @@
         };
       }
 
-      runNightlySettlement(settlementDay) {
+      runWagePayment(settlementDay) {
         const world = this.world;
-        if (world.economy.lastSettlementDay >= settlementDay) return;
-        world.economy.lastSettlementDay = settlementDay;
+        if ((world.economy.lastWagePayDay || 0) >= settlementDay) return;
+        world.economy.lastWagePayDay = settlementDay;
 
         const wages = world.economy.wages;
-        const resTaxPerPerson = this.getResidentTaxPerPerson();
         let unpaidCount = 0;
-        let taxDelinquent = 0;
         let totalWagesPaid = 0;
-        let totalTaxCollected = 0;
-
         const getPopupCoord = (c) => {
           if (c.insideHome && c.homeBuildingId !== -1) {
             const hb = world.buildings[c.homeBuildingId];
@@ -8029,7 +8325,6 @@
           return { x: c.x, z: c.z };
         };
 
-        // 1. Pay nightly wages to workers (if treasury <= 0, cannot pay -> wage satisfaction drops)
         for (const c of world.citizens) {
           if (c.isForeign) continue;
           c.lastWageUnpaid = false;
@@ -8058,9 +8353,31 @@
             c.lastWageUnpaid = true;
           }
         }
+        this.recomputeAllCitizensSatisfaction();
+        if (unpaidCount > 0) {
+          this.ui?.showNotice(`【22:00 給料支払】国庫不足により ${unpaidCount}名が未払いとなり満足度が低下しました`);
+        }
+        return { totalWagesPaid, unpaidCount };
+      }
 
-        // 2. Collect nightly resident tax from housed (machiya) citizens; evict if unable to pay
+      runResidentTaxCollection(settlementDay) {
+        const world = this.world;
+        if ((world.economy.lastTaxCollectDay || 0) >= settlementDay) return;
+        world.economy.lastTaxCollectDay = settlementDay;
+        world.economy.lastSettlementDay = settlementDay;
+
+        const resTaxPerPerson = this.getResidentTaxPerPerson();
+        let taxDelinquent = 0;
+        let totalTaxCollected = 0;
         let evictedCount = 0;
+        const getPopupCoord = (c) => {
+          if (c.insideHome && c.homeBuildingId !== -1) {
+            const hb = world.buildings[c.homeBuildingId];
+            if (hb) return { x: hb.gx + hb.w * 0.5, z: hb.gz + hb.h * 0.5 };
+          }
+          return { x: c.x, z: c.z };
+        };
+
         if (resTaxPerPerson > 0) {
           for (const c of world.citizens) {
             if (c.isForeign || c.homeBuildingId === -1) continue;
@@ -8090,13 +8407,23 @@
             }
           }
         }
-
         if (evictedCount > 0) {
           this.rebalanceProfessions();
           this.computeRates();
         }
         this.recomputeAllCitizensSatisfaction();
+        if (taxDelinquent > 0) {
+          this.ui?.showNotice(`【23:00 住民税徴収】未納により ${taxDelinquent}名が町家から退去しました`);
+        }
+        return { totalTaxCollected, taxDelinquent };
+      }
 
+      runNightlySettlement(settlementDay) {
+        this.runWagePayment(settlementDay);
+        this.runResidentTaxCollection(settlementDay);
+        const world = this.world;
+        const unpaidCount = world.citizens.filter((c) => !c.isForeign && c.lastWageUnpaid).length;
+        const taxDelinquent = world.citizens.filter((c) => !c.isForeign && c.evictedUntilDay > world.time.totalDays).length;
         if (unpaidCount > 0 || taxDelinquent > 0) {
           if (unpaidCount > 0) {
             this.ui.showNotice(`【夜間精算】国庫不足により ${unpaidCount}名の給料が未払いとなり住民の満足度が低下しています`);
@@ -8305,7 +8632,8 @@
             }
           }
         }
-        this.audio.playComplete();
+        if (this.audio && this.audio.playCapitalBattleEndBell) this.audio.playCapitalBattleEndBell();
+        else this.audio.playComplete();
         this.ui.showNotice(`【戦闘終了発令】皇城半径10マスの兵士(${notifiedSoldiers}人)と住民(${calmedCivilians}人)へ伝達しました`);
       }
 
@@ -8457,6 +8785,7 @@
                   const eff = getSoldierEffectiveStats(targetSol);
                   const dmg = Math.max(2, r.atk - Math.floor(eff.effDef * 0.55));
                   targetSol.combat.hp -= dmg;
+                  if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                   this.spawnFloatingText(targetSol.x, targetSol.z, `-${dmg}`, '#ff5c5c');
                   if (targetSol.combat.hp <= 0) {
                     this.killCitizenById(targetSol.id, '戦死');
@@ -8478,6 +8807,7 @@
                   r.cooldown = 1.6;
                   const dmg = 14;
                   cap.hp = Math.max(0, cap.hp - dmg);
+                  if (this.audio && this.audio.playBuildingHit) this.audio.playBuildingHit();
                   this.spawnFloatingText(cap.gx + cap.w * 0.5, cap.gz + cap.h * 0.5, `皇城-${dmg}`, '#ff5c5c');
                   if (cap.hp <= 0) {
                     cap.state = 'DEMOLISHED';
@@ -8492,6 +8822,9 @@
           }
           if (grp.members.length === 0) {
             world.revoltGroups.splice(gi, 1);
+            if (world.revoltGroups.length === 0 && this.audio && this.audio.playCapitalBattleEndBell) {
+              this.audio.playCapitalBattleEndBell();
+            }
             this.ui.showNotice('【一揆鎮定】皇城を襲った一揆勢を退けました');
           }
         }
@@ -8712,6 +9045,7 @@
                   const atk = (s.combat?.atk || 10) + (s.combat?.weaponBonus || 0);
                   const dmg = Math.max(3, atk - (threat.def || 2));
                   threat.hp -= dmg;
+                  if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                   if (threat.hp <= 0) {
                     this.audio.playComplete();
                   }
@@ -8854,6 +9188,7 @@
                 const eff = getSoldierEffectiveStats(nearSol);
                 const dmg = Math.max(2, b.atk - Math.floor(eff.effDef * 0.55));
                 nearSol.combat.hp -= dmg;
+                if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                 this.spawnFloatingText(nearSol.x, nearSol.z, `-${dmg}`, '#ff5c5c');
                 if (nearSol.combat.hp <= 0) {
                   this.killCitizenById(nearSol.id, '戦死');
@@ -8884,6 +9219,7 @@
               if (b.cooldown <= 0) {
                 b.cooldown = 1.35;
                 granary.hp = Math.max(0, granary.hp - 22);
+                if (this.audio && this.audio.playBuildingHit) this.audio.playBuildingHit();
                 const lootFood = Math.min(world.resources.food, 18);
                 world.resources.food = Math.max(0, world.resources.food - lootFood);
                 this.spawnFloatingText(granary.gx + granary.w * 0.5, granary.gz + granary.h * 0.5, `米-${lootFood}`, '#ff8a50');
@@ -9026,7 +9362,26 @@
 
       stepForeignNations(gameDaysDelta) {
         const world = this.world;
-        for (const s of world.foreignSettlements) {
+        // Advance construction duration for foreign buildings currently under construction
+        for (const fb of world.buildings) {
+          if (!fb.isForeign || fb.state !== 'BUILDING') continue;
+          fb.progressDays = (fb.progressDays || 0) + gameDaysDelta;
+          if (fb.progressDays >= (fb.requiredDays || 1.0)) {
+            fb.state = 'ACTIVE';
+            fb.progressDays = fb.requiredDays || 1.0;
+            const n = world.foreignSettlements.find((ns) => ns.id === fb.nationId);
+            const def = BUILDINGS[fb.type];
+            if (n && def) {
+              n.resources.popCap = (n.resources.popCap || 20) + (def.popCap || 0);
+              if (fb.type === 'ichiba' && n.marketIds) n.marketIds.push(fb.id);
+              n.buildingCount = (n.buildingIds || []).length;
+            }
+            world.territoryDirty = true;
+          }
+        }
+        for (let sIdx = 0; sIdx < world.foreignSettlements.length; sIdx++) {
+          const s = world.foreignSettlements[sIdx];
+          const myBit = 1 << (sIdx + 1);
           if (!s.citizenIds) s.citizenIds = [];
           if (!s.buildingIds) s.buildingIds = [];
           if (!s.marketIds) s.marketIds = [];
@@ -9050,7 +9405,7 @@
           const def = BUILDINGS[pickType];
           if (!def || s.resources.gold < def.cost + 40) continue;
 
-          // Find flat buildable lot near nation center
+          // Find flat buildable lot near nation center strictly NOT inside another nation's territory
           let placed = false;
           for (let attempt = 0; attempt < 24 && !placed; attempt++) {
             const ang = Math.random() * Math.PI * 2;
@@ -9070,6 +9425,10 @@
                   ok = false;
                   break;
                 }
+                if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
+                  ok = false;
+                  break;
+                }
                 if (baseH < 0) baseH = world.height[idx];
                 else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
               }
@@ -9084,16 +9443,17 @@
               }
             }
             const bid = world.buildings.length;
+            const reqDays = Math.max(1.0, def.days || 2.0);
             const fb = {
               id: bid,
               type: pickType,
               gx, gz, w: def.w, h: def.h, rot: 0, baseY: elevToWorldY(baseH),
               waterBonus: false,
-              state: 'ACTIVE',
-              progressDays: 1,
-              requiredDays: def.days,
-              reqBuilders: 0,
-              assignedBuilders: 0,
+              state: 'BUILDING',
+              progressDays: 0,
+              requiredDays: reqDays,
+              reqBuilders: def.builders || 2,
+              assignedBuilders: 1,
               hp: def.maxHp,
               maxHp: def.maxHp,
               assignedWorkers: def.jobSlots || 0,
@@ -9106,8 +9466,6 @@
             world.buildings.push(fb);
             s.buildingIds.push(bid);
             s.buildingCount = s.buildingIds.length;
-            if (pickType === 'ichiba') s.marketIds.push(bid);
-            s.resources.popCap += def.popCap || 0;
             for (let dz = 0; dz < def.h; dz++) {
               for (let dx = 0; dx < def.w; dx++) {
                 world.buildingGrid[(gz + dz) * MAP_SIZE + (gx + dx)] = bid;
@@ -9223,9 +9581,13 @@
           this.dayAccumMinutes += gameMinutesDelta;
 
           const hour = (t.totalMinutes % 1440) / 60;
-          if (hour >= 21.0 && world.economy.lastSettlementDay < t.totalDays) {
-            this.runNightlySettlement(t.totalDays);
+          if (hour >= 22.0 && (world.economy.lastWagePayDay || 0) < t.totalDays) {
+            this.runWagePayment(t.totalDays);
           }
+          if (hour >= 23.0 && (world.economy.lastTaxCollectDay || 0) < t.totalDays) {
+            this.runResidentTaxCollection(t.totalDays);
+          }
+          this.updateResearch(gameMinutesDelta);
 
           while (this.dayAccumMinutes >= 1440) {
             this.dayAccumMinutes -= 1440;
@@ -10693,6 +11055,7 @@
                   c.combatCooldown = 1.15;
                   const dmg = Math.max(6, c.combat.atk + eff.w.atk - 2);
                   targetEnemy.hp -= dmg;
+                  if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                   this.spawnFloatingText(targetEnemy.x, targetEnemy.z, `-${dmg}`, '#f4cf76');
                 }
               } else {
@@ -12056,10 +12419,11 @@
         this.aptitudeMesh.count = 0;
         this.scene.add(this.aptitudeMesh);
 
-        // Territory Boundary Ring around Capital
-        const ringGeo = new THREE.RingGeometry(1, 1.03, 64);
+        // Fluorescent Yellow Governable Build-Range Ring around Capital (thick 4x width!)
+        const ringGeo = new THREE.RingGeometry(0.980, 1.018, 96);
         ringGeo.rotateX(-Math.PI / 2);
-        this.territoryRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xcda052, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
+        this.territoryRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffff00, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+        this.territoryRing.renderOrder = 7;
         this.territoryRing.visible = false;
         this.scene.add(this.territoryRing);
 
@@ -12281,9 +12645,26 @@
         this.visionConeMesh.renderOrder = 6;
         this.scene.add(this.visionConeMesh);
 
-        // Per-nation colored territory border lines group
+        // Per-nation colored territory border ribbons & fluorescent fill overlay
         this.territoryBorderGroup = new THREE.Group();
         this.scene.add(this.territoryBorderGroup);
+        this.territoryFillGroup = new THREE.Group();
+        this.territoryFillGroup.visible = false;
+        this.scene.add(this.territoryFillGroup);
+        this.showTerritoryFill = false;
+
+        // Auto-placed stone stairs on 0.5-elevation road connections
+        this.stairGroup = new THREE.Group();
+        this.scene.add(this.stairGroup);
+        this._stairMat = new THREE.MeshStandardMaterial({ color: 0x9c9488, roughness: 0.88, flatShading: true });
+        this._stairCacheKey = '';
+
+        // Flying arrow projectiles for bow attacks
+        this.arrowGroup = new THREE.Group();
+        this.scene.add(this.arrowGroup);
+        this._arrows = [];
+        this._arrowGeo = new THREE.BoxGeometry(0.05, 0.05, 0.95);
+        this._arrowMat = new THREE.MeshStandardMaterial({ color: 0xe2c799, roughness: 0.6 });
 
         // Rectangle drag preview mesh for 平面建設 / 平面購入
         const rGeo = new THREE.PlaneGeometry(1, 1);
@@ -12306,7 +12687,8 @@
       getHumMat(colorHex) {
         let m = this._humMatCache.get(colorHex);
         if (!m) {
-          m = new THREE.MeshLambertMaterial({ color: colorHex });
+          // MeshStandardMaterial matches building shading/day-night brightness identically
+          m = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78, metalness: 0.08 });
           this._humMatCache.set(colorHex, m);
         }
         return m;
@@ -12316,52 +12698,168 @@
         const root = new THREE.Group();
         const skinMat = this.getHumMat('#e6c29f');
         const darkMat = this.getHumMat('#2b2622');
+        const whiteMat = this.getHumMat('#f5f0e6');
         const robeMat = this.getHumMat(defaultColor);
         const hatMat = this.getHumMat('#3c3329');
+        const woodMat = this.getHumMat('#7c5a36');
+        const steelMat = this.getHumMat('#c8cfd8');
+        const goldMat = this.getHumMat('#d4af37');
 
         const legL = new THREE.Mesh(this._humGeo.leg, darkMat);
         legL.position.set(-0.11, 0.24, 0);
+        const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), darkMat);
+        bootL.position.set(0, -0.18, 0.03);
+        legL.add(bootL);
         root.add(legL);
+
         const legR = new THREE.Mesh(this._humGeo.leg, darkMat);
         legR.position.set(0.11, 0.24, 0);
+        const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), darkMat);
+        bootR.position.set(0, -0.18, 0.03);
+        legR.add(bootR);
         root.add(legR);
 
         const torso = new THREE.Mesh(this._humGeo.torso, robeMat);
         torso.position.set(0, 0.76, 0);
         root.add(torso);
 
+        // Armor breastplate for soldiers
+        const armorChest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.30), this.getHumMat('#4b5563'));
+        armorChest.position.set(0, 0.78, 0);
+        armorChest.visible = false;
+        root.add(armorChest);
+
+        // Scabbard at left waist (for one-handed sword)
+        const scabbard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), this.getHumMat('#241c17'));
+        scabbard.position.set(-0.24, 0.56, -0.05);
+        scabbard.rotation.x = 0.65;
+        scabbard.visible = false;
+        root.add(scabbard);
+
+        // Bow worn on back when idle
+        const bowBack = new THREE.Group();
+        const bbArc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.92, 0.08), woodMat);
+        const bbStr = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.88, 0.02), whiteMat);
+        bbStr.position.set(0, 0, -0.10);
+        bowBack.add(bbArc, bbStr);
+        bowBack.position.set(0, 0.82, -0.20);
+        bowBack.rotation.z = 0.55;
+        bowBack.visible = false;
+        root.add(bowBack);
+
+        // Articulated arms with props anchored to arm tip (hand)
         const armL = new THREE.Mesh(this._humGeo.arm, robeMat);
         armL.position.set(-0.30, 0.76, 0);
         root.add(armL);
+
         const armR = new THREE.Mesh(this._humGeo.arm, robeMat);
         armR.position.set(0.30, 0.76, 0);
+        const handTip = new THREE.Group();
+        handTip.position.set(0, -0.24, 0.04);
+        armR.add(handTip);
+
+        // Role props mounted at hand tip
+        const propHammer = new THREE.Group();
+        propHammer.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.06), woodMat));
+        const hamHead = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.12), steelMat);
+        hamHead.position.set(0, 0.22, 0);
+        propHammer.add(hamHead);
+        propHammer.position.set(0, 0.14, 0.12);
+        propHammer.rotation.x = Math.PI * 0.4;
+        propHammer.visible = false;
+        handTip.add(propHammer);
+
+        const propHoe = new THREE.Group();
+        propHoe.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 0.05), woodMat));
+        const hoeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.14), steelMat);
+        hoeBlade.position.set(0, 0.42, 0.08);
+        propHoe.add(hoeBlade);
+        propHoe.position.set(0, 0.08, 0.14);
+        propHoe.rotation.x = 0.35;
+        propHoe.visible = false;
+        handTip.add(propHoe);
+
+        const propScroll = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 0.08), whiteMat);
+        propScroll.position.set(0, 0, 0.12);
+        propScroll.visible = false;
+        handTip.add(propScroll);
+
+        const propPack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.18), goldMat);
+        propPack.position.set(0, -0.02, 0.12);
+        propPack.visible = false;
+        handTip.add(propPack);
+
+        // One-handed sword (held in right hand during combat)
+        const swordHand = new THREE.Group();
+        const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.78, 0.10), steelMat);
+        swBlade.position.set(0, 0.44, 0);
+        const swGuard = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.05, 0.14), goldMat);
+        swGuard.position.set(0, 0.06, 0);
+        const swHilt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.06), darkMat);
+        swHilt.position.set(0, -0.04, 0);
+        swordHand.add(swBlade, swGuard, swHilt);
+        swordHand.position.set(0, 0.0, 0.14);
+        swordHand.rotation.x = Math.PI * 0.42;
+        swordHand.visible = false;
+        handTip.add(swordHand);
+
+        // Bow held in hand during combat
+        const bowHand = new THREE.Group();
+        const bhArc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.90, 0.10), woodMat);
+        const bhStr = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.86, 0.02), whiteMat);
+        bhStr.position.set(0, 0, -0.14);
+        bowHand.add(bhArc, bhStr);
+        bowHand.position.set(-0.22, 0.12, 0.28);
+        bowHand.visible = false;
+        handTip.add(bowHand);
+
         root.add(armR);
 
+        // Spear mounted directly on root so idle (vertical ground rest) & combat (two-handed thrust) stay exact
+        const spear = new THREE.Group();
+        const spShaft = new THREE.Mesh(this._humGeo.spear, woodMat);
+        spShaft.position.set(0, 0.68, 0);
+        const spTip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.05), steelMat);
+        spTip.position.set(0, 1.44, 0);
+        spear.add(spShaft, spTip);
+        spear.position.set(0.36, 0.0, 0.12);
+        spear.visible = withSpear;
+        root.add(spear);
+
+        // Head with 2 distinct clear eyes (sclera + dark pupils)
         const headPivot = new THREE.Group();
         headPivot.position.set(0, 1.06, 0);
         const head = new THREE.Mesh(this._humGeo.head, skinMat);
         head.position.set(0, 0.17, 0);
         headPivot.add(head);
-        const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.04), darkMat);
-        eyes.position.set(0, 0.19, 0.17);
-        headPivot.add(eyes);
+
+        const eyeGeoW = new THREE.BoxGeometry(0.075, 0.065, 0.03);
+        const eyeGeoB = new THREE.BoxGeometry(0.042, 0.048, 0.038);
+        const eyeWL = new THREE.Mesh(eyeGeoW, whiteMat);
+        eyeWL.position.set(-0.078, 0.19, 0.168);
+        const eyeBL = new THREE.Mesh(eyeGeoB, darkMat);
+        eyeBL.position.set(-0.078, 0.188, 0.174);
+        const eyeWR = new THREE.Mesh(eyeGeoW, whiteMat);
+        eyeWR.position.set(0.078, 0.19, 0.168);
+        const eyeBR = new THREE.Mesh(eyeGeoB, darkMat);
+        eyeBR.position.set(0.078, 0.188, 0.174);
+        headPivot.add(eyeWL, eyeBL, eyeWR, eyeBR);
+
         const hat = new THREE.Mesh(this._humGeo.hat, hatMat);
         hat.position.set(0, 0.37, 0);
         headPivot.add(hat);
         root.add(headPivot);
 
-        const spear = new THREE.Mesh(this._humGeo.spear, this.getHumMat('#a89d8b'));
-        spear.position.set(0.36, 0.85, 0.08);
-        spear.visible = withSpear;
-        root.add(spear);
-
         root.userData = {
-          torso, armL, armR, legL, legR, headPivot, hat, spear, robeColor: defaultColor
+          torso, armorChest, armL, armR, legL, legR, headPivot, hat,
+          spear, swordHand, scabbard, bowBack, bowHand,
+          propHammer, propHoe, propScroll, propPack,
+          robeColor: defaultColor, lastWeaponId: '', lastProf: ''
         };
         return root;
       }
 
-      setHumanoidRobeColor(group, hex, isSoldier = false, hatHex = '#3c3329') {
+      setHumanoidRobeColor(group, hex, isSoldier = false, hatHex = '#3c3329', prof = 'unemployed', weaponId = 'spear', inCombat = false) {
         const ud = group.userData;
         if (ud.robeColor !== hex) {
           const mat = this.getHumMat(hex);
@@ -12371,7 +12869,37 @@
           ud.robeColor = hex;
         }
         ud.hat.material = this.getHumMat(hatHex);
-        ud.spear.visible = Boolean(isSoldier);
+        // Scale hat silhouette distinctly by role
+        if (prof === 'farmer') ud.hat.scale.set(1.45, 0.55, 1.45);
+        else if (prof === 'official') ud.hat.scale.set(1.15, 1.15, 0.90);
+        else if (isSoldier) ud.hat.scale.set(1.22, 0.95, 1.22);
+        else ud.hat.scale.set(1.0, 0.8, 1.0);
+
+        ud.armorChest.visible = Boolean(isSoldier);
+        ud.propHammer.visible = !isSoldier && prof === 'builder';
+        ud.propHoe.visible = !isSoldier && prof === 'farmer';
+        ud.propScroll.visible = !isSoldier && (prof === 'official' || prof === 'envoy');
+        ud.propPack.visible = !isSoldier && prof === 'merchant';
+
+        const isSword = isSoldier && weaponId === 'sword';
+        const isBow = isSoldier && (weaponId === 'short_bow' || weaponId === 'long_bow');
+        const isSpear = isSoldier && !isSword && !isBow;
+
+        ud.scabbard.visible = isSword;
+        ud.swordHand.visible = isSword && inCombat;
+        ud.bowBack.visible = isBow && !inCombat;
+        ud.bowHand.visible = isBow && inCombat;
+        ud.spear.visible = isSpear;
+        ud.lastWeaponId = weaponId;
+        ud.lastProf = prof;
+      }
+
+      spawnArrowProjectile(x0, y0, z0, x1, y1, z1) {
+        const m = new THREE.Mesh(this._arrowGeo, this._arrowMat);
+        m.position.set(x0, y0, z0);
+        m.lookAt(x1, y1, z1);
+        this.arrowGroup.add(m);
+        this._arrows.push({ mesh: m, x0, y0, z0, x1, y1, z1, t: 0, dur: 0.28 });
       }
 
       getRoleBaseColor(prof) {
@@ -12387,6 +12915,7 @@
         return map[prof] || '#8a8478';
       }
 
+      // 4x thick continuous quad-ribbon borders + fluorescent translucent territory fill overlay
       rebuildTerritoryBorders(sim) {
         const world = this.world;
         while (this.territoryBorderGroup.children.length > 0) {
@@ -12394,48 +12923,133 @@
           ch.geometry?.dispose();
           ch.material?.dispose();
         }
+        while (this.territoryFillGroup.children.length > 0) {
+          const ch = this.territoryFillGroup.children.pop();
+          ch.geometry?.dispose();
+          ch.material?.dispose();
+        }
         if (!world.territoryOwners || !sim) return;
         const owners = world.territoryOwners;
         const nations = world.foreignSettlements || [];
-        // Offset each owner slightly so overlapping territory borders remain cleanly visible simultaneously
-        const buildBorderForBit = (bit, colorHex, offsetOut) => {
-          const pts = [];
-          const yOff = elevToWorldY(0.8) + 0.16;
-          const bnd = this.visibleBounds || { minX: 0, maxX: MAP_SIZE - 1, minZ: 0, maxZ: MAP_SIZE - 1 };
-          const x0 = Math.max(1, bnd.minX - 6), x1 = Math.min(MAP_SIZE - 2, bnd.maxX + 6);
-          const z0 = Math.max(1, bnd.minZ - 6), z1 = Math.min(MAP_SIZE - 2, bnd.maxZ + 6);
+        const bnd = this.visibleBounds || { minX: 0, maxX: MAP_SIZE - 1, minZ: 0, maxZ: MAP_SIZE - 1 };
+        const x0 = Math.max(1, bnd.minX - 6), x1 = Math.min(MAP_SIZE - 2, bnd.maxX + 6);
+        const z0 = Math.max(1, bnd.minZ - 6), z1 = Math.min(MAP_SIZE - 2, bnd.maxZ + 6);
+        const halfW = 0.22; // 0.44 world units thick (~4x standard line width, gap-free!)
+
+        const pushQuad = (arr, ax, az, bx, bz, y, hw) => {
+          const dx = bx - ax, dz = bz - az;
+          const len = Math.hypot(dx, dz) || 1;
+          const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+          // Extend slightly along segment direction so corners join seamlessly with zero gaps
+          const ex = (dx / len) * hw * 0.85, ez = (dz / len) * hw * 0.85;
+          const p0x = ax - ex + nx, p0z = az - ez + nz;
+          const p1x = ax - ex - nx, p1z = az - ez - nz;
+          const p2x = bx + ex - nx, p2z = bz + ez - nz;
+          const p3x = bx + ex + nx, p3z = bz + ez + nz;
+          arr.push(
+            p0x, y, p0z,  p1x, y, p1z,  p2x, y, p2z,
+            p0x, y, p0z,  p2x, y, p2z,  p3x, y, p3z
+          );
+        };
+
+        const buildBorderForBit = (bit, colorHex) => {
+          const borderTris = [];
+          const fillTris = [];
           for (let z = z0; z <= z1; z++) {
             for (let x = x0; x <= x1; x++) {
               const i = z * MAP_SIZE + x;
               if (!(owners[i] & bit)) continue;
-              const ty = elevToWorldY(Math.max(0.5, world.height[i])) + 0.18;
+              const ty = elevToWorldY(Math.max(0.5, world.height[i])) + 0.22;
               const wx0 = x * TILE_SIZE, wz0 = z * TILE_SIZE;
               const wx1 = (x + 1) * TILE_SIZE, wz1 = (z + 1) * TILE_SIZE;
-              if (!(owners[i - MAP_SIZE] & bit)) pts.push(wx0, ty, wz0 + offsetOut, wx1, ty, wz0 + offsetOut);
-              if (!(owners[i + MAP_SIZE] & bit)) pts.push(wx0, ty, wz1 - offsetOut, wx1, ty, wz1 - offsetOut);
-              if (!(owners[i - 1] & bit)) pts.push(wx0 + offsetOut, ty, wz0, wx0 + offsetOut, ty, wz1);
-              if (!(owners[i + 1] & bit)) pts.push(wx1 - offsetOut, ty, wz0, wx1 - offsetOut, ty, wz1);
+              if (!(owners[i - MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz0, wx1, wz0, ty, halfW);
+              if (!(owners[i + MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz1, wx1, wz1, ty, halfW);
+              if (!(owners[i - 1] & bit)) pushQuad(borderTris, wx0, wz0, wx0, wz1, ty, halfW);
+              if (!(owners[i + 1] & bit)) pushQuad(borderTris, wx1, wz0, wx1, wz1, ty, halfW);
+              if (this.showTerritoryFill) {
+                const fy = ty - 0.08;
+                fillTris.push(
+                  wx0, fy, wz0,  wx1, fy, wz0,  wx1, fy, wz1,
+                  wx0, fy, wz0,  wx1, fy, wz1,  wx0, fy, wz1
+                );
+              }
             }
           }
-          if (pts.length === 0) return;
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-          const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, depthTest: false });
-          const segs = new THREE.LineSegments(geo, mat);
-          segs.renderOrder = 7;
-          this.territoryBorderGroup.add(segs);
+          if (borderTris.length > 0) {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(borderTris, 3));
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.renderOrder = 7;
+            this.territoryBorderGroup.add(mesh);
+          }
+          if (fillTris.length > 0) {
+            const fGeo = new THREE.BufferGeometry();
+            fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fillTris, 3));
+            const fMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthWrite: false });
+            const fMesh = new THREE.Mesh(fGeo, fMat);
+            fMesh.renderOrder = 5;
+            this.territoryFillGroup.add(fMesh);
+          }
         };
 
-        // Player territory: Blue (#3b82f6)
-        buildBorderForBit(1, '#3b82f6', 0.08);
+        this.territoryFillGroup.visible = Boolean(this.showTerritoryFill);
+        // Player territory: Bright Fluorescent Blue (#3b82f6)
+        buildBorderForBit(1, '#3b82f6');
         // Foreign territories colored by diplomacy relation
         for (let ni = 0; ni < nations.length && ni < 30; ni++) {
           const n = nations[ni];
           if (!n.discovered) continue;
           const col = sim.getNationTerritoryRelationColor(n);
-          buildBorderForBit(1 << (ni + 1), col, 0.20 + (ni % 3) * 0.10);
+          buildBorderForBit(1 << (ni + 1), col);
         }
         world.territoryBordersDirty = false;
+      }
+
+      syncRoadStairs(minX, maxX, minZ, maxZ) {
+        const world = this.world;
+        const key = `${minX}_${maxX}_${minZ}_${maxZ}_${world.terrainDirty ? 1 : 0}`;
+        if (key === this._stairCacheKey && !world.terrainDirty) return;
+        this._stairCacheKey = key;
+        while (this.stairGroup.children.length > 0) {
+          this.stairGroup.remove(this.stairGroup.children.pop());
+        }
+        const dirs = [[0, -1, 0], [1, 0, Math.PI * 0.5], [0, 1, Math.PI], [-1, 0, -Math.PI * 0.5]];
+        const stepH = (0.5 * ELEV_Y_SCALE) / 3;
+        const stepD = TILE_SIZE / 3;
+        const stepW = TILE_SIZE * 0.78;
+        const g1 = this.getCachedBoxGeo(stepW, stepH, stepD);
+        const g2 = this.getCachedBoxGeo(stepW, stepH * 2, stepD);
+        const g3 = this.getCachedBoxGeo(stepW, stepH * 3, stepD);
+
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let x = minX; x <= maxX; x++) {
+            const idx = z * MAP_SIZE + x;
+            if (world.infra[idx] !== 1) continue;
+            const myH = world.height[idx];
+            const baseY = elevToWorldY(myH) + 0.04;
+            for (const [dx, dz, rotY] of dirs) {
+              const nx = x + dx, nz = z + dz;
+              if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+              const nIdx = nz * MAP_SIZE + nx;
+              if (world.infra[nIdx] !== 1 && world.infra[nIdx] !== 3) continue;
+              const diff = world.height[nIdx] - myH;
+              if (Math.abs(diff - 0.5) < 0.06) {
+                const st = new THREE.Group();
+                const s1 = new THREE.Mesh(g1, this._stairMat);
+                s1.position.set(0, stepH * 0.5, -stepD);
+                const s2 = new THREE.Mesh(g2, this._stairMat);
+                s2.position.set(0, stepH, 0);
+                const s3 = new THREE.Mesh(g3, this._stairMat);
+                s3.position.set(0, stepH * 1.5, stepD);
+                st.add(s1, s2, s3);
+                st.position.set((x + 0.5) * TILE_SIZE + dx * 0.02, baseY, (z + 0.5) * TILE_SIZE + dz * 0.02);
+                st.rotation.y = rotY + Math.PI;
+                this.stairGroup.add(st);
+              }
+            }
+          }
+        }
       }
 
       initRainSystem() {
@@ -12961,6 +13575,30 @@
             log.position.set(0, 0.52 + li * 0.22, dSpan * 0.30);
             finGroup.add(log);
           }
+        } else if (b.type === 'machiya_m') {
+          // 2-story medium machiya townhouse
+          const base = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.84, 1.5, dSpan * 0.84), plasterMat);
+          base.position.y = 1.15; base.castShadow = !this.isSoftwareGl; finGroup.add(base);
+          const midRoof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.70, 0.7, 4), kawaraMat);
+          midRoof.rotation.y = Math.PI / 4; midRoof.position.y = 2.18; finGroup.add(midRoof);
+          const upper = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.62, 1.3, dSpan * 0.62), plasterMat);
+          upper.position.y = 2.85; upper.castShadow = !this.isSoftwareGl; finGroup.add(upper);
+          const topRoof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.56, 1.15, 4), kawaraMat);
+          topRoof.rotation.y = Math.PI / 4; topRoof.position.y = 4.02; finGroup.add(topRoof);
+        } else if (b.type === 'toshokan') {
+          // Scholars' Library Pavilion with blue-slate roof & golden ridge
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 2.2, dSpan * 0.72), plasterMat);
+          hall.position.set(0, 1.5, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          const slateMat = this.getHumMat('#26384d');
+          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.72, 1.5, 4), slateMat);
+          roof.rotation.y = Math.PI / 4; roof.position.set(0, 3.3, 0); finGroup.add(roof);
+          const finial = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.45, 0.55), this.getHumMat('#d4af37'));
+          finial.position.set(0, 4.15, 0); finGroup.add(finial);
+          const pillarGeo = this.getCachedBoxGeo(0.22, 1.9, 0.22);
+          for (const px of [-wSpan * 0.34, wSpan * 0.34]) {
+            const pil = new THREE.Mesh(pillarGeo, vermMat);
+            pil.position.set(px, 1.35, dSpan * 0.40); finGroup.add(pil);
+          }
         } else if (b.type === 'kanjosho') {
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 1.9, dSpan * 0.72), plasterMat);
           hall.position.set(0, 1.35, -dSpan * 0.04); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
@@ -13249,6 +13887,7 @@
         this.wallMesh.instanceMatrix.needsUpdate = true;
         this.aptitudeMesh.count = aptCount;
         this.aptitudeMesh.instanceMatrix.needsUpdate = true;
+        this.syncRoadStairs(minX, maxX, minZ, maxZ);
       }
 
       syncBridges() {
@@ -13363,16 +14002,34 @@
           this.initialZoneOutline.visible = !world.capitalPos && world.gameStarted;
         }
 
-        // Yellow governable build-range ring around capital (60 + 30*kanga radius)
+        // Fluorescent Yellow governable build-range ring around capital (25 + 15*kanga radius)
         if (world.capitalPos) {
           this.territoryRing.visible = true;
-          const govRad = (typeof sim !== 'undefined' && sim?.getGovernableRadius) ? sim.getGovernableRadius() : (world.territoryRadius || 60);
+          const govRad = (typeof sim !== 'undefined' && sim?.getGovernableRadius) ? sim.getGovernableRadius() : (world.territoryRadius || 25);
           const rWorld = govRad * TILE_SIZE;
           this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, elevToWorldY(1.25), world.capitalPos.z * TILE_SIZE);
           this.territoryRing.scale.set(rWorld, 1, rWorld);
-          if (this.territoryRing.material?.color) this.territoryRing.material.color.setHex(0xfacc15);
+          if (this.territoryRing.material?.color) this.territoryRing.material.color.setHex(0xffff00);
         } else {
           this.territoryRing.visible = false;
+        }
+
+        // Advance flying arrow projectiles
+        if (this._arrows && this._arrows.length > 0) {
+          for (let ai = this._arrows.length - 1; ai >= 0; ai--) {
+            const a = this._arrows[ai];
+            a.t += 0.016;
+            const p = Math.min(1, a.t / a.dur);
+            a.mesh.position.set(
+              a.x0 + (a.x1 - a.x0) * p,
+              a.y0 + (a.y1 - a.y0) * p + Math.sin(p * Math.PI) * 0.65,
+              a.z0 + (a.z1 - a.z0) * p
+            );
+            if (p >= 1) {
+              this.arrowGroup.remove(a.mesh);
+              this._arrows.splice(ai, 1);
+            }
+          }
         }
 
         // Rebuild per-nation colored territory border segments on changes or camera panning
@@ -13482,9 +14139,14 @@
           hm.userData.kind = 'citizen';
           hm.userData.citizenId = c.id;
           const gy = this.getActorGroundY(gx, gz);
-          const isMoving = (c.state === 'TO_BUILD' || c.state === 'TO_WORK' || c.state === 'TO_HOME' || c.state === 'TEMP_MOVE' || c.state === 'TO_SHOP' || c.state === 'COMBAT' || c.spyMissionId !== undefined);
-          const swing = isMoving ? Math.sin(nowMs * 0.012 + i) * 0.45 : 0;
           const wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
+          const moveDist = Math.hypot((c.x - (c._prevRenX ?? c.x)), (c.z - (c._prevRenZ ?? c.z)));
+          c._prevRenX = c.x;
+          c._prevRenZ = c.z;
+          const isMoving = moveDist > 0.0025;
+          const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
+          const swing = isMoving ? Math.sin(nowMs * (inCombat ? 0.019 : 0.012) + i) * 0.48 : 0;
+
           hm.position.set(wx, gy, wz);
           hm.rotation.y = c.facingYaw || 0;
           const ud = hm.userData;
@@ -13492,14 +14154,7 @@
           if (ud.legL) {
             ud.legL.rotation.x = swing;
             ud.legR.rotation.x = -swing;
-            ud.armL.rotation.x = -swing * 0.8;
-            ud.armR.rotation.x = swing * 0.8;
           }
-
-          const isSel = uiState.selectedEntity && uiState.selectedEntity.kind === 'citizen' && uiState.selectedEntity.id === c.id;
-          const cargoScale = (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 1.08 : 1.0;
-          const sc = (isSel ? 1.15 : 1.0) * cargoScale;
-          hm.scale.set(sc, sc, sc);
 
           let robeCol = this.getRoleBaseColor(c.prof);
           let hatHex = '#3c3329';
@@ -13511,7 +14166,48 @@
             }
             hatHex = c.prof === 'soldier' ? '#2c2b2f' : '#25211c';
           }
-          this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex);
+          const weaponId = c.combat?.weaponId || 'spear';
+          this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, inCombat);
+
+          // Weapon postures & 3 attack animations
+          if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || !weaponId || weaponId === 'unarmed' || weaponId === 'bokuto')) {
+            // Spear Idle: right arm angled ~20° forward, spear butt resting on ground vertically
+            ud.armL.rotation.x = -swing * 0.7;
+            ud.armR.rotation.x = -0.35; // ~20 degrees forward
+            ud.spear.position.set(0.36, 0.0, 0.22);
+            ud.spear.rotation.set(0, 0, 0);
+          } else if (c.prof === 'soldier' && inCombat) {
+            const phase = ((nowMs * 0.0045 + i * 0.7) % 1);
+            if (weaponId === 'sword') {
+              // Sword slash animation
+              ud.armL.rotation.x = -0.25;
+              ud.armR.rotation.x = -1.6 + Math.sin(phase * Math.PI * 2) * 1.15;
+            } else if (weaponId === 'short_bow' || weaponId === 'long_bow') {
+              // Bow draw & arrow release animation
+              ud.armL.rotation.x = -1.45;
+              ud.armR.rotation.x = -1.35 + (phase < 0.75 ? -0.35 * (phase / 0.75) : 0.25);
+              if (phase > 0.78 && (c._lastArrowCycle ?? -1) !== Math.floor((nowMs * 0.0045 + i * 0.7))) {
+                c._lastArrowCycle = Math.floor((nowMs * 0.0045 + i * 0.7));
+                const fy = Math.sin(c.facingYaw || 0), fz = Math.cos(c.facingYaw || 0);
+                this.spawnArrowProjectile(wx, gy + 1.05, wz, wx + fy * 7, gy + 1.05, wz + fz * 7);
+              }
+            } else {
+              // Spear Combat: left hand forward, right hand back thrusting forward
+              const thrust = Math.sin(phase * Math.PI * 2) * 0.35;
+              ud.armL.rotation.x = -1.15;
+              ud.armR.rotation.x = -0.45 + thrust * 0.4;
+              ud.spear.position.set(0.24, 0.85, 0.30 + thrust);
+              ud.spear.rotation.set(Math.PI * 0.48, 0, 0);
+            }
+          } else {
+            ud.armL.rotation.x = isMoving ? -swing * 0.8 : 0;
+            ud.armR.rotation.x = isMoving ? swing * 0.8 : 0;
+          }
+
+          const isSel = uiState.selectedEntity && uiState.selectedEntity.kind === 'citizen' && uiState.selectedEntity.id === c.id;
+          const cargoScale = (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 1.08 : 1.0;
+          const sc = (isSel ? 1.15 : 1.0) * cargoScale;
+          hm.scale.set(sc, sc, sc);
 
           if (c.isForeign && isDet && (isTileForest(gx, gz) || inFog)) {
             activeDetectRings.push({ wx, wy: gy + 1.0, wz, color: 0xffd268 });
@@ -14816,6 +15512,126 @@
       playDemolish() { this.playSE(215, 0.20, 'sawtooth', 0.055, 72); this.playSE(120, 0.18, 'triangle', 0.065, 52, 0.03); }
       playComplete() { this.playSE(330, 0.55, 'triangle', 0.085, 495); this.playSE(660, 0.45, 'sine', 0.055, 990, 0.06, 880); }
       playError()    { this.playSE(160, 0.14, 'sawtooth', 0.055, 92); }
+
+      // Exact distance attenuation formula: V = max(0, 1 - (d - dMin) / (dMax - dMin)) * vBase
+      // Independent of game speed multiplier; fades completely above high camera height threshold.
+      computeDistanceAttenuation(d, dMin, dMax, vBase, cameraFrustumSize = 60) {
+        if (cameraFrustumSize >= 145) return 0;
+        const heightFade = cameraFrustumSize <= 95 ? 1.0 : Math.max(0, 1.0 - (cameraFrustumSize - 95) / 50);
+        if (dMax <= dMin) return (d <= dMin ? vBase : 0) * heightFade;
+        const att = Math.max(0, Math.min(1, 1 - (d - dMin) / (dMax - dMin)));
+        return att * vBase * heightFade;
+      }
+
+      playNoiseBurst(dur, freq, q, gainVal) {
+        if (!this.seOn || gainVal <= 0.001) return;
+        if (!this.ctx) this.initGraph();
+        if (!this.ctx || !this.seMaster || this.ctx.state !== 'running') return;
+        this.ensureNoiseBuffer();
+        if (!this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        filter.Q.value = q;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainVal, now + dur * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(this.seMaster);
+        src.start(now);
+        src.stop(now + dur + 0.02);
+      }
+
+      // 1-8: Environmental & Combat Procedural SFX (real-time, never scaled by game speed)
+      playForestWind(vol)   { this.playNoiseBurst(0.38, 460, 0.85, vol * 0.55); }
+      playForestBird(vol)   { if (vol <= 0.002) return; this.playSE(2400 + Math.random() * 600, 0.09, 'sine', vol * 0.45, 3100, 0); this.playSE(2800 + Math.random() * 400, 0.07, 'sine', vol * 0.35, 2100, 0.10); }
+      playOceanWave(vol)    { this.playNoiseBurst(0.40, 260, 0.60, vol * 0.60); }
+      playHammerBuild(vol)  { if (vol <= 0.002) return; this.playSE(220, 0.065, 'square', vol * 0.42, 110); this.playNoiseBurst(0.06, 1500, 1.8, vol * 0.25); }
+      playBlacksmithClang(vol) { if (vol <= 0.002) return; this.playSE(1480, 0.22, 'triangle', vol * 0.50, 920, 0, 2940); }
+      playBuildingHit(vol = 0.09) { this.playSE(115, 0.22, 'sawtooth', vol, 46); this.playNoiseBurst(0.14, 520, 1.1, vol * 0.6); }
+      playPersonHit(vol = 0.075)  { this.playSE(310, 0.09, 'triangle', vol, 95); this.playNoiseBurst(0.06, 1100, 1.4, vol * 0.45); }
+      playCapitalBattleEndBell()  {
+        if (!this.seOn) return;
+        this.playSE(440, 1.8, 'sine', 0.12, 438, 0, 880);
+        this.playSE(659.25, 1.4, 'triangle', 0.07, 656, 0.08);
+      }
+
+      updateAmbient(realDt, camTileX, camTileZ, frustumSize) {
+        if (!this.seOn || !this.unlocked || !this.worldRef || !this.worldRef.gameStarted) return;
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        this._ambTimers = this._ambTimers || { wind: 0, bird: 0, wave: 0, build: 0, smith: 0 };
+        const t = this._ambTimers;
+        t.wind -= realDt; t.bird -= realDt; t.wave -= realDt; t.build -= realDt; t.smith -= realDt;
+        const w = this.worldRef;
+        const hour = (w.time.totalMinutes % 1440) / 60;
+        const isDaytime = hour >= 6 && hour < 19;
+
+        // Scan local neighborhood (max radius 18 tiles) for closest forest / sea / active build / active blacksmith
+        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(camTileX)));
+        const cz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(camTileZ)));
+        let minForestD = 999, minSeaD = 999;
+        for (let dz = -18; dz <= 18; dz += 2) {
+          const z = cz + dz;
+          if (z < 0 || z >= MAP_SIZE) continue;
+          for (let dx = -18; dx <= 18; dx += 2) {
+            const x = cx + dx;
+            if (x < 0 || x >= MAP_SIZE) continue;
+            const i = z * MAP_SIZE + x;
+            const d = Math.hypot(dx, dz);
+            if (w.biome[i] === BIOME.FOREST && d < minForestD) minForestD = d;
+            if (w.biome[i] === BIOME.WATER && d < minSeaD) minSeaD = d;
+          }
+        }
+        if (t.wind <= 0) {
+          t.wind = 0.42 + Math.random() * 0.25;
+          const v = this.computeDistanceAttenuation(minForestD, 3, 18, 0.055, frustumSize);
+          if (v > 0.002) this.playForestWind(v);
+        }
+        if (t.bird <= 0) {
+          t.bird = 2.6 + Math.random() * 3.8;
+          if (isDaytime) {
+            const v = this.computeDistanceAttenuation(minForestD, 3, 16, 0.045, frustumSize);
+            if (v > 0.002) this.playForestBird(v);
+          }
+        }
+        if (t.wave <= 0) {
+          t.wave = 0.55 + Math.random() * 0.35;
+          const v = this.computeDistanceAttenuation(minSeaD, 3, 20, 0.055, frustumSize);
+          if (v > 0.002) this.playOceanWave(v);
+        }
+        if (t.build <= 0) {
+          t.build = 0.75 + Math.random() * 0.35;
+          let minBuildD = 999;
+          for (const b of (w.buildings || [])) {
+            // Play ONLY while a carpenter is actively building there
+            if (!b.isForeign && b.state === 'BUILDING' && b.assignedBuilders > 0) {
+              const d = Math.hypot((b.gx + b.w * 0.5) - camTileX, (b.gz + b.h * 0.5) - camTileZ);
+              if (d < minBuildD) minBuildD = d;
+            }
+          }
+          const v = this.computeDistanceAttenuation(minBuildD, 4, 22, 0.065, frustumSize);
+          if (v > 0.002) this.playHammerBuild(v);
+        }
+        if (t.smith <= 0) {
+          t.smith = 1.4 + Math.random() * 0.9;
+          if (isDaytime) {
+            let minSmithD = 999;
+            for (const b of (w.buildings || [])) {
+              if (!b.isForeign && b.type === 'kajiba' && b.state === 'ACTIVE') {
+                const d = Math.hypot((b.gx + b.w * 0.5) - camTileX, (b.gz + b.h * 0.5) - camTileZ);
+                if (d < minSmithD) minSmithD = d;
+              }
+            }
+            const v = this.computeDistanceAttenuation(minSmithD, 3, 18, 0.050, frustumSize);
+            if (v > 0.002) this.playBlacksmithClang(v);
+          }
+        }
+      }
     }
 
     // =========================================================================
@@ -14951,10 +15767,34 @@
       inspLblFoot: document.getElementById('inspLblFoot'),
       inspValFoot: document.getElementById('inspValFoot'),
       btnCloseInspector: document.getElementById('btnCloseInspector'),
-      btnCamRotL: document.getElementById('btnCamRotL'),
-      btnCamRotR: document.getElementById('btnCamRotR'),
+      btnToggleTerritory: document.getElementById('btnToggleTerritory'),
       btnToggleOverlay: document.getElementById('btnToggleOverlay'),
       btnCenterCapital: document.getElementById('btnCenterCapital'),
+      inspLibraryPanel: document.getElementById('inspLibraryPanel'),
+      inspLibraryStatus: document.getElementById('inspLibraryStatus'),
+      btnOpenLibraryModal: document.getElementById('btnOpenLibraryModal'),
+      libraryModal: document.getElementById('libraryModal'),
+      btnCloseLibrary: document.getElementById('btnCloseLibrary'),
+      btnCloseLibraryFoot: document.getElementById('btnCloseLibraryFoot'),
+      btnLibTabBuild: document.getElementById('btnLibTabBuild'),
+      btnLibTabTech: document.getElementById('btnLibTabTech'),
+      libraryTreeSvg: document.getElementById('libraryTreeSvg'),
+      libraryTreeNodes: document.getElementById('libraryTreeNodes'),
+      libraryTechEmpty: document.getElementById('libraryTechEmpty'),
+      libAxisUp: document.getElementById('libAxisUp'),
+      libAxisDown: document.getElementById('libAxisDown'),
+      libAxisLeft: document.getElementById('libAxisLeft'),
+      libAxisRight: document.getElementById('libAxisRight'),
+      libDetailName: document.getElementById('libDetailName'),
+      libDetailCat: document.getElementById('libDetailCat'),
+      libDetailCost: document.getElementById('libDetailCost'),
+      libDetailHours: document.getElementById('libDetailHours'),
+      libDetailState: document.getElementById('libDetailState'),
+      libDetailDesc: document.getElementById('libDetailDesc'),
+      libActiveProgressWrap: document.getElementById('libActiveProgressWrap'),
+      libActiveProgressText: document.getElementById('libActiveProgressText'),
+      libActiveProgressFill: document.getElementById('libActiveProgressFill'),
+      btnStartResearch: document.getElementById('btnStartResearch'),
       hoverTileInfo: document.getElementById('hoverTileInfo'),
       buildDrawer: document.getElementById('buildDrawer'),
       buildingList: document.getElementById('buildingList'),
@@ -15325,6 +16165,7 @@
         (dom.foundingModal && !dom.foundingModal.classList.contains('hidden')) ||
         (dom.flagPickerModal && !dom.flagPickerModal.classList.contains('hidden')) ||
         (dom.achievementsModal && !dom.achievementsModal.classList.contains('hidden')) ||
+        (dom.libraryModal && !dom.libraryModal.classList.contains('hidden')) ||
         uiState.startSelect.active ||
         uiState.scoutPinMode
       );
@@ -15391,6 +16232,7 @@
       if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
       if (dom.flagPickerModal) dom.flagPickerModal.classList.add('hidden');
       if (dom.achievementsModal) dom.achievementsModal.classList.add('hidden');
+      if (dom.libraryModal) dom.libraryModal.classList.add('hidden');
       if (dom.cheatConfirmModal) dom.cheatConfirmModal.classList.add('hidden');
       if (dom.nationInfoModal) dom.nationInfoModal.classList.add('hidden');
       if (dom.spyModal) dom.spyModal.classList.add('hidden');
@@ -15553,6 +16395,38 @@
         ctx.lineTo(cx - 25 * scale, cy - 22 * scale);
         ctx.closePath();
         ctx.fill();
+      } else if (def.id === 'toshokan') {
+        ctx.fillStyle = '#dfd6c2';
+        ctx.fillRect(cx - 22 * scale, cy - 24 * scale, 44 * scale, 24 * scale);
+        ctx.fillStyle = '#5a3b24';
+        ctx.fillRect(cx - 10 * scale, cy - 16 * scale, 20 * scale, 16 * scale);
+        ctx.fillStyle = '#f4cf76';
+        ctx.fillRect(cx - 18 * scale, cy - 18 * scale, 5 * scale, 6 * scale);
+        ctx.fillRect(cx + 13 * scale, cy - 18 * scale, 5 * scale, 6 * scale);
+        ctx.fillStyle = '#2d4a66';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 42 * scale);
+        ctx.lineTo(cx + 28 * scale, cy - 22 * scale);
+        ctx.lineTo(cx - 28 * scale, cy - 22 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#cda052';
+        ctx.fillRect(cx - 3 * scale, cy - 45 * scale, 6 * scale, 4 * scale);
+      } else if (def.id === 'machiya_m') {
+        ctx.fillStyle = '#cfc4ac';
+        ctx.fillRect(cx - 22 * scale, cy - 30 * scale, 44 * scale, 30 * scale);
+        ctx.fillStyle = '#5c432c';
+        ctx.fillRect(cx - 23 * scale, cy - 15 * scale, 46 * scale, 3 * scale);
+        ctx.fillStyle = '#f4cf76';
+        ctx.fillRect(cx - 14 * scale, cy - 24 * scale, 6 * scale, 5 * scale);
+        ctx.fillRect(cx + 8 * scale, cy - 24 * scale, 6 * scale, 5 * scale);
+        ctx.fillStyle = '#3a414d';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 44 * scale);
+        ctx.lineTo(cx + 28 * scale, cy - 28 * scale);
+        ctx.lineTo(cx - 28 * scale, cy - 28 * scale);
+        ctx.closePath();
+        ctx.fill();
       } else {
         ctx.fillStyle = bodyCol;
         ctx.fillRect(cx - 18 * scale, cy - 22 * scale, 36 * scale, 22 * scale);
@@ -15676,7 +16550,11 @@
 
     function renderCategoryCards() {
       dom.buildingList.innerHTML = '';
-      const list = Object.values(BUILDINGS).filter((b) => b.category === uiState.activeCat);
+      const list = Object.values(BUILDINGS).filter((b) => {
+        if (b.category !== uiState.activeCat) return false;
+        if (b.requiresResearch && !sim.isResearchUnlocked(b.requiresResearch)) return false;
+        return true;
+      });
       const capPlaced = sim.hasPlacedCapital();
       const capActive = sim.hasActiveCapital();
       for (const b of list) {
@@ -15715,7 +16593,7 @@
       if (b.foodDay) eff.push(`兵糧 ${b.foodDay > 0 ? '+' : ''}${b.foodDay}/日`);
       if (b.foodCap) eff.push(`兵糧貯蔵 +${b.foodCap}`);
       if (b.popCap) eff.push(`人口上限 +${b.popCap}`);
-      if (b.moraleBonus) eff.push(`民意 ${b.moraleBonus > 0 ? '+' : ''}${b.moraleBonus}`);
+      if ((b.moraleBonus || 0) < 0) eff.push(`民意 ${b.moraleBonus}`);
       if (b.troopCap) eff.push(`兵力上限 +${b.troopCap}`);
 
       dom.detailStats.innerHTML = `
@@ -15840,15 +16718,26 @@
         else if (activeM && activeM.state === 'MARCHING') tag = '派遣中';
 
         item.innerHTML = `
-          <canvas width="20" height="14" style="width:28px;height:20px;image-rendering:pixelated;border:1px solid #3d3324;flex-shrink:0;"></canvas>
+          <button type="button" class="diplo-country-flag-btn" data-open-nation="${n.id}" title="${n.name}の国家情報を開く">
+            <canvas width="20" height="14" style="width:28px;height:20px;image-rendering:pixelated;border:1px solid #3d3324;"></canvas>
+          </button>
           <div style="flex:1;min-width:0;">
-            <div style="font-size:13px;font-weight:700;color:var(--washi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${n.name} <span style="font-size:10px;color:var(--washi-muted);">(${n.tier})</span></div>
+            <div class="diplo-country-name-link" data-open-nation="${n.id}" style="font-size:13px;font-weight:700;color:var(--washi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline dotted rgba(205,160,82,0.5);">${n.name} <span style="font-size:10px;color:var(--washi-muted);">(${n.tier})</span></div>
             <div style="font-size:11px;color:${tier.color};">関係 ${n.relation} (${tier.label}) · ${tag}</div>
           </div>
         `;
         const fCtx = item.querySelector('canvas').getContext('2d');
         fCtx.imageSmoothingEnabled = false;
         atlas.drawFlagArt(fCtx, 20, 14, n.flagConfig);
+        item.querySelectorAll('[data-open-nation]').forEach((el) => {
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            audio.playClack();
+            uiState.selectedNationId = n.id;
+            renderDiplomacyModal();
+            openNationInfoModal(n.id);
+          });
+        });
         item.addEventListener('click', () => {
           audio.playClack();
           uiState.selectedNationId = n.id;
@@ -16295,6 +17184,12 @@
       if (dom.btnEndBattle) {
         dom.btnEndBattle.classList.toggle('visible', inCombatOrFleeing);
       }
+      if (dom.libraryModal && !dom.libraryModal.classList.contains('hidden') && world.research?.active && dom.libActiveProgressText && dom.libActiveProgressFill) {
+        const act = world.research.active;
+        const pct = Math.min(100, Math.round((act.progressHours / act.requiredHours) * 100));
+        dom.libActiveProgressText.textContent = `${act.progressHours.toFixed(1)} / ${act.requiredHours} 時間 (${pct}%)`;
+        dom.libActiveProgressFill.style.width = `${pct}%`;
+      }
 
       // Staging & Placement Control Bar + Touch Staging Row
       const hasRoadReady = uiState.placingId === 'road' && uiState.stagedRoads.size > 0;
@@ -16502,6 +17397,7 @@
             dom.inspKanjoshoPanel.style.display = 'none';
             dom.inspBlacksmithPanel.style.display = 'none';
             dom.inspMarketTrade.style.display = 'none';
+            if (dom.inspLibraryPanel) dom.inspLibraryPanel.style.display = 'none';
             if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
             if (dom.inspFollowRow && dom.btnFollowCitizen) {
               dom.inspFollowRow.style.display = 'flex';
@@ -16573,11 +17469,24 @@
               dom.inspMarketTrade.style.display = 'none';
             } else {
               dom.inspVal1.textContent = b.isForeign ? `${b.nationName} 稼働中` : '稼働中';
-              if (!b.isForeign && b.type === 'machiya') {
+              if (!b.isForeign && (b.type === 'machiya' || b.type === 'machiya_m')) {
                 const resCnt = world.citizens.filter((c) => !c.isForeign && c.homeBuildingId === b.id).length;
                 dom.inspVal3.textContent = `居住 ${resCnt}/${def.popCap}人`;
               } else {
                 dom.inspVal3.textContent = def.jobSlots > 0 ? `配置 ${b.assignedWorkers}/${def.jobSlots}人` : '居住・基盤';
+              }
+              if (dom.inspLibraryPanel) {
+                dom.inspLibraryPanel.style.display = (!b.isForeign && b.type === 'toshokan') ? 'flex' : 'none';
+                if (!b.isForeign && b.type === 'toshokan' && dom.inspLibraryStatus) {
+                  const act = world.research?.active;
+                  if (act) {
+                    const nd = LIBRARY_RESEARCH_NODES.find((x) => x.id === act.nodeId);
+                    const pct = Math.min(100, Math.round((act.progressHours / act.requiredHours) * 100));
+                    dom.inspLibraryStatus.textContent = `研究進行中: ${nd ? nd.name : act.nodeId} (${pct}%)`;
+                  } else {
+                    dom.inspLibraryStatus.textContent = `解放済み研究: ${(world.research?.unlocked || []).length} / ${LIBRARY_RESEARCH_NODES.length}`;
+                  }
+                }
               }
               dom.inspProgressWrap.style.display = 'none';
 
@@ -17185,7 +18094,8 @@
           nationIntel: clonePlain(w.nationIntel || {}),
           purchasedTiles: clonePlain(w.purchasedTiles || []),
           relocateCount: w.relocateCount || 0,
-          terrainVersion: 7,
+          terrainVersion: 8,
+          research: clonePlain(w.research || { unlocked: [], active: null }),
           bridges: clonePlain(w.bridges || []),
           nextBridgeId: w.nextBridgeId || 1,
           nationName: w.nationName || '大皇朝',
@@ -17316,7 +18226,8 @@
         cheatsUsedEver: Boolean(st.cheatsUsedEver || st.cheats?.infiniteGold || st.cheats?.revealAllFog),
         startCandidates: terrain.startCandidates || [],
         selectedCandidateIndex: st.selectedCandidateIndex ?? 0,
-        territoryRadius: st.territoryRadius || 60,
+        territoryRadius: st.territoryRadius || 25,
+        research: clonePlain(st.research || { unlocked: [], active: null }),
         gameStarted: true,
         gameOver: Boolean(st.gameOver),
         gameOverReason: st.gameOverReason || '',
@@ -17332,7 +18243,14 @@
         banditHintShared: Boolean(st.banditHintShared),
         foreignEnvoys: clonePlain(st.foreignEnvoys || []),
         nextForeignEnvoyId: st.nextForeignEnvoyId || 1,
-        economy: clonePlain(st.economy),
+        economy: Object.assign(
+          { lastSettlementDay: 0, lastWagePayDay: 0, lastTaxCollectDay: 0 },
+          clonePlain(st.economy || {}),
+          {
+            lastWagePayDay: (st.economy && st.economy.lastWagePayDay !== undefined) ? st.economy.lastWagePayDay : ((st.economy && st.economy.lastSettlementDay) || 0),
+            lastTaxCollectDay: (st.economy && st.economy.lastTaxCollectDay !== undefined) ? st.economy.lastTaxCollectDay : ((st.economy && st.economy.lastSettlementDay) || 0)
+          }
+        ),
         floatingTexts: [],
         nextFloatId: st.nextFloatId || 1,
         diplomacy: clonePlain(st.diplomacy || { missions: [], nextMissionId: 1, activeNegotiation: null, selectedNationId: -1 }),
@@ -18746,14 +19664,150 @@
       dom.inspectorCard.classList.remove('visible');
     });
 
-    dom.btnCamRotL.addEventListener('click', () => { inputActions.rotateYawBy(Math.PI / 4); audio.playClack(); });
-    dom.btnCamRotR.addEventListener('click', () => { inputActions.rotateYawBy(-Math.PI / 4); audio.playClack(); });
+    if (dom.btnToggleTerritory) {
+      dom.btnToggleTerritory.addEventListener('click', () => {
+        sceneRenderer.showTerritoryFill = !sceneRenderer.showTerritoryFill;
+        dom.btnToggleTerritory.classList.toggle('active', sceneRenderer.showTerritoryFill);
+        world.territoryBordersDirty = true;
+        sceneRenderer.rebuildTerritoryBorders(sim);
+        audio.playClack();
+        uiController.showNotice(sceneRenderer.showTerritoryFill ? '領土カラー表示をオンにしました' : '領土カラー表示をオフにしました');
+      });
+    }
     dom.btnToggleOverlay.addEventListener('click', () => {
       sceneRenderer.showOverlay = !sceneRenderer.showOverlay;
       sceneRenderer.forceTerrainRefresh();
       audio.playClack();
       uiController.showNotice(sceneRenderer.showOverlay ? '水辺適性・領地境界を表示' : '適性表示をオフ');
     });
+
+    // Library (Toshokan) Research Skill Tree Modal Controller
+    let libTab = 'build';
+    let libSelectedNodeId = 'banjoya';
+    const renderLibraryModal = () => {
+      if (!dom.libraryModal) return;
+      const isBuild = libTab === 'build';
+      dom.btnLibTabBuild?.classList.toggle('active', isBuild);
+      dom.btnLibTabTech?.classList.toggle('active', !isBuild);
+      if (dom.libraryTechEmpty) dom.libraryTechEmpty.style.display = isBuild ? 'none' : 'flex';
+      if (dom.libraryTreeNodes) dom.libraryTreeNodes.style.display = isBuild ? 'block' : 'none';
+      if (dom.libraryTreeSvg) dom.libraryTreeSvg.style.display = isBuild ? 'block' : 'none';
+      ['libAxisUp', 'libAxisDown', 'libAxisLeft', 'libAxisRight'].forEach((k) => {
+        if (dom[k]) dom[k].style.display = isBuild ? 'block' : 'none';
+      });
+      if (!isBuild) return;
+
+      const unlocked = world.research?.unlocked || [];
+      const active = world.research?.active || null;
+      // Draw orthogonal connector lines (up/down/left/right)
+      let svgLines = '';
+      // Center cross axes faint guides
+      svgLines += `<line x1="300" y1="28" x2="300" y2="372" stroke="rgba(205,160,82,0.18)" stroke-width="2" stroke-dasharray="4 4"/>`;
+      svgLines += `<line x1="28" y1="205" x2="572" y2="205" stroke="rgba(205,160,82,0.18)" stroke-width="2" stroke-dasharray="4 4"/>`;
+      for (const nd of LIBRARY_RESEARCH_NODES) {
+        if (!nd.prereq) continue;
+        const p = LIBRARY_RESEARCH_NODES.find((x) => x.id === nd.prereq);
+        if (!p) continue;
+        const lit = unlocked.includes(p.id);
+        svgLines += `<line x1="${p.x}" y1="${p.y}" x2="${nd.x}" y2="${nd.y}" stroke="${lit ? '#4ade80' : '#6b5c42'}" stroke-width="4"/>`;
+      }
+      if (dom.libraryTreeSvg) dom.libraryTreeSvg.innerHTML = svgLines;
+
+      if (dom.libraryTreeNodes) {
+        dom.libraryTreeNodes.innerHTML = '';
+        for (const nd of LIBRARY_RESEARCH_NODES) {
+          const isDone = unlocked.includes(nd.id);
+          const isRun = active && active.nodeId === nd.id;
+          const prereqOk = !nd.prereq || unlocked.includes(nd.prereq);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lib-node'
+            + (isDone ? ' unlocked' : isRun ? ' researching' : !prereqOk ? ' locked' : '')
+            + (libSelectedNodeId === nd.id ? ' selected' : '');
+          btn.style.left = `${(nd.x / 600) * 100}%`;
+          btn.style.top = `${(nd.y / 400) * 100}%`;
+          btn.style.width = `${nd.size}px`;
+          btn.style.height = `${nd.size}px`;
+          btn.innerHTML = `<span class="lib-node-title">${nd.name}</span><span class="lib-node-sub">${isDone ? '解放済' : isRun ? '研究中' : `${nd.hours}h`}</span>`;
+          btn.addEventListener('click', () => {
+            audio.playClack();
+            libSelectedNodeId = nd.id;
+            renderLibraryModal();
+          });
+          dom.libraryTreeNodes.appendChild(btn);
+        }
+      }
+
+      const sel = LIBRARY_RESEARCH_NODES.find((x) => x.id === libSelectedNodeId) || LIBRARY_RESEARCH_NODES[0];
+      if (!sel) return;
+      const isDone = unlocked.includes(sel.id);
+      const isRun = active && active.nodeId === sel.id;
+      const prereqOk = !sel.prereq || unlocked.includes(sel.prereq);
+      const hasLib = world.buildings.some((b) => !b.isForeign && b.type === 'toshokan' && b.state === 'ACTIVE');
+
+      dom.libDetailName.textContent = sel.name;
+      dom.libDetailCat.textContent = sel.catLabel;
+      dom.libDetailCost.textContent = `${sel.cost} 銭`;
+      dom.libDetailHours.textContent = `${sel.hours} 時間`;
+      dom.libDetailDesc.textContent = sel.desc;
+      if (isDone) {
+        dom.libDetailState.textContent = '解放済み（建築可能）';
+        dom.libDetailState.style.color = '#4ade80';
+      } else if (isRun) {
+        dom.libDetailState.textContent = '研究進行中';
+        dom.libDetailState.style.color = '#facc15';
+      } else if (!prereqOk) {
+        dom.libDetailState.textContent = '前提研究が必要';
+        dom.libDetailState.style.color = '#e06e60';
+      } else {
+        dom.libDetailState.textContent = '研究可能';
+        dom.libDetailState.style.color = 'var(--washi)';
+      }
+
+      if (active && dom.libActiveProgressWrap) {
+        dom.libActiveProgressWrap.style.display = 'flex';
+        const pct = Math.min(100, Math.round((active.progressHours / active.requiredHours) * 100));
+        dom.libActiveProgressText.textContent = `${active.progressHours.toFixed(1)} / ${active.requiredHours} 時間 (${pct}%)`;
+        dom.libActiveProgressFill.style.width = `${pct}%`;
+      } else if (dom.libActiveProgressWrap) {
+        dom.libActiveProgressWrap.style.display = 'none';
+      }
+
+      if (dom.btnStartResearch) {
+        dom.btnStartResearch.disabled = isDone || Boolean(active) || !prereqOk || !hasLib;
+        dom.btnStartResearch.textContent = isDone
+          ? '研究完了済み'
+          : (active ? '別の研究が進行中' : (!hasLib ? '稼働中の図書館が必要' : (!prereqOk ? '前提研究が未完了' : `研究開始（${sel.cost}銭）`)));
+      }
+    };
+    const openLibraryModal = () => {
+      if (!dom.libraryModal) return;
+      renderLibraryModal();
+      dom.libraryModal.classList.remove('hidden');
+    };
+    uiController.onResearchChanged = () => {
+      renderCategoryCards();
+      if (dom.libraryModal && !dom.libraryModal.classList.contains('hidden')) renderLibraryModal();
+    };
+    if (dom.btnOpenLibraryModal) dom.btnOpenLibraryModal.addEventListener('click', () => { audio.playClack(); openLibraryModal(); });
+    if (dom.btnCloseLibrary) dom.btnCloseLibrary.addEventListener('click', () => dom.libraryModal.classList.add('hidden'));
+    if (dom.btnCloseLibraryFoot) dom.btnCloseLibraryFoot.addEventListener('click', () => dom.libraryModal.classList.add('hidden'));
+    if (dom.btnLibTabBuild) dom.btnLibTabBuild.addEventListener('click', () => { audio.playClack(); libTab = 'build'; renderLibraryModal(); });
+    if (dom.btnLibTabTech) dom.btnLibTabTech.addEventListener('click', () => { audio.playClack(); libTab = 'tech'; renderLibraryModal(); });
+    if (dom.btnStartResearch) {
+      dom.btnStartResearch.addEventListener('click', () => {
+        const res = sim.startResearch(libSelectedNodeId);
+        if (res.ok) {
+          audio.playBuild();
+          uiController.showNotice(`【研究開始】「${res.node.name}」の研究を開始しました（完了まで ${res.node.hours}時間）`);
+          renderLibraryModal();
+          updateHUD();
+        } else {
+          audio.playError();
+          uiController.showNotice(res.reason);
+        }
+      });
+    }
     dom.btnCenterCapital.addEventListener('click', () => {
       const anchor = world.capitalPos || world.campAnchor || { x: 246, z: 246 };
       sceneRenderer.camTarget.set(anchor.x * TILE_SIZE, 1.0, anchor.z * TILE_SIZE);
@@ -19389,6 +20443,7 @@
           sceneRenderer.updateEnvironmentAndLighting(dt);
           sceneRenderer.updatePlacementGhost(uiState.hoverTile, uiState, sim);
           sceneRenderer.render();
+          audio.updateAmbient(dt, sceneRenderer.camTarget.x / TILE_SIZE, sceneRenderer.camTarget.z / TILE_SIZE, sceneRenderer.frustumSize);
 
           hudTimer += dt;
           if (hudTimer >= 0.25) {
