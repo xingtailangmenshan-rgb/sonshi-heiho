@@ -1888,6 +1888,13 @@
     </div>
     <div class="lacquer placement-bar tabular" id="placementBar">
       <span id="placementText">設置中: 町家 (2×2)</span>
+      <span id="widthSelectorGroup" style="display:none;align-items:center;gap:4px;">
+        <span style="font-size:11px;color:var(--washi-muted);">幅:</span>
+        <button type="button" class="subcat-btn active" data-span-width="1">1</button>
+        <button type="button" class="subcat-btn" data-span-width="2">2</button>
+        <button type="button" class="subcat-btn" data-span-width="3">3</button>
+        <button type="button" class="subcat-btn" data-span-width="4" id="btnWidth4">4</button>
+      </span>
       <button type="button" class="btn-sumi btn-gold" id="btnCommitStaging" style="display:none;">決定</button>
       <button type="button" class="btn-sumi" id="btnRotateBuilding">回転 (R)</button>
       <button type="button" class="btn-sumi" id="btnCancelPlacement">取消 (Z)</button>
@@ -2826,8 +2833,15 @@
         id: 'road', name: '道（街道・石畳）', category: 'civil', w: 1, h: 1, dragBuild: true,
         cost: 4, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 80,
-        desc: '複数マスを仮置きして一括敷設できる石畳の街道。住民や大工・商人・兵士は道を優先して歩き、移動速度が1.5倍になる。',
+        desc: '幅（1〜3マス）を選んで敷設できる縁石付きの石畳街道。隣接する道や橋の接続状態に応じて十字路・T字路・カーブへ自動で形状が切り替わり、移動速度が1.5倍になる。',
         suntzu: '「地には馳道あり、通衢あり」— 物流と行軍の速さはそのまま国力と戦力に直結する。'
+      },
+      bridge: {
+        id: 'bridge', name: '橋（木石橋）', category: 'civil', w: 1, h: 1, dragBuild: true,
+        cost: 18, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
+        desc: '川や谷を一直線にまたぐ橋。幅（1〜4マス）を自由に指定でき、起点と終点それぞれの横列が完全同一標高のときのみ架橋可能。3マスごとに揃った橋脚と両脇の転落防止柵が自動設置される。',
+        suntzu: '「凡そ絶澗・天井・天牢…必ずこれを去れ」— 堅固なる橋梁こそが分断された地勢を結ぶ要となる。'
       },
       ichiba: {
         id: 'ichiba', name: '市場（座）', category: 'commerce', w: 3, h: 3,
@@ -3193,14 +3207,83 @@
 
         this.nationCitizenCache = new Map();
 
-        // Road (Stone paved highway) & Wall textures
-        this.textures.road = this.makeCanvasTexture(16, 16, (ctx) => {
-          ctx.fillStyle = '#6e695f'; ctx.fillRect(0, 0, 16, 16);
-          ctx.fillStyle = '#827c70';
+        // Road (Stone paved highway) Auto-Tile textures with crisp stone curbs (6 canonical shapes)
+        // Canonical bitmask: N=1 (y=0..1), E=2 (x=14..15), S=4 (y=14..15), W=8 (x=0..1)
+        const drawRoadAutoTile = (ctx, mask) => {
+          const openN = !(mask & 1);
+          const openE = !(mask & 2);
+          const openS = !(mask & 4);
+          const openW = !(mask & 8);
+          // Mortar base
+          ctx.fillStyle = '#5c564c';
+          ctx.fillRect(0, 0, 16, 16);
+          // Stone paving blocks inside
+          ctx.fillStyle = '#7e786b';
           ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 1, 6, 6);
           ctx.fillRect(1, 9, 6, 6); ctx.fillRect(9, 9, 6, 6);
-          ctx.fillStyle = '#544f47';
-          ctx.fillRect(0, 7, 16, 2); ctx.fillRect(7, 0, 2, 16);
+          // Highlight stone tops for crisp dot-art texture
+          ctx.fillStyle = '#928b7c';
+          ctx.fillRect(2, 2, 4, 2); ctx.fillRect(10, 2, 4, 2);
+          ctx.fillRect(2, 10, 4, 2); ctx.fillRect(10, 10, 4, 2);
+          // Keep paving extending cleanly onto connected edges
+          ctx.fillStyle = '#7a7467';
+          if (!openN) { ctx.fillRect(2, 0, 5, 2); ctx.fillRect(9, 0, 5, 2); }
+          if (!openS) { ctx.fillRect(2, 14, 5, 2); ctx.fillRect(9, 14, 5, 2); }
+          if (!openW) { ctx.fillRect(0, 2, 2, 5); ctx.fillRect(0, 9, 2, 5); }
+          if (!openE) { ctx.fillRect(14, 2, 2, 5); ctx.fillRect(14, 9, 2, 5); }
+          // Curb / raised stone border on unconnected sides (縁・フチ)
+          if (openN) {
+            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 0, 16, 1);
+            ctx.fillStyle = '#a89f8d'; ctx.fillRect(0, 1, 16, 1);
+            ctx.fillStyle = '#4b453d'; ctx.fillRect(0, 2, 16, 1);
+          }
+          if (openS) {
+            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 15, 16, 1);
+            ctx.fillStyle = '#a89f8d'; ctx.fillRect(0, 14, 16, 1);
+            ctx.fillStyle = '#4b453d'; ctx.fillRect(0, 13, 16, 1);
+          }
+          if (openW) {
+            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 0, 1, 16);
+            ctx.fillStyle = '#a89f8d'; ctx.fillRect(1, 0, 1, 16);
+            ctx.fillStyle = '#4b453d'; ctx.fillRect(2, 0, 1, 16);
+          }
+          if (openE) {
+            ctx.fillStyle = '#3a352f'; ctx.fillRect(15, 0, 1, 16);
+            ctx.fillStyle = '#a89f8d'; ctx.fillRect(14, 0, 1, 16);
+            ctx.fillStyle = '#4b453d'; ctx.fillRect(13, 0, 1, 16);
+          }
+          // Subtle stone corner bollards for L / T / cross intersections
+          const paintCornerDot = (cx, cy) => {
+            ctx.fillStyle = '#3a352f'; ctx.fillRect(cx, cy, 2, 2);
+            ctx.fillStyle = '#a89f8d'; ctx.fillRect(cx + (cx === 0 ? 1 : 0), cy + (cy === 0 ? 1 : 0), 1, 1);
+          };
+          if (!openN && !openW) paintCornerDot(0, 0);
+          if (!openN && !openE) paintCornerDot(14, 0);
+          if (!openS && !openW) paintCornerDot(0, 14);
+          if (!openS && !openE) paintCornerDot(14, 14);
+        };
+        this.textures.roadAuto = {
+          iso:      this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 0)),
+          end:      this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 1)),  // N
+          straight: this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 5)),  // N+S
+          corner:   this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 3)),  // N+E
+          t:        this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 11)), // W+N+E (open S)
+          cross:    this.makeCanvasTexture(16, 16, (ctx) => drawRoadAutoTile(ctx, 15))  // N+E+S+W
+        };
+        this.textures.road = this.textures.roadAuto.cross;
+
+        // Bridge weathered cedar & stone deck texture
+        this.textures.bridgeDeck = this.makeCanvasTexture(16, 16, (ctx) => {
+          ctx.fillStyle = '#6f553b'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#856747';
+          for (let y = 0; y < 16; y += 4) ctx.fillRect(0, y, 16, 3);
+          ctx.fillStyle = '#4f3a26';
+          for (let y = 3; y < 16; y += 4) ctx.fillRect(0, y, 16, 1);
+          ctx.fillStyle = '#3b2b1b';
+          ctx.fillRect(2, 1, 1, 1); ctx.fillRect(13, 1, 1, 1);
+          ctx.fillRect(2, 9, 1, 1); ctx.fillRect(13, 9, 1, 1);
+          ctx.fillStyle = '#a68964';
+          ctx.fillRect(4, 0, 8, 1); ctx.fillRect(3, 8, 10, 1);
         });
 
         this.textures.wall = this.makeCanvasTexture(16, 16, (ctx) => {
@@ -3349,6 +3432,24 @@
           ctx.fillRect(7, 8, 1, 2);
           ctx.fillStyle = '#a63a2e';
           ctx.fillRect(4, 9, 2, 2);
+        });
+
+        // Watchtower Temporary Detection Reticle Sprite (crisp amber-crimson ring)
+        this.textures.detectRing = this.makeCanvasTexture(24, 24, (ctx) => {
+          ctx.clearRect(0, 0, 24, 24);
+          ctx.strokeStyle = '#ffcb47';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(12, 12, 8.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#e0533c';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(12, 1); ctx.lineTo(12, 5);
+          ctx.moveTo(12, 19); ctx.lineTo(12, 23);
+          ctx.moveTo(1, 12); ctx.lineTo(5, 12);
+          ctx.moveTo(19, 12); ctx.lineTo(23, 12);
+          ctx.stroke();
         });
 
         // Bandit, Rebel & Foreign Envoy 16x24 pixel-art sprites
@@ -4356,6 +4457,75 @@
       }
 
       // Enforce hard elevation step limit (<= 10.0) across all orthogonal neighbors (e.g., deep river gorges)
+      // =====================================================================
+      // STEP 2.5 (No.19): Flood-Fill Connectivity Check from Map-Border Sea
+      // Any landlocked water tile NOT connected to border sea is converted to SWAMP (0.5)
+      // =====================================================================
+      const visitedWater = new Uint8Array(total);
+      const forcedSwamp = new Uint8Array(total);
+      const bfsQueue = new Int32Array(total);
+      let qHead = 0;
+      let qTail = 0;
+      const isWaterCell = (i) => isRiverMask[i] === 1 || height[i] <= 0.0;
+
+      // Seed queue with all border water tiles (true ocean)
+      for (let x = 0; x < MAP_SIZE; x++) {
+        const topIdx = x;
+        if (isWaterCell(topIdx) && visitedWater[topIdx] === 0) {
+          visitedWater[topIdx] = 1; bfsQueue[qTail++] = topIdx;
+        }
+        const botIdx = (MAP_SIZE - 1) * MAP_SIZE + x;
+        if (isWaterCell(botIdx) && visitedWater[botIdx] === 0) {
+          visitedWater[botIdx] = 1; bfsQueue[qTail++] = botIdx;
+        }
+      }
+      for (let z = 1; z < MAP_SIZE - 1; z++) {
+        const leftIdx = z * MAP_SIZE;
+        if (isWaterCell(leftIdx) && visitedWater[leftIdx] === 0) {
+          visitedWater[leftIdx] = 1; bfsQueue[qTail++] = leftIdx;
+        }
+        const rightIdx = z * MAP_SIZE + (MAP_SIZE - 1);
+        if (isWaterCell(rightIdx) && visitedWater[rightIdx] === 0) {
+          visitedWater[rightIdx] = 1; bfsQueue[qTail++] = rightIdx;
+        }
+      }
+
+      // 8-direction flood fill across connected sea & river tiles
+      while (qHead < qTail) {
+        const cur = bfsQueue[qHead++];
+        const cx = cur % MAP_SIZE;
+        const cz = (cur - cx) / MAP_SIZE;
+        for (let dz = -1; dz <= 1; dz++) {
+          const nz = cz + dz;
+          if (nz < 0 || nz >= MAP_SIZE) continue;
+          const nRow = nz * MAP_SIZE;
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dz === 0) continue;
+            const nx = cx + dx;
+            if (nx < 0 || nx >= MAP_SIZE) continue;
+            const ni = nRow + nx;
+            if (visitedWater[ni] === 0 && isWaterCell(ni)) {
+              visitedWater[ni] = 1;
+              bfsQueue[qTail++] = ni;
+            }
+          }
+        }
+      }
+
+      // Convert any unvisited (isolated/landlocked) water tiles to SWAMP at elevation 0.5
+      let removedIsolatedWater = 0;
+      for (let i = 0; i < total; i++) {
+        if (isWaterCell(i) && visitedWater[i] === 0) {
+          isRiverMask[i] = 0;
+          riverFlow[i] = 0;
+          waterHeight[i] = -1;
+          height[i] = 0.5;
+          forcedSwamp[i] = 1;
+          removedIsolatedWater++;
+        }
+      }
+
+      // Enforce hard maxStep <= 10.0 AFTER Step 2.5 so converted 0.5 swamps never create >10 cliffs
       for (let pass = 0; pass < 6; pass++) {
         let changed = false;
         for (let z = 0; z < MAP_SIZE; z++) {
@@ -4477,6 +4647,11 @@
               surface[idx] = SURFACE.ROCK;
               biome[idx] = BIOME.MOUNTAIN;
             }
+            buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
+          } else if (forcedSwamp[idx] === 1) {
+            // Isolated landlocked water puddle converted to SWAMP (No.19)
+            surface[idx] = SURFACE.SWAMP;
+            biome[idx] = BIOME.SWAMP;
             buildable[idx] = sl <= MAX_BUILD_SLOPE ? 1 : 0;
           } else if (h >= 0.5 && h <= 1.5 && wd <= 12 && sl <= 0.5 && m > 0.60) {
             surface[idx] = SURFACE.SWAMP;
@@ -4708,7 +4883,8 @@
         initialZone: { minX: bestZone.minX, maxX: bestZone.maxX, minZ: bestZone.minZ, maxZ: bestZone.maxZ },
         campAnchor: { x: bestZone.campAnchor.x, z: bestZone.campAnchor.z },
         seaLevel: SEA_LEVEL,
-        maxElevation: MAX_ELEVATION
+        maxElevation: MAX_ELEVATION,
+        removedIsolatedWater
       };
     }
 
@@ -4972,11 +5148,14 @@
 
       return {
         seed,
-        terrainVersion: 5,
+        terrainVersion: 6,
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
         biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
+        bridges: [],
+        nextBridgeId: 1,
+        bridgeElev: new Float32Array(total).fill(-1),
         buildings,
         citizens,
         foreignSettlements,
@@ -5664,15 +5843,49 @@
       isWalkableLandTile(gx, gz) {
         if (gx < 1 || gz < 1 || gx >= MAP_SIZE - 1 || gz >= MAP_SIZE - 1) return false;
         const idx = gz * MAP_SIZE + gx;
+        const inf = this.world.infra[idx];
+        if (inf === 3) return true; // Bridges span across water and deep valleys
         const b = this.world.biome[idx];
         if (b === BIOME.WATER || b === BIOME.MOUNTAIN) return false;
-        if (this.world.infra[idx] === 2) return false;
+        if (inf === 2) return false;
         const bId = this.world.buildingGrid[idx];
         if (bId !== -1) {
           const bldg = this.world.buildings[bId];
           if (bldg && bldg.state !== 'DEMOLISHED' && bldg.type !== 'gate' && bldg.type !== 'suiden') {
             return false;
           }
+        }
+        return true;
+      }
+
+      isFriendlyOrTradeNation(nationId) {
+        if (nationId === undefined || nationId === null || nationId < 0) return false;
+        const nation = this.world.foreignSettlements.find((s) => s.id === nationId);
+        return Boolean(nation && (nation.tradeActive || nation.allied || nation.militaryAllied));
+      }
+
+      isUnitInForest(x, z) {
+        const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(x)));
+        const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(z)));
+        const idx = gz * MAP_SIZE + gx;
+        return this.world.biome[idx] === BIOME.FOREST || (this.world.surface && this.world.surface[idx] === SURFACE.FOREST);
+      }
+
+      hasLineOfSight(x1, z1, h1, x2, z2, h2) {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 3.5) return true;
+        const steps = Math.min(18, Math.ceil(dist));
+        const inv = 1 / steps;
+        const worldH = this.world.height;
+        for (let s = 1; s < steps; s++) {
+          const t = s * inv;
+          const sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(x1 + dx * t)));
+          const sz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(z1 + dz * t)));
+          const midH = worldH[sz * MAP_SIZE + sx];
+          const rayH = h1 + (h2 - h1) * t;
+          if (midH > rayH + 1.25) return false;
         }
         return true;
       }
@@ -5696,7 +5909,7 @@
             const tx = b.gx + dx;
             const tz = b.gz + dz;
             if (!this.isWalkableLandTile(tx, tz)) continue;
-            const roadBonus = this.world.infra[tz * MAP_SIZE + tx] === 1 ? -2.0 : 0;
+            const roadBonus = (this.world.infra[tz * MAP_SIZE + tx] === 1 || this.world.infra[tz * MAP_SIZE + tx] === 3) ? -2.0 : 0;
             const dist = Math.hypot(tx + 0.5 - fromX, tz + 0.5 - fromZ) + roadBonus;
             if (dist < bestScore) {
               bestScore = dist;
@@ -5832,11 +6045,18 @@
         }
       }
 
-      revealFogCircle(cx, cz, radius) {
+      revealFogCircle(cx, cz, radius, extraObsElev = 0) {
         const world = this.world;
         const fog = world.fogOfWar;
         const tex = world.fogTexData;
-        const rOuter = radius + 2.5;
+        const heights = world.height;
+        const obsGx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cx)));
+        const obsGz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cz)));
+        const obsH = heights[obsGz * MAP_SIZE + obsGx] + extraObsElev;
+        // High-ground vantage bonus expands max scan radius over lower terrain (No.20)
+        const maxBonus = obsH > 1.0 ? Math.min(10, Math.ceil((obsH - 0.5) * 0.62)) : 0;
+        const maxR = Math.min(34, radius + maxBonus);
+        const rOuter = maxR + 2.5;
         const minX = Math.max(0, Math.floor(cx - rOuter));
         const maxX = Math.min(MAP_SIZE - 1, Math.ceil(cx + rOuter));
         const minZ = Math.max(0, Math.floor(cz - rOuter));
@@ -5848,7 +6068,17 @@
             const dist = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
             if (dist > rOuter) continue;
             const idx = z * MAP_SIZE + x;
-            if (dist <= radius) {
+            const tileH = heights[idx];
+            const heightAdvantage = obsH > tileH ? Math.min(10, (obsH - tileH) * 0.62) : 0;
+            const effR = Math.min(34, radius + heightAdvantage);
+            if (dist > effR + 2.5) continue;
+
+            // Line-of-Sight occlusion beyond immediate surroundings
+            if (dist > Math.min(radius, 3.5) && !this.hasLineOfSight(cx, cz, obsH + 0.9, x + 0.5, z + 0.5, tileH + 0.9)) {
+              continue;
+            }
+
+            if (dist <= effR) {
               if (fog[idx] !== 0) {
                 fog[idx] = 0;
                 newlyCleared = true;
@@ -5858,7 +6088,7 @@
                 world.fogDirty = true;
               }
             } else {
-              const alpha = Math.round(255 * Math.min(1, Math.max(0, (dist - radius) / 2.5)));
+              const alpha = Math.round(255 * Math.min(1, Math.max(0, (dist - effR) / 2.5)));
               if (alpha < tex[idx]) {
                 tex[idx] = alpha;
                 world.fogDirty = true;
@@ -6102,7 +6332,7 @@
             }
 
             let tileCost = 1.0;
-            if (this.world.infra[nIdx] === 1) tileCost = 0.62;
+            if (this.world.infra[nIdx] === 1 || this.world.infra[nIdx] === 3) tileCost = 0.62;
             else if (this.world.biome[nIdx] === BIOME.SWAMP) tileCost = 2.4;
             else if (this.world.biome[nIdx] === BIOME.FOREST) tileCost = 1.3;
             const stepCost = dirs[d][2] * tileCost + Math.abs(this.world.height[nIdx] - curH) * 1.2;
@@ -6379,6 +6609,164 @@
         return { ok: true, count: validTiles.length, cost: totalCost };
       }
 
+      rebuildBridgeElev() {
+        const world = this.world;
+        if (!world.bridgeElev || world.bridgeElev.length !== MAP_SIZE * MAP_SIZE) {
+          world.bridgeElev = new Float32Array(MAP_SIZE * MAP_SIZE).fill(-1);
+        } else {
+          world.bridgeElev.fill(-1);
+        }
+        for (const br of (world.bridges || [])) {
+          for (const t of (br.tiles || [])) {
+            const idx = t.gz * MAP_SIZE + t.gx;
+            if (idx >= 0 && idx < world.bridgeElev.length) {
+              world.bridgeElev[idx] = br.deckElev;
+            }
+          }
+        }
+      }
+
+      computeBridgeSpan(startGx, startGz, endGx, endGz, width = 1) {
+        const w = Math.max(1, Math.min(4, Math.floor(width || 1)));
+        const dx = endGx - startGx;
+        const dz = endGz - startGz;
+        // Bridge is strictly straight-line (snap to dominant cardinal axis)
+        const axis = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z';
+        const sX = Math.max(0, Math.min(MAP_SIZE - 1, startGx));
+        const sZ = Math.max(0, Math.min(MAP_SIZE - 1, startGz));
+        const eX = axis === 'x' ? Math.max(0, Math.min(MAP_SIZE - 1, endGx)) : sX;
+        const eZ = axis === 'z' ? Math.max(0, Math.min(MAP_SIZE - 1, endGz)) : sZ;
+        const len = axis === 'x' ? Math.abs(eX - sX) + 1 : Math.abs(eZ - sZ) + 1;
+        const minLong = axis === 'x' ? Math.min(sX, eX) : Math.min(sZ, eZ);
+        const maxLong = axis === 'x' ? Math.max(sX, eX) : Math.max(sZ, eZ);
+        const perpBase = axis === 'x' ? sZ : sX;
+        const tiles = [];
+        const startRow = [];
+        const endRow = [];
+        for (let step = 0; step < len; step++) {
+          const lp = minLong + step;
+          for (let k = 0; k < w; k++) {
+            const pp = perpBase + k;
+            const gx = axis === 'x' ? lp : pp;
+            const gz = axis === 'x' ? pp : lp;
+            tiles.push({ gx, gz, step, lane: k });
+            if (lp === (axis === 'x' ? sX : sZ)) startRow.push({ gx, gz });
+            if (lp === (axis === 'x' ? eX : eZ)) endRow.push({ gx, gz });
+          }
+        }
+        return {
+          axis, width: w, length: len,
+          startX: axis === 'x' ? minLong : perpBase,
+          startZ: axis === 'x' ? perpBase : minLong,
+          endX: axis === 'x' ? maxLong : perpBase,
+          endZ: axis === 'x' ? perpBase : maxLong,
+          tiles, startRow, endRow
+        };
+      }
+
+      canPlaceBridgeSpan(startGx, startGz, endGx, endGz, width = 1, skipGoldCheck = false) {
+        const world = this.world;
+        if (!this.hasActiveCapital()) {
+          return { ok: false, reason: '皇城の竣工後に橋を架けることができます' };
+        }
+        const span = this.computeBridgeSpan(startGx, startGz, endGx, endGz, width);
+        if (span.length < 2) {
+          return { ok: false, reason: '橋は起点から一直線に2マス以上で指定してください', span };
+        }
+        if (span.length > 40) {
+          return { ok: false, reason: '1度に架けられる橋の長さは40マスまでです', span };
+        }
+        // Bounds & occupancy checks
+        for (const t of span.tiles) {
+          if (t.gx < 0 || t.gz < 0 || t.gx >= MAP_SIZE || t.gz >= MAP_SIZE) {
+            return { ok: false, reason: '橋の幅がマップ境界外にはみ出しています', span };
+          }
+          const idx = t.gz * MAP_SIZE + t.gx;
+          if (world.buildingGrid[idx] !== -1) {
+            return { ok: false, reason: '既存の建物と重なっています', span };
+          }
+          if (world.infra[idx] === 2) {
+            return { ok: false, reason: '城壁の上には橋を架けられません', span };
+          }
+          if (world.infra[idx] === 3) {
+            return { ok: false, reason: '既存の橋と重なっています', span };
+          }
+        }
+        // Exact equal elevation check across width at START row and END row separately (No.20)
+        const getEffectiveEndElev = (gx, gz) => {
+          const idx = gz * MAP_SIZE + gx;
+          if (world.biome[idx] === BIOME.WATER) {
+            return world.waterHeight && world.waterHeight[idx] > SEA_LEVEL ? world.waterHeight[idx] : SEA_LEVEL;
+          }
+          return world.height[idx];
+        };
+        const startElev = getEffectiveEndElev(span.startRow[0].gx, span.startRow[0].gz);
+        for (let i = 1; i < span.startRow.length; i++) {
+          const h = getEffectiveEndElev(span.startRow[i].gx, span.startRow[i].gz);
+          if (Math.abs(h - startElev) > 0.001) {
+            return { ok: false, reason: '起点の横列で標高が揃っていません（同一標高が必須）', span };
+          }
+        }
+        const endElev = getEffectiveEndElev(span.endRow[0].gx, span.endRow[0].gz);
+        for (let i = 1; i < span.endRow.length; i++) {
+          const h = getEffectiveEndElev(span.endRow[i].gx, span.endRow[i].gz);
+          if (Math.abs(h - endElev) > 0.001) {
+            return { ok: false, reason: '終点の横列で標高が揃っていません（同一標高が必須）', span };
+          }
+        }
+        if (Math.abs(startElev - endElev) > 0.001) {
+          return { ok: false, reason: '橋の起点と終点の標高を同じにしてください', span };
+        }
+        const deckElev = Math.max(startElev, SEA_LEVEL);
+        const totalCost = span.tiles.length * BUILDINGS.bridge.cost;
+        if (!skipGoldCheck && !(world.cheats && world.cheats.infiniteGold) && world.resources.gold < totalCost) {
+          return { ok: false, reason: `銭が不足しています（必要: ${totalCost}）`, span, cost: totalCost, deckElev };
+        }
+        return { ok: true, reason: '', span, cost: totalCost, deckElev };
+      }
+
+      placeBridgeSpan(startGx, startGz, endGx, endGz, width = 1) {
+        const check = this.canPlaceBridgeSpan(startGx, startGz, endGx, endGz, width, false);
+        if (!check.ok) return check;
+        const world = this.world;
+        const { span, cost, deckElev } = check;
+        if (world.cheats && world.cheats.infiniteGold) {
+          world.resources.gold = 999999;
+        } else {
+          world.resources.gold -= cost;
+        }
+        this.recordLedger('gold', 'otherOut', cost);
+        if (!world.bridges) world.bridges = [];
+        const bridgeId = world.nextBridgeId = (world.nextBridgeId || 1) + 1;
+        const savedTiles = span.tiles.map((t) => ({ gx: t.gx, gz: t.gz }));
+        world.bridges.push({
+          id: bridgeId,
+          axis: span.axis,
+          width: span.width,
+          length: span.length,
+          startX: span.startX,
+          startZ: span.startZ,
+          endX: span.endX,
+          endZ: span.endZ,
+          deckElev,
+          tiles: savedTiles
+        });
+        for (const t of savedTiles) {
+          const idx = t.gz * MAP_SIZE + t.gx;
+          world.infra[idx] = 3;
+          if (world.bridgeElev) world.bridgeElev[idx] = deckElev;
+          if (world.biome[idx] === BIOME.FOREST) {
+            world.biome[idx] = BIOME.PLAINS;
+            if (world.surface) world.surface[idx] = SURFACE.PLAINS;
+          }
+        }
+        this.computeLandReachability();
+        this.computeFogDiscoveriesAndReachability();
+        this.audio.playBuild();
+        if (this.ui?.markUnsaved) this.ui.markUnsaved();
+        return { ok: true, count: savedTiles.length, cost, bridgeId, deckElev };
+      }
+
       placeBuilding(buildingId, gx, gz, rot) {
         const check = this.canPlaceAt(buildingId, gx, gz, rot);
         if (!check.ok) return check;
@@ -6514,6 +6902,28 @@
         if (world.infra[idx] !== 0) {
           if (this.isForeignAreaTile(gx, gz)) {
             return { ok: false, reason: '他国の城壁や街道は撤去できません' };
+          }
+          if (world.infra[idx] === 3) {
+            const brIdx = (world.bridges || []).findIndex((br) => br.tiles.some((t) => t.gx === gx && t.gz === gz));
+            if (brIdx >= 0) {
+              const br = world.bridges[brIdx];
+              for (const t of br.tiles) {
+                const ti = t.gz * MAP_SIZE + t.gx;
+                if (world.infra[ti] === 3) world.infra[ti] = 0;
+                if (world.bridgeElev) world.bridgeElev[ti] = -1;
+              }
+              const refund = Math.floor(br.tiles.length * BUILDINGS.bridge.cost * 0.35);
+              world.resources.gold += refund;
+              this.recordLedger('gold', 'otherIn', refund);
+              world.bridges.splice(brIdx, 1);
+            } else {
+              world.infra[idx] = 0;
+              if (world.bridgeElev) world.bridgeElev[idx] = -1;
+            }
+            this.computeLandReachability();
+            this.computeFogDiscoveriesAndReachability();
+            this.audio.playDemolish();
+            return { ok: true, name: '橋' };
           }
           const wasWall = world.infra[idx] === 2;
           const typeName = wasWall ? '城壁' : '街道';
@@ -7542,7 +7952,7 @@
                 const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(s.x)));
                 const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(s.z)));
                 const curIdx = gz * MAP_SIZE + gx;
-                const spdMult = (world.infra[curIdx] === 1 ? 1.5 : (world.biome[curIdx] === BIOME.SWAMP ? 0.5 : 1.0)) * (world.fogOfWar[curIdx] === 1 ? 0.7 : 1.0);
+                const spdMult = ((world.infra[curIdx] === 1 || world.infra[curIdx] === 3) ? 1.5 : (world.biome[curIdx] === BIOME.SWAMP ? 0.5 : 1.0)) * (world.fogOfWar[curIdx] === 1 ? 0.7 : 1.0);
                 const step = s.speed * spdMult * 1.15 * Math.min(0.25, simDt);
                 const nx = s.x + ((threat.x - s.x) / d) * step;
                 const nz = s.z + ((threat.z - s.z) / d) * step;
@@ -8082,7 +8492,7 @@
                   capJustFinished = true;
                 }
                 if (b.type === 'yagura') {
-                  this.revealFogCircle(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 19);
+                  this.revealFogCircle(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 19, 4.5);
                 }
                 if (b.type === 'kyakukan') {
                   this.maybeSpawnMigrantGroup(true);
@@ -8161,6 +8571,7 @@
           this.updateScoutMissions(simDt, gameDaysDelta);
           this.updateCitizens(simDt);
           this.updateMigrants(simDt);
+          this.updateForestStealthAndWatchtowers(simDt);
         }
 
         this.stepForeignNations(totalGameMinutes / 1440);
@@ -8424,6 +8835,91 @@
         };
         world.migrantGroups.push(group);
         this.ui.showNotice(`【客館】${originName}より移住希望者 ${count}名が都へ向かっています`);
+      }
+
+      // No.21: Watchtower (yagura) temporary detection of forest-stealthed units
+      updateForestStealthAndWatchtowers(simDt) {
+        const world = this.world;
+        const dt = Math.max(0, Math.min(0.5, simDt));
+        const activeTowers = [];
+        for (const b of world.buildings) {
+          if (!b.isForeign && b.type === 'yagura' && b.state === 'ACTIVE') {
+            const tx = b.gx + b.w * 0.5;
+            const tz = b.gz + b.h * 0.5;
+            const tIdx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tz))) * MAP_SIZE + Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tx)));
+            activeTowers.push({ x: tx, z: tz, topH: world.height[tIdx] + 4.5, baseRange: 22 });
+          }
+        }
+        const soldiers = [];
+        for (const c of world.citizens) {
+          if (!c.isForeign && !c.insideHome && c.prof === 'soldier') {
+            const sIdx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.z))) * MAP_SIZE + Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
+            soldiers.push({ x: c.x, z: c.z, h: world.height[sIdx] + 1.0 });
+          }
+        }
+
+        const isInsideTowerSight = (ux, uz, uh) => {
+          for (const tw of activeTowers) {
+            const d = Math.hypot(ux - tw.x, uz - tw.z);
+            const adv = tw.topH > uh ? Math.min(10, (tw.topH - uh) * 0.65) : 0;
+            if (d <= tw.baseRange + adv && this.hasLineOfSight(tw.x, tw.z, tw.topH, ux, uz, uh + 0.9)) {
+              return true;
+            }
+          }
+          return false;
+        };
+
+        const isSensedByPatrol = (ux, uz, uh) => {
+          for (const s of soldiers) {
+            const d = Math.hypot(ux - s.x, uz - s.z);
+            if (d <= 9.5 && this.hasLineOfSight(s.x, s.z, s.h, ux, uz, uh + 0.8)) {
+              return true;
+            }
+          }
+          return false;
+        };
+
+        const processTarget = (unit, skipCheck = false) => {
+          if (unit.detectedTimer > 0) {
+            unit.detectedTimer = Math.max(0, unit.detectedTimer - dt);
+          }
+          if (skipCheck) return;
+          const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(unit.x)));
+          const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(unit.z)));
+          const idx = gz * MAP_SIZE + gx;
+          const inForest = world.biome[idx] === BIOME.FOREST || (world.surface && world.surface[idx] === SURFACE.FOREST);
+          if (!inForest) return;
+          const uh = world.height[idx];
+          // Must be within a watchtower's elevated sight range to lock temporary reveal, triggered by patrol sensing or close watchtower direct sight
+          if (activeTowers.length > 0 && isInsideTowerSight(unit.x, unit.z, uh)) {
+            let directCloseTower = false;
+            for (const tw of activeTowers) {
+              if (Math.hypot(unit.x - tw.x, unit.z - tw.z) <= 13.5) {
+                directCloseTower = true;
+                break;
+              }
+            }
+            if (directCloseTower || isSensedByPatrol(unit.x, unit.z, uh)) {
+              unit.detectedTimer = 8.0; // Temporarily reveal for 8 seconds even through canopy/fog
+            }
+          }
+        };
+
+        for (const bd of (world.bandits || [])) processTarget(bd, bd.hp <= 0);
+        for (const rg of (world.revoltGroups || [])) {
+          for (const rb of rg.members) processTarget(rb, rb.hp <= 0);
+        }
+        for (const fe of (world.foreignEnvoys || [])) {
+          processTarget(fe, this.isFriendlyOrTradeNation(fe.nationId));
+        }
+        for (const mg of (world.migrantGroups || [])) {
+          processTarget(mg, mg.state === 'DONE' || this.isFriendlyOrTradeNation(mg.originNationId));
+        }
+        for (const c of world.citizens) {
+          if (c.isForeign && !c.insideHome) {
+            processTarget(c, this.isFriendlyOrTradeNation(c.nationId));
+          }
+        }
       }
 
       updateMigrants(simDt) {
@@ -9127,7 +9623,7 @@
 
             const wIdx = nz * MAP_SIZE + nx;
             let tileCost = 1.0;
-            if (this.world.infra[wIdx] === 1) tileCost = 0.62;
+            if (this.world.infra[wIdx] === 1 || this.world.infra[wIdx] === 3) tileCost = 0.62;
             else if (this.world.biome[wIdx] === BIOME.SWAMP) tileCost = 2.4;
             else if (this.world.biome[wIdx] === BIOME.FOREST) tileCost = 1.35;
             else if (this.world.buildingGrid[wIdx] !== -1) {
@@ -9340,17 +9836,19 @@
 
             let spottedEnemy = null;
             let bestEd = visionR;
-            for (const bd of world.bandits) {
-              if (bd.hp <= 0) continue;
-              const d = Math.hypot(bd.x - c.x, bd.z - c.z);
-              if (d < bestEd) { bestEd = d; spottedEnemy = bd; }
-            }
+            const checkSpotEnemy = (enemy) => {
+              if (enemy.hp <= 0) return;
+              const d = Math.hypot(enemy.x - c.x, enemy.z - c.z);
+              if (d >= bestEd) return;
+              const inForest = this.isUnitInForest(enemy.x, enemy.z);
+              // Soldiers cannot see hidden enemies deep in forest unless close patrol range (<= 4.5) or already watchtower-detected
+              if (inForest && d > 4.5 && (enemy.detectedTimer || 0) <= 0) return;
+              bestEd = d;
+              spottedEnemy = enemy;
+            };
+            for (const bd of world.bandits) checkSpotEnemy(bd);
             for (const rg of world.revoltGroups) {
-              for (const rb of rg.members) {
-                if (rb.hp <= 0) continue;
-                const d = Math.hypot(rb.x - c.x, rb.z - c.z);
-                if (d < bestEd) { bestEd = d; spottedEnemy = rb; }
-              }
+              for (const rb of rg.members) checkSpotEnemy(rb);
             }
 
             if (spottedEnemy && c.combatState !== 'COMBAT') {
@@ -10074,7 +10572,7 @@
         const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
         const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.z)));
         const idx = gz * MAP_SIZE + gx;
-        const onRoad = this.world.infra[idx] === 1;
+        const onRoad = this.world.infra[idx] === 1 || this.world.infra[idx] === 3;
         const inSwamp = this.world.biome[idx] === BIOME.SWAMP;
         const inFog = this.world.fogOfWar[idx] === 1;
         const terrainMult = onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0);
@@ -10163,7 +10661,7 @@
         }
 
         const curIdx = gz * MAP_SIZE + gx;
-        const onRoad = world.infra[curIdx] === 1;
+        const onRoad = world.infra[curIdx] === 1 || world.infra[curIdx] === 3;
         const inSwamp = world.biome[curIdx] === BIOME.SWAMP;
         const inFog = world.fogOfWar[curIdx] === 1;
         const speedMult = (onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0)) * (inFog ? 0.7 : 1.0);
@@ -10189,7 +10687,7 @@
 
           foundSafe = true;
           const remDist = Math.hypot(wp.x - (c.x + sx), wp.z - (c.z + sz));
-          const roadBonus = world.infra[nz * MAP_SIZE + nx] === 1 ? -0.65 : 0;
+          const roadBonus = (world.infra[nz * MAP_SIZE + nx] === 1 || world.infra[nz * MAP_SIZE + nx] === 3) ? -0.65 : 0;
           const score = remDist + roadBonus + Math.abs(off) * 0.22;
           if (score < bestScore) {
             bestScore = score;
@@ -10752,16 +11250,42 @@
         this.scene.add(this.treeTrunkMesh);
         this.scene.add(this.treeTopMesh);
 
-        // Instanced Roads & Walls
+        // Instanced Auto-Tiled Roads (6 canonical shapes with crisp stone curb borders) & Walls
         const infraCap = this.isTouchDevice ? 8000 : 10000;
-        const roadGeo = new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.14, TILE_SIZE * 0.98);
-        const roadMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.road, roughness: 0.88, flatShading: true });
-        this.attachFogShader(roadMat, 'road');
-        this.roadMesh = new THREE.InstancedMesh(roadGeo, roadMat, infraCap);
-        this.roadMesh.receiveShadow = !this.isSoftwareGl;
-        this.roadMesh.frustumCulled = false;
-        this.roadMesh.count = 0;
-        this.scene.add(this.roadMesh);
+        const roadGeo = new THREE.BoxGeometry(TILE_SIZE * 1.00, 0.16, TILE_SIZE * 1.00);
+        this.roadAutoOrder = ['iso', 'end', 'straight', 'corner', 't', 'cross'];
+        this.roadAutoMeshes = {};
+        const perShapeCap = { iso: 2000, end: 2500, straight: 5500, corner: 2500, t: 2500, cross: 3000 };
+        for (const shape of this.roadAutoOrder) {
+          const rMat = new THREE.MeshStandardMaterial({
+            map: this.atlas.textures.roadAuto[shape],
+            roughness: 0.88,
+            flatShading: true
+          });
+          this.attachFogShader(rMat, `road_${shape}`);
+          const mesh = new THREE.InstancedMesh(roadGeo, rMat, perShapeCap[shape]);
+          mesh.receiveShadow = !this.isSoftwareGl;
+          mesh.frustumCulled = false;
+          mesh.count = 0;
+          this.scene.add(mesh);
+          this.roadAutoMeshes[shape] = mesh;
+        }
+        this.roadMesh = this.roadAutoMeshes.cross;
+
+        // Composite 3D Bridges Group (deck + piers every 3 tiles + outer railings)
+        this.bridgeGroup = new THREE.Group();
+        this.scene.add(this.bridgeGroup);
+        this._bridgeVersionSig = '';
+        this.bridgeMats = {
+          deck: new THREE.MeshStandardMaterial({ map: this.atlas.textures.bridgeDeck, roughness: 0.82, flatShading: true }),
+          pier: new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, color: 0x9b9284, roughness: 0.92, flatShading: true }),
+          rail: new THREE.MeshStandardMaterial({ color: 0x7e3828, roughness: 0.65, flatShading: true }),
+          cap:  new THREE.MeshStandardMaterial({ color: 0xc9a34c, roughness: 0.42, metalness: 0.35, flatShading: true })
+        };
+        this.attachFogShader(this.bridgeMats.deck, 'br_deck');
+        this.attachFogShader(this.bridgeMats.pier, 'br_pier');
+        this.attachFogShader(this.bridgeMats.rail, 'br_rail');
+        this.attachFogShader(this.bridgeMats.cap, 'br_cap');
 
         const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.96, 2.3, TILE_SIZE * 0.96);
         const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, roughness: 0.9, flatShading: true });
@@ -10964,6 +11488,8 @@
         this.floatGroup = new THREE.Group();
         this.scene.add(this.floatGroup);
         this.floatSprites = [];
+
+        this.detectRingSprites = [];
       }
 
       initRainSystem() {
@@ -11556,7 +12082,8 @@
         if (this.waterBlockMesh) this.waterBlockMesh.visible = !isOverview;
         this.treeTrunkMesh.visible = !isOverview;
         this.treeTopMesh.visible = !isOverview;
-        this.roadMesh.visible = !isOverview;
+        for (const sh of this.roadAutoOrder) this.roadAutoMeshes[sh].visible = !isOverview;
+        if (this.bridgeGroup) this.bridgeGroup.visible = !isOverview;
         this.wallMesh.visible = !isOverview;
         this.aptitudeMesh.visible = !isOverview;
         if (this.fogShroudMesh) this.fogShroudMesh.position.y = isOverview ? 0.9 : 2.35;
@@ -11566,14 +12093,17 @@
           this.waterBlockMesh.count = 0;
           this.treeTrunkMesh.count = 0;
           this.treeTopMesh.count = 0;
-          this.roadMesh.count = 0;
+          for (const sh of this.roadAutoOrder) this.roadAutoMeshes[sh].count = 0;
           this.wallMesh.count = 0;
           this.aptitudeMesh.count = 0;
           return;
         }
 
+        this.syncBridges();
+
         const counts = { swamp: 0, plains: 0, sand: 0, forestFloor: 0, rock: 0, snow: 0, seabed: 0 };
-        let waterCount = 0, treeCount = 0, roadCount = 0, wallCount = 0, aptCount = 0;
+        const roadCounts = { iso: 0, end: 0, straight: 0, corner: 0, t: 0, cross: 0 };
+        let waterCount = 0, treeCount = 0, wallCount = 0, aptCount = 0;
         const sm = this.surfaceMeshes;
         const col = this.blockTmpColor;
         const baseBottomY = -3.0;
@@ -11697,12 +12227,44 @@
             }
 
             const inf = world.infra[idx];
-            if (inf === 1 && roadCount < this.roadMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, hY + 0.07, wz);
-              this.dummy.scale.set(1, 1, 1);
-              this.dummy.rotation.set(0, 0, 0);
-              this.dummy.updateMatrix();
-              this.roadMesh.setMatrixAt(roadCount++, this.dummy.matrix);
+            if (inf === 1) {
+              // Auto-tiling cardinal connection mask (connects seamlessly to adjacent roads AND bridges)
+              const isConn = (tx, tz) => {
+                if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return false;
+                const ti = world.infra[tz * MAP_SIZE + tx];
+                return ti === 1 || ti === 3;
+              };
+              const mask = (isConn(gx, gz - 1) ? 1 : 0)
+                | (isConn(gx + 1, gz) ? 2 : 0)
+                | (isConn(gx, gz + 1) ? 4 : 0)
+                | (isConn(gx - 1, gz) ? 8 : 0);
+              let shape = 'iso', rotY = 0;
+              switch (mask) {
+                case 0:  shape = 'iso';      rotY = 0; break;
+                case 1:  shape = 'end';      rotY = 0; break;
+                case 2:  shape = 'end';      rotY = -Math.PI * 0.5; break;
+                case 4:  shape = 'end';      rotY = Math.PI; break;
+                case 8:  shape = 'end';      rotY = Math.PI * 0.5; break;
+                case 5:  shape = 'straight'; rotY = 0; break;
+                case 10: shape = 'straight'; rotY = Math.PI * 0.5; break;
+                case 3:  shape = 'corner';   rotY = 0; break;
+                case 6:  shape = 'corner';   rotY = -Math.PI * 0.5; break;
+                case 12: shape = 'corner';   rotY = Math.PI; break;
+                case 9:  shape = 'corner';   rotY = Math.PI * 0.5; break;
+                case 11: shape = 't';        rotY = 0; break;
+                case 7:  shape = 't';        rotY = -Math.PI * 0.5; break;
+                case 14: shape = 't';        rotY = Math.PI; break;
+                case 13: shape = 't';        rotY = Math.PI * 0.5; break;
+                case 15: shape = 'cross';    rotY = 0; break;
+              }
+              const rMesh = this.roadAutoMeshes[shape];
+              if (roadCounts[shape] < rMesh.instanceMatrix.count) {
+                this.dummy.position.set(wx, hY + 0.08, wz);
+                this.dummy.scale.set(1, 1, 1);
+                this.dummy.rotation.set(0, rotY, 0);
+                this.dummy.updateMatrix();
+                rMesh.setMatrixAt(roadCounts[shape]++, this.dummy.matrix);
+              }
             } else if (inf === 2 && wallCount < this.wallMesh.instanceMatrix.count) {
               this.dummy.position.set(wx, hY + 1.15, wz);
               this.dummy.scale.set(1, 1, 1);
@@ -11733,12 +12295,116 @@
         this.treeTrunkMesh.instanceMatrix.needsUpdate = true;
         this.treeTopMesh.count = treeCount;
         this.treeTopMesh.instanceMatrix.needsUpdate = true;
-        this.roadMesh.count = roadCount;
-        this.roadMesh.instanceMatrix.needsUpdate = true;
+        for (const sh of this.roadAutoOrder) {
+          this.roadAutoMeshes[sh].count = roadCounts[sh];
+          this.roadAutoMeshes[sh].instanceMatrix.needsUpdate = true;
+        }
         this.wallMesh.count = wallCount;
         this.wallMesh.instanceMatrix.needsUpdate = true;
         this.aptitudeMesh.count = aptCount;
         this.aptitudeMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      syncBridges() {
+        const bridges = this.world.bridges || [];
+        const sig = bridges.map((b) => `${b.id}:${b.tiles.length}`).join(',');
+        if (sig === this._bridgeVersionSig) return;
+        this._bridgeVersionSig = sig;
+        while (this.bridgeGroup.children.length > 0) {
+          const ch = this.bridgeGroup.children.pop();
+          this.bridgeGroup.remove(ch);
+        }
+        const heights = this.world.height;
+        const deckMat = this.bridgeMats.deck;
+        const pierMat = this.bridgeMats.pier;
+        const railMat = this.bridgeMats.rail;
+        const capMat = this.bridgeMats.cap;
+
+        for (const br of bridges) {
+          const g = new THREE.Group();
+          const deckTopY = elevToWorldY(br.deckElev) + 0.24;
+          const deckThick = 0.34;
+          const isX = br.axis === 'x';
+          const lenWorld = br.length * TILE_SIZE;
+          const widWorld = br.width * TILE_SIZE;
+          const cx = (br.startX + (isX ? br.length : br.width) * 0.5) * TILE_SIZE;
+          const cz = (br.startZ + (isX ? br.width : br.length) * 0.5) * TILE_SIZE;
+
+          // Bridge deck plank slab
+          const deckGeo = this.getCachedBoxGeo(isX ? lenWorld : widWorld, deckThick, isX ? widWorld : lenWorld);
+          const deck = new THREE.Mesh(deckGeo, deckMat);
+          deck.position.set(cx, deckTopY - deckThick * 0.5, cz);
+          deck.receiveShadow = !this.isSoftwareGl;
+          deck.castShadow = !this.isSoftwareGl;
+          g.add(deck);
+
+          // Bridge piers (橋脚) every 3 tiles along bridge length, cleanly aligned across width
+          const minLong = isX ? br.startX : br.startZ;
+          const perpBase = isX ? br.startZ : br.startX;
+          for (let step = 0; step < br.length; step++) {
+            const isPierStep = (step % 3 === 0) && step > 0 && step < br.length - 1;
+            const isShortMid = br.length === 3 && step === 1;
+            if (!isPierStep && !isShortMid) continue;
+            const lp = minLong + step;
+            for (let lane = 0; lane < br.width; lane++) {
+              const pp = perpBase + lane;
+              const gx = isX ? lp : pp;
+              const gz = isX ? pp : lp;
+              const groundY = elevToWorldY(heights[gz * MAP_SIZE + gx]) - 0.5;
+              const pierH = Math.max(0.8, (deckTopY - deckThick) - groundY);
+              const px = (gx + 0.5) * TILE_SIZE;
+              const pz = (gz + 0.5) * TILE_SIZE;
+              const pier = new THREE.Mesh(this.getCachedBoxGeo(0.58, pierH, 0.58), pierMat);
+              pier.position.set(px, groundY + pierH * 0.5, pz);
+              pier.castShadow = !this.isSoftwareGl;
+              g.add(pier);
+              // Stone collar beam linking aligned piers at deck underside
+              const cap = new THREE.Mesh(this.getCachedBoxGeo(isX ? 0.78 : TILE_SIZE * 0.96, 0.24, isX ? TILE_SIZE * 0.96 : 0.78), pierMat);
+              cap.position.set(px, deckTopY - deckThick - 0.12, pz);
+              g.add(cap);
+            }
+          }
+
+          // Side safety railings (柵) along outer longitudinal edges only
+          const railH = 0.76;
+          const edgeOffset = widWorld * 0.5 - 0.12;
+          for (const side of [-1, 1]) {
+            const railX = isX ? cx : cx + side * edgeOffset;
+            const railZ = isX ? cz + side * edgeOffset : cz;
+            const topRail = new THREE.Mesh(this.getCachedBoxGeo(isX ? lenWorld : 0.16, 0.14, isX ? 0.16 : lenWorld), railMat);
+            topRail.position.set(railX, deckTopY + railH, railZ);
+            g.add(topRail);
+            const midRail = new THREE.Mesh(this.getCachedBoxGeo(isX ? lenWorld : 0.12, 0.10, isX ? 0.12 : lenWorld), railMat);
+            midRail.position.set(railX, deckTopY + railH * 0.5, railZ);
+            g.add(midRail);
+
+            // Posts every tile + decorative gold finials at bridge ends & every 3 tiles
+            for (let step = 0; step <= br.length; step++) {
+              const postDist = (minLong + step) * TILE_SIZE;
+              const px = isX ? postDist : railX;
+              const pz = isX ? railZ : postDist;
+              const isMajor = step === 0 || step === br.length || step % 3 === 0;
+              const ph = isMajor ? railH + 0.26 : railH + 0.12;
+              const post = new THREE.Mesh(this.getCachedBoxGeo(isMajor ? 0.24 : 0.16, ph, isMajor ? 0.24 : 0.16), railMat);
+              post.position.set(px, deckTopY + ph * 0.5, pz);
+              g.add(post);
+              if (isMajor) {
+                const finial = new THREE.Mesh(this.getCachedBoxGeo(0.28, 0.14, 0.28), capMat);
+                finial.position.set(px, deckTopY + ph + 0.06, pz);
+                g.add(finial);
+              }
+            }
+          }
+          this.bridgeGroup.add(g);
+        }
+      }
+
+      getActorGroundY(gx, gz) {
+        const idx = gz * MAP_SIZE + gx;
+        if (this.world.infra[idx] === 3 && this.world.bridgeElev && this.world.bridgeElev[idx] >= 0) {
+          return elevToWorldY(this.world.bridgeElev[idx]) + 0.24;
+        }
+        return elevToWorldY(this.world.height[idx]);
       }
 
       updateBuildingsAndCitizens(uiState) {
@@ -11828,6 +12494,17 @@
         let selCitizenData = null;
         const activeSwordBubbles = [];
 
+        const activeDetectRings = [];
+        const isFriendlyNation = (nId) => {
+          if (nId === undefined || nId === null || nId < 0) return false;
+          const fn = world.foreignSettlements.find((s) => s.id === nId);
+          return Boolean(fn && (fn.tradeActive || fn.allied || fn.militaryAllied));
+        };
+        const isTileForest = (gx, gz) => {
+          const ti = gz * MAP_SIZE + gx;
+          return world.biome[ti] === BIOME.FOREST || (world.surface && world.surface[ti] === SURFACE.FOREST);
+        };
+
         for (let i = 0; i < this.citizenSprites.length; i++) {
           const sp = this.citizenSprites[i];
           if (i >= world.citizens.length) {
@@ -11841,13 +12518,19 @@
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.z)));
-          if (c.isForeign && world.fogOfWar[gz * MAP_SIZE + gx] === 1) {
-            sp.visible = false;
-            continue;
+          const inFog = world.fogOfWar[gz * MAP_SIZE + gx] === 1;
+          const isDet = (c.detectedTimer || 0) > 0;
+          if (c.isForeign) {
+            const friendly = isFriendlyNation(c.nationId);
+            const inForest = isTileForest(gx, gz);
+            if (!isDet && (inFog || (inForest && !friendly))) {
+              sp.visible = false;
+              continue;
+            }
           }
           sp.visible = true;
           sp.userData = { kind: 'citizen', citizenId: c.id };
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const gy = this.getActorGroundY(gx, gz);
           const bob = (c.state === 'TO_BUILD' || c.state === 'TO_WORK' || c.state === 'TO_HOME' || c.state === 'TEMP_MOVE' || c.state === 'TO_SHOP' || c.state === 'COMBAT')
             ? Math.abs(Math.sin(nowMs * 0.012 + i)) * 0.14 : 0;
           const wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
@@ -11856,7 +12539,13 @@
           const isSel = uiState.selectedEntity && uiState.selectedEntity.kind === 'citizen' && uiState.selectedEntity.id === c.id;
           const cargoScale = (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 1.08 : 1.0;
           sp.scale.set((isSel ? 1.45 : 1.2) * cargoScale, (isSel ? 2.15 : 1.8) * cargoScale, 1);
-          sp.material.color.setHex((!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 0xffe8a3 : 0xffffff);
+          sp.material.color.setHex(
+            (c.isForeign && isDet) ? 0xffe0a0
+              : (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 0xffe8a3 : 0xffffff
+          );
+          if (c.isForeign && isDet && (isTileForest(gx, gz) || inFog)) {
+            activeDetectRings.push({ wx, wy: gy + 1.0 + bob, wz, color: 0xffd268 });
+          }
 
           if (!c.isForeign && c.alertBubbleTimer > 0) {
             activeSwordBubbles.push({ wx, wy: gy + 2.55 + bob, wz });
@@ -11903,7 +12592,7 @@
           }
         }
 
-        // Bandits (hidden while in unexplored Fog of War)
+        // Bandits (hidden in Fog of War AND concealed in FOREST unless watchtower-detected)
         const bandits = world.bandits || [];
         while (this.banditSprites.length < bandits.length) {
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.bandit, transparent: true }));
@@ -11917,16 +12606,26 @@
           const bd = bandits[i];
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(bd.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(bd.z)));
-          if (bd.x < bnd.minX - 2 || bd.x > bnd.maxX + 2 || bd.z < bnd.minZ - 2 || bd.z > bnd.maxZ + 2 || world.fogOfWar[gz * MAP_SIZE + gx] === 1) {
+          const inFog = world.fogOfWar[gz * MAP_SIZE + gx] === 1;
+          const inForest = isTileForest(gx, gz);
+          const isDet = (bd.detectedTimer || 0) > 0;
+          if (bd.x < bnd.minX - 2 || bd.x > bnd.maxX + 2 || bd.z < bnd.minZ - 2 || bd.z > bnd.maxZ + 2 || (!isDet && (inFog || inForest))) {
             sp.visible = false;
             continue;
           }
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const gy = this.getActorGroundY(gx, gz);
+          const bob = Math.abs(Math.sin(nowMs * 0.013 + i)) * 0.14;
           sp.visible = true;
-          sp.position.set(bd.x * TILE_SIZE, gy + 0.95 + Math.abs(Math.sin(nowMs * 0.013 + i)) * 0.14, bd.z * TILE_SIZE);
+          sp.material.color.setHex(isDet ? 0xffa08a : 0xffffff);
+          sp.material.depthTest = !(isDet && (inForest || inFog));
+          sp.renderOrder = isDet ? 9 : 0;
+          sp.position.set(bd.x * TILE_SIZE, gy + 0.95 + bob, bd.z * TILE_SIZE);
+          if (isDet && (inForest || inFog)) {
+            activeDetectRings.push({ wx: bd.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: bd.z * TILE_SIZE, color: 0xff6247 });
+          }
         }
 
-        // Rebels
+        // Rebels (hidden in FOREST unless watchtower-detected)
         const activeRebels = [];
         for (const rg of (world.revoltGroups || [])) {
           for (const rb of rg.members) activeRebels.push(rb);
@@ -11947,12 +12646,26 @@
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(rb.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(rb.z)));
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const inFog = world.fogOfWar[gz * MAP_SIZE + gx] === 1;
+          const inForest = isTileForest(gx, gz);
+          const isDet = (rb.detectedTimer || 0) > 0;
+          if (!isDet && inForest) {
+            sp.visible = false;
+            continue;
+          }
+          const gy = this.getActorGroundY(gx, gz);
+          const bob = Math.abs(Math.sin(nowMs * 0.014 + i)) * 0.14;
           sp.visible = true;
-          sp.position.set(rb.x * TILE_SIZE, gy + 0.92 + Math.abs(Math.sin(nowMs * 0.014 + i)) * 0.14, rb.z * TILE_SIZE);
+          sp.material.color.setHex(isDet ? 0xffa08a : 0xffffff);
+          sp.material.depthTest = !(isDet && (inForest || inFog));
+          sp.renderOrder = isDet ? 9 : 0;
+          sp.position.set(rb.x * TILE_SIZE, gy + 0.92 + bob, rb.z * TILE_SIZE);
+          if (isDet && (inForest || inFog)) {
+            activeDetectRings.push({ wx: rb.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: rb.z * TILE_SIZE, color: 0xff6247 });
+          }
         }
 
-        // Foreign Diplomatic Envoys
+        // Foreign Diplomatic Envoys (visible in forest only if trade/allied or watchtower-detected)
         const fEnvoys = world.foreignEnvoys || [];
         while (this.foreignEnvoySprites.length < fEnvoys.length) {
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.envoy, transparent: true }));
@@ -11966,13 +12679,24 @@
           const fe = fEnvoys[i];
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fe.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fe.z)));
-          if (fe.x < bnd.minX - 2 || fe.x > bnd.maxX + 2 || fe.z < bnd.minZ - 2 || fe.z > bnd.maxZ + 2 || world.fogOfWar[gz * MAP_SIZE + gx] === 1) {
+          const inFog = world.fogOfWar[gz * MAP_SIZE + gx] === 1;
+          const inForest = isTileForest(gx, gz);
+          const friendly = isFriendlyNation(fe.nationId);
+          const isDet = (fe.detectedTimer || 0) > 0;
+          if (fe.x < bnd.minX - 2 || fe.x > bnd.maxX + 2 || fe.z < bnd.minZ - 2 || fe.z > bnd.maxZ + 2 || (!isDet && (inFog || (inForest && !friendly)))) {
             sp.visible = false;
             continue;
           }
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const gy = this.getActorGroundY(gx, gz);
+          const bob = Math.abs(Math.sin(nowMs * 0.011 + i)) * 0.14;
           sp.visible = true;
-          sp.position.set(fe.x * TILE_SIZE, gy + 0.95 + Math.abs(Math.sin(nowMs * 0.011 + i)) * 0.14, fe.z * TILE_SIZE);
+          sp.material.color.setHex(isDet ? 0xffe0a0 : 0xffffff);
+          sp.material.depthTest = !(isDet && (inForest || inFog));
+          sp.renderOrder = isDet ? 9 : 0;
+          sp.position.set(fe.x * TILE_SIZE, gy + 0.95 + bob, fe.z * TILE_SIZE);
+          if (isDet && (inForest || inFog)) {
+            activeDetectRings.push({ wx: fe.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: fe.z * TILE_SIZE, color: 0xffd268 });
+          }
         }
 
         if (!selCitizenVisible) {
@@ -11980,7 +12704,7 @@
         }
         if (selCitizenData && selCitizenData.tempOrder) {
           const ord = selCitizenData.tempOrder;
-          const oy = elevToWorldY(world.height[ord.gz * MAP_SIZE + ord.gx]);
+          const oy = this.getActorGroundY(ord.gx, ord.gz);
           this.tempOrderMarker.visible = true;
           this.tempOrderMarker.position.set(ord.x * TILE_SIZE, oy + 0.15, ord.z * TILE_SIZE);
           const pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.008);
@@ -11989,12 +12713,26 @@
           this.tempOrderMarker.visible = false;
         }
 
-        // Sync Migrant Group Sprites & Floating "!" Alert Bubbles
+        // Sync Migrant Group Sprites & Floating "!" Alert Bubbles (forest stealth unless trade/allied or watchtower-detected)
         const activeMembers = [];
         const activeAlerts = [];
         for (const g of world.migrantGroups) {
           if (g.state === 'DONE') continue;
           const gxBase = g.x, gzBase = g.z;
+          const gGx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(gxBase)));
+          const gGz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(gzBase)));
+          const gFriendly = isFriendlyNation(g.originNationId);
+          const gDet = (g.detectedTimer || 0) > 0;
+          const gInForest = isTileForest(gGx, gGz);
+          const gInFog = world.fogOfWar[gGz * MAP_SIZE + gGx] === 1;
+          const gHidden = !gDet && (gInFog || (gInForest && !gFriendly));
+          if (gHidden) continue;
+
+          if (gDet && (gInForest || gInFog)) {
+            const gGy = this.getActorGroundY(gGx, gGz);
+            activeDetectRings.push({ wx: gxBase * TILE_SIZE, wy: gGy + 1.05, wz: gzBase * TILE_SIZE, color: 0xffd268 });
+          }
+
           for (let mi = 0; mi < g.members.length; mi++) {
             const off = g.offsets[mi] || { dx: 0, dz: 0 };
             activeMembers.push({
@@ -12003,7 +12741,8 @@
               x: gxBase + off.dx,
               z: gzBase + off.dz,
               moving: g.state === 'APPROACHING' || g.state === 'LEAVING',
-              phase: mi
+              phase: mi,
+              highlighted: gDet && (gInForest || gInFog)
             });
           }
           if (g.state === 'APPROACHING' || g.state === 'WAITING') {
@@ -12036,14 +12775,42 @@
           sp.userData = { kind: 'migrant', groupId: m.groupId };
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.z)));
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const gy = this.getActorGroundY(gx, gz);
           const bob = m.moving ? Math.abs(Math.sin(nowMs * 0.011 + m.phase)) * 0.14 : 0;
+          sp.material.color.setHex(m.highlighted ? 0xffe0a0 : 0xffffff);
+          sp.material.depthTest = !m.highlighted;
+          sp.renderOrder = m.highlighted ? 9 : 0;
           sp.position.set(m.x * TILE_SIZE, gy + 0.92 + bob, m.z * TILE_SIZE);
           const tex = this.atlas.textures.citizens[m.prof] || this.atlas.textures.citizens.unemployed;
           if (sp.material.map !== tex) {
             sp.material.map = tex;
             sp.material.needsUpdate = true;
           }
+        }
+
+        // Watchtower detection reticle rings (visible through forest canopy / fog)
+        while (this.detectRingSprites.length < activeDetectRings.length) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: this.atlas.textures.detectRing,
+            transparent: true,
+            depthTest: false
+          }));
+          sp.renderOrder = 10;
+          this.banditGroup.add(sp);
+          this.detectRingSprites.push(sp);
+        }
+        const ringPulse = 1.9 + Math.sin(nowMs * 0.01) * 0.25;
+        for (let i = 0; i < this.detectRingSprites.length; i++) {
+          const sp = this.detectRingSprites[i];
+          if (i >= activeDetectRings.length) {
+            sp.visible = false;
+            continue;
+          }
+          const dr = activeDetectRings[i];
+          sp.visible = true;
+          sp.material.color.setHex(dr.color);
+          sp.scale.set(ringPulse, ringPulse, 1);
+          sp.position.set(dr.wx, dr.wy, dr.wz);
         }
 
         while (this.alertSprites.length < activeAlerts.length) {
@@ -12067,7 +12834,7 @@
           sp.userData = { kind: 'alert', groupId: a.groupId };
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(a.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(a.z)));
-          const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+          const gy = this.getActorGroundY(gx, gz);
           const hover = Math.sin(nowMs * 0.0055 + a.groupId) * 0.22;
           sp.position.set(a.x * TILE_SIZE, gy + 2.85 + hover, a.z * TILE_SIZE);
         }
@@ -12184,6 +12951,8 @@
         clearPool(this.migrantGroup, this.migrantSprites);
         clearPool(this.migrantGroup, this.alertSprites);
         clearPool(this.floatGroup, this.floatSprites);
+        clearPool(this.banditGroup, this.detectRingSprites);
+        this._bridgeVersionSig = '__dirty__';
 
         this.world = newWorld;
 
@@ -12412,9 +13181,54 @@
           return;
         }
         this.cursorLine.visible = false;
+        if (placingId === 'bridge') {
+          const w = Math.max(1, Math.min(4, uiState.bridgeWidth || 1));
+          const anchor = uiState.bridgeDraft || { startGx: hoverTile.gx, startGz: hoverTile.gz, endGx: hoverTile.gx, endGz: hoverTile.gz };
+          const endX = uiState.bridgeDraft && uiState.bridgeDraft.locked ? uiState.bridgeDraft.endGx : hoverTile.gx;
+          const endZ = uiState.bridgeDraft && uiState.bridgeDraft.locked ? uiState.bridgeDraft.endGz : hoverTile.gz;
+          const check = uiState.bridgeDraft
+            ? sim.canPlaceBridgeSpan(anchor.startGx, anchor.startGz, endX, endZ, w, false)
+            : { ok: true, span: sim.computeBridgeSpan(hoverTile.gx, hoverTile.gz, hoverTile.gx, hoverTile.gz, w) };
+          const previewSpan = check.span || sim.computeBridgeSpan(anchor.startGx, anchor.startGz, endX, endZ, w);
+          this.ghostMat.color.setHex(check.ok ? 0x4ca66d : 0xc44a3c);
+          let count = 0;
+          const previewY = check.deckElev !== undefined ? elevToWorldY(check.deckElev) + 0.34 : null;
+          for (const t of previewSpan.tiles) {
+            if (count >= 200) break;
+            if (t.gx < 0 || t.gz < 0 || t.gx >= MAP_SIZE || t.gz >= MAP_SIZE) continue;
+            const th = previewY !== null ? previewY : elevToWorldY(this.world.height[t.gz * MAP_SIZE + t.gx]) + 0.24;
+            this.dummy.position.set(t.gx * TILE_SIZE + TILE_SIZE * 0.5, th, t.gz * TILE_SIZE + TILE_SIZE * 0.5);
+            this.dummy.scale.set(1, 1, 1);
+            this.dummy.updateMatrix();
+            this.ghostMesh.setMatrixAt(count++, this.dummy.matrix);
+          }
+          this.ghostMesh.count = count;
+          this.ghostMesh.instanceMatrix.needsUpdate = true;
+          return;
+        }
         const def = BUILDINGS[placingId];
         const { w, h } = sim.getRotatedDims(def, rot);
-        const valid = sim.canPlaceAt(placingId, hoverTile.gx, hoverTile.gz, rot, placingId === 'road').ok;
+        if (placingId === 'road') {
+          const rw = Math.max(1, Math.min(3, uiState.roadWidth || 1));
+          const valid = sim.canPlaceAt('road', hoverTile.gx, hoverTile.gz, 0, true).ok;
+          this.ghostMat.color.setHex(valid ? 0x4ca66d : 0xc44a3c);
+          let count = 0;
+          const offStart = -Math.floor((rw - 1) / 2);
+          for (let k = 0; k < rw; k++) {
+            const tx = hoverTile.gx + (rot % 2 === 1 ? 0 : offStart + k);
+            const tz = hoverTile.gz + (rot % 2 === 1 ? offStart + k : 0);
+            if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
+            const th = elevToWorldY(this.world.height[tz * MAP_SIZE + tx]);
+            this.dummy.position.set(tx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.16, tz * TILE_SIZE + TILE_SIZE * 0.5);
+            this.dummy.scale.set(1, 1, 1);
+            this.dummy.updateMatrix();
+            this.ghostMesh.setMatrixAt(count++, this.dummy.matrix);
+          }
+          this.ghostMesh.count = count;
+          this.ghostMesh.instanceMatrix.needsUpdate = true;
+          return;
+        }
+        const valid = sim.canPlaceAt(placingId, hoverTile.gx, hoverTile.gz, rot, false).ok;
         this.ghostMat.color.setHex(valid ? 0x4ca66d : 0xc44a3c);
 
         let count = 0;
@@ -13113,6 +13927,8 @@
       btnQuickPlaceCapital: document.getElementById('btnQuickPlaceCapital'),
       placementBar: document.getElementById('placementBar'),
       placementText: document.getElementById('placementText'),
+      widthSelectorGroup: document.getElementById('widthSelectorGroup'),
+      btnWidth4: document.getElementById('btnWidth4'),
       btnCommitStaging: document.getElementById('btnCommitStaging'),
       btnRotateBuilding: document.getElementById('btnRotateBuilding'),
       btnCancelPlacement: document.getElementById('btnCancelPlacement'),
@@ -13364,6 +14180,9 @@
       stagedRoads: new Map(),
       stagedBuilding: null,
       roadStrokeMode: 'add',
+      roadWidth: 1,
+      bridgeWidth: 1,
+      bridgeDraft: null,
       pendingDemolishId: null,
       detailId: null,
       selectedEntity: null, // { kind: 'building' | 'citizen', id }
@@ -13565,6 +14384,7 @@
       uiState.scoutPinMode = false;
       uiState.stagedRoads.clear();
       uiState.stagedBuilding = null;
+      uiState.bridgeDraft = null;
       uiState.demolishMode = false;
       dom.btnDemolish.classList.remove('demolish-on');
       updateHUD();
@@ -13593,11 +14413,36 @@
       const roofCol = def.id === 'suiden' ? '#63854d' : def.id === 'ichiba' ? '#b8863d' : '#3a414d';
 
       if (def.id === 'road') {
-        ctx.fillStyle = '#756f64';
-        ctx.fillRect(cx - 20 * scale, cy - 8 * scale, 40 * scale, 16 * scale);
-        ctx.fillStyle = '#8f887b';
-        ctx.fillRect(cx - 16 * scale, cy - 5 * scale, 14 * scale, 5 * scale);
-        ctx.fillRect(cx + 2 * scale, cy + 1 * scale, 14 * scale, 5 * scale);
+        ctx.fillStyle = '#4a453d';
+        ctx.fillRect(cx - 21 * scale, cy - 9 * scale, 42 * scale, 18 * scale);
+        ctx.fillStyle = '#a89f8d';
+        ctx.fillRect(cx - 20 * scale, cy - 8 * scale, 40 * scale, 2 * scale);
+        ctx.fillRect(cx - 20 * scale, cy + 6 * scale, 40 * scale, 2 * scale);
+        ctx.fillStyle = '#7e786b';
+        ctx.fillRect(cx - 20 * scale, cy - 6 * scale, 40 * scale, 12 * scale);
+        ctx.fillStyle = '#928b7c';
+        ctx.fillRect(cx - 16 * scale, cy - 4 * scale, 14 * scale, 3 * scale);
+        ctx.fillRect(cx + 2 * scale, cy + 1 * scale, 14 * scale, 3 * scale);
+      } else if (def.id === 'bridge') {
+        // Water underneath
+        ctx.fillStyle = '#5ac5ef';
+        ctx.fillRect(cx - 26 * scale, cy + 2 * scale, 52 * scale, 14 * scale);
+        // Stone piers
+        ctx.fillStyle = '#9b9284';
+        ctx.fillRect(cx - 14 * scale, cy - 2 * scale, 6 * scale, 18 * scale);
+        ctx.fillRect(cx + 8 * scale, cy - 2 * scale, 6 * scale, 18 * scale);
+        // Timber deck
+        ctx.fillStyle = '#7c5d3f';
+        ctx.fillRect(cx - 24 * scale, cy - 6 * scale, 48 * scale, 6 * scale);
+        // Vermilion railings & gold finials
+        ctx.fillStyle = '#7e3828';
+        ctx.fillRect(cx - 24 * scale, cy - 14 * scale, 48 * scale, 2 * scale);
+        ctx.fillRect(cx - 22 * scale, cy - 14 * scale, 3 * scale, 9 * scale);
+        ctx.fillRect(cx - 2 * scale, cy - 14 * scale, 3 * scale, 9 * scale);
+        ctx.fillRect(cx + 19 * scale, cy - 14 * scale, 3 * scale, 9 * scale);
+        ctx.fillStyle = '#c9a34c';
+        ctx.fillRect(cx - 22 * scale, cy - 16 * scale, 3 * scale, 2 * scale);
+        ctx.fillRect(cx + 19 * scale, cy - 16 * scale, 3 * scale, 2 * scale);
       } else if (def.id === 'wall') {
         ctx.fillStyle = '#8c8374';
         ctx.fillRect(cx - 18 * scale, cy - 22 * scale, 36 * scale, 22 * scale);
@@ -14177,6 +15022,23 @@
           audio.playError();
           uiController.showNotice(res.reason);
         }
+      } else if (uiState.placingId === 'bridge') {
+        if (!uiState.bridgeDraft || !uiState.bridgeDraft.locked) {
+          audio.playError();
+          uiController.showNotice('橋の起点と終点を一直線に指定してください');
+          return;
+        }
+        const d = uiState.bridgeDraft;
+        const res = sim.placeBridgeSpan(d.startGx, d.startGz, d.endGx, d.endGz, uiState.bridgeWidth || 1);
+        if (res.ok) {
+          uiState.bridgeDraft = null;
+          sceneRenderer.forceTerrainRefresh();
+          uiController.showNotice(`橋（幅${uiState.bridgeWidth || 1}・${res.count}マス）を架設しました（銭 -${res.cost}）`);
+          updateHUD();
+        } else {
+          audio.playError();
+          uiController.showNotice(res.reason);
+        }
       } else if (uiState.stagedBuilding) {
         const sb = uiState.stagedBuilding;
         if (uiState.relocatingBuildingId !== null && uiState.relocatingBuildingId !== undefined) {
@@ -14387,24 +15249,57 @@
 
       // Staging & Placement Control Bar + Touch Staging Row
       const hasRoadReady = uiState.placingId === 'road' && uiState.stagedRoads.size > 0;
-      const hasBldgReady = Boolean(uiState.placingId && uiState.placingId !== 'road' && uiState.stagedBuilding);
+      const hasBridgeReady = uiState.placingId === 'bridge' && Boolean(uiState.bridgeDraft && uiState.bridgeDraft.locked);
+      const hasBldgReady = Boolean(uiState.placingId && uiState.placingId !== 'road' && uiState.placingId !== 'bridge' && uiState.stagedBuilding);
       if (uiState.placingId) {
         const def = BUILDINGS[uiState.placingId];
         const sz = sim.getRotatedDims(def, uiState.placingRot);
         dom.placementBar.classList.add('visible');
         dom.touchStagingRow.style.display = 'flex';
-        dom.btnTouchRotate.style.display = uiState.placingId !== 'road' ? 'inline-flex' : 'none';
+        dom.btnTouchRotate.style.display = uiState.placingId !== 'bridge' ? 'inline-flex' : 'none';
+        const showWidth = uiState.placingId === 'road' || uiState.placingId === 'bridge';
+        if (dom.widthSelectorGroup) {
+          dom.widthSelectorGroup.style.display = showWidth ? 'inline-flex' : 'none';
+          const curW = uiState.placingId === 'bridge' ? (uiState.bridgeWidth || 1) : (uiState.roadWidth || 1);
+          if (dom.btnWidth4) dom.btnWidth4.style.display = uiState.placingId === 'bridge' ? 'inline-block' : 'none';
+          dom.widthSelectorGroup.querySelectorAll('button[data-span-width]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.spanWidth) === curW);
+          });
+        }
         if (uiState.placingId === 'road') {
           const cnt = uiState.stagedRoads.size;
           const totalCost = cnt * def.cost;
           dom.placementText.textContent = cnt > 0
-            ? `道仮置き: ${cnt}マス選択中 · 合計 銭${totalCost} (再選択で取消)`
-            : `道敷設: ドラッグ／タップで候補選択 (銭${def.cost}/マス)`;
+            ? `道仮置き(幅${uiState.roadWidth || 1}): ${cnt}マス選択中 · 銭${totalCost} (再選択で取消)`
+            : `道敷設(幅${uiState.roadWidth || 1}): ドラッグ／タップで候補選択 (銭${def.cost}/マス)`;
           dom.btnCommitStaging.style.display = cnt > 0 ? 'inline-block' : 'none';
           dom.btnCommitStaging.textContent = `決定 (銭${totalCost})`;
           dom.btnTouchCommit.style.display = cnt > 0 ? 'inline-flex' : 'none';
           dom.btnTouchCommit.textContent = `決定(銭${totalCost})`;
+          dom.btnRotateBuilding.style.display = 'inline-block';
+        } else if (uiState.placingId === 'bridge') {
           dom.btnRotateBuilding.style.display = 'none';
+          const bw = uiState.bridgeWidth || 1;
+          if (uiState.bridgeDraft && uiState.bridgeDraft.locked) {
+            const check = sim.canPlaceBridgeSpan(uiState.bridgeDraft.startGx, uiState.bridgeDraft.startGz, uiState.bridgeDraft.endGx, uiState.bridgeDraft.endGz, bw, false);
+            const cnt = check.span ? check.span.tiles.length : 0;
+            const totalCost = cnt * def.cost;
+            dom.placementText.textContent = check.ok
+              ? `橋仮置き(幅${bw}・${check.span.length}マス): 銭${totalCost} (再クリックで取消)`
+              : `橋エラー: ${check.reason}`;
+            dom.btnCommitStaging.style.display = check.ok ? 'inline-block' : 'none';
+            dom.btnCommitStaging.textContent = `架橋 (銭${totalCost})`;
+            dom.btnTouchCommit.style.display = check.ok ? 'inline-flex' : 'none';
+            dom.btnTouchCommit.textContent = `架橋(銭${totalCost})`;
+          } else if (uiState.bridgeDraft) {
+            dom.placementText.textContent = `橋(幅${bw}): 終点を一直線上でクリックして確定`;
+            dom.btnCommitStaging.style.display = 'none';
+            dom.btnTouchCommit.style.display = 'none';
+          } else {
+            dom.placementText.textContent = `橋架設(幅${bw}): 起点をタップ／クリック (銭${def.cost}/マス)`;
+            dom.btnCommitStaging.style.display = 'none';
+            dom.btnTouchCommit.style.display = 'none';
+          }
         } else {
           dom.btnRotateBuilding.style.display = 'inline-block';
           if (uiState.stagedBuilding) {
@@ -14420,6 +15315,7 @@
           }
         }
       } else if (uiState.demolishMode) {
+        if (dom.widthSelectorGroup) dom.widthSelectorGroup.style.display = 'none';
         dom.placementBar.classList.add('visible');
         dom.placementText.textContent = '撤去モード中: 施設・道をタップ／クリックで撤去';
         dom.btnCommitStaging.style.display = 'none';
@@ -14428,9 +15324,10 @@
         dom.btnTouchCommit.style.display = 'none';
         dom.btnTouchRotate.style.display = 'none';
       } else {
+        if (dom.widthSelectorGroup) dom.widthSelectorGroup.style.display = 'none';
         dom.placementBar.classList.remove('visible');
         dom.touchStagingRow.style.display = 'none';
-        if (hasRoadReady || hasBldgReady) {
+        if (hasRoadReady || hasBridgeReady || hasBldgReady) {
           dom.touchStagingRow.style.display = 'flex';
         }
       }
@@ -14785,8 +15682,13 @@
         sceneRenderer.resize();
       },
       rotateBuilding() {
-        if (!uiState.placingId || uiState.placingId === 'road') return;
+        if (!uiState.placingId || uiState.placingId === 'bridge') return;
         uiState.placingRot = (uiState.placingRot + 1) % 4;
+        if (uiState.placingId === 'road') {
+          audio.playClack();
+          updateHUD();
+          return;
+        }
         if (uiState.stagedBuilding) {
           const ignId = uiState.relocatingBuildingId !== null ? uiState.relocatingBuildingId : -1;
           const check = sim.canPlaceAt(uiState.stagedBuilding.type, uiState.stagedBuilding.gx, uiState.stagedBuilding.gz, uiState.placingRot, ignId !== -1, ignId);
@@ -14860,11 +15762,19 @@
           if (uiState.placingId === 'road') {
             if (!isInitialClick && key === lastPlacedTileKey) return;
             lastPlacedTileKey = key;
+            const rw = Math.max(1, Math.min(3, uiState.roadWidth || 1));
+            const offStart = -Math.floor((rw - 1) / 2);
+            const brushTiles = [];
+            for (let k = 0; k < rw; k++) {
+              const bx = hit.gx + (uiState.placingRot % 2 === 1 ? 0 : offStart + k);
+              const bz = hit.gz + (uiState.placingRot % 2 === 1 ? offStart + k : 0);
+              if (bx >= 0 && bz >= 0 && bx < MAP_SIZE && bz < MAP_SIZE) brushTiles.push({ gx: bx, gz: bz });
+            }
 
             if (isInitialClick) {
               if (uiState.stagedRoads.has(key)) {
                 uiState.roadStrokeMode = 'remove';
-                uiState.stagedRoads.delete(key);
+                for (const bt of brushTiles) uiState.stagedRoads.delete(`${bt.gx}_${bt.gz}`);
                 audio.playClack();
                 uiController.showNotice('選択した道の仮置きを取り消しました');
                 updateHUD();
@@ -14872,24 +15782,67 @@
               }
               uiState.roadStrokeMode = 'add';
             } else if (uiState.roadStrokeMode === 'remove') {
-              if (uiState.stagedRoads.has(key)) {
-                uiState.stagedRoads.delete(key);
-                audio.playClack();
-                updateHUD();
+              let removedAny = false;
+              for (const bt of brushTiles) {
+                const bk = `${bt.gx}_${bt.gz}`;
+                if (uiState.stagedRoads.has(bk)) { uiState.stagedRoads.delete(bk); removedAny = true; }
               }
+              if (removedAny) { audio.playClack(); updateHUD(); }
               return;
             }
 
-            const check = sim.canPlaceAt('road', hit.gx, hit.gz, 0, true);
-            if (check.ok) {
-              if (!uiState.stagedRoads.has(key)) {
-                uiState.stagedRoads.set(key, { gx: hit.gx, gz: hit.gz });
+            let addedAny = false;
+            let lastErr = '';
+            for (const bt of brushTiles) {
+              const bk = `${bt.gx}_${bt.gz}`;
+              const check = sim.canPlaceAt('road', bt.gx, bt.gz, 0, true);
+              if (check.ok) {
+                if (!uiState.stagedRoads.has(bk)) {
+                  uiState.stagedRoads.set(bk, { gx: bt.gx, gz: bt.gz });
+                  addedAny = true;
+                }
+              } else {
+                lastErr = check.reason;
+              }
+            }
+            if (addedAny) {
+              audio.playClack();
+              updateHUD();
+            } else if (isInitialClick && lastErr) {
+              audio.playError();
+              uiController.showNotice(lastErr);
+            }
+            return;
+          }
+
+          if (uiState.placingId === 'bridge') {
+            if (!isInitialClick) return;
+            if (!uiState.bridgeDraft || uiState.bridgeDraft.locked) {
+              // If clicking same locked endpoint, clear draft
+              if (uiState.bridgeDraft && uiState.bridgeDraft.locked && uiState.bridgeDraft.startGx === hit.gx && uiState.bridgeDraft.startGz === hit.gz) {
+                uiState.bridgeDraft = null;
                 audio.playClack();
                 updateHUD();
+                return;
               }
-            } else if (isInitialClick) {
-              audio.playError();
-              uiController.showNotice(check.reason);
+              uiState.bridgeDraft = { startGx: hit.gx, startGz: hit.gz, endGx: hit.gx, endGz: hit.gz, locked: false };
+              audio.playClack();
+              uiController.showNotice('橋の起点を指定しました。終点をクリックして一直線に確定してください');
+              updateHUD();
+            } else {
+              const bw = Math.max(1, Math.min(4, uiState.bridgeWidth || 1));
+              const check = sim.canPlaceBridgeSpan(uiState.bridgeDraft.startGx, uiState.bridgeDraft.startGz, hit.gx, hit.gz, bw, false);
+              uiState.bridgeDraft.endGx = hit.gx;
+              uiState.bridgeDraft.endGz = hit.gz;
+              uiState.bridgeDraft.locked = true;
+              if (check.ok) {
+                audio.playClack();
+                uiController.showNotice(`橋を仮置きしました（幅${bw}・長さ${check.span.length}マス · 銭${check.cost}）。「決定」で架設します`);
+              } else {
+                audio.playError();
+                uiController.showNotice(check.reason);
+              }
+              updateHUD();
             }
             return;
           }
@@ -15136,7 +16089,9 @@
           scoutMissions: clonePlain(w.scoutMissions || []),
           nextScoutMissionId: w.nextScoutMissionId || 1,
           relocateCount: w.relocateCount || 0,
-          terrainVersion: 5,
+          terrainVersion: 6,
+          bridges: clonePlain(w.bridges || []),
+          nextBridgeId: w.nextBridgeId || 1,
           nationName: w.nationName || '大皇朝',
           playerColor: w.playerColor || '#1d4d8f',
           cheats: clonePlain(w.cheats || { infiniteGold: false, revealAllFog: false }),
@@ -15202,9 +16157,18 @@
         return rc;
       });
 
+      const restoredBridges = clonePlain(st.bridges || []);
+      const restoredBridgeElev = new Float32Array(total).fill(-1);
+      for (const br of restoredBridges) {
+        for (const t of (br.tiles || [])) {
+          const ti = t.gz * MAP_SIZE + t.gx;
+          if (ti >= 0 && ti < total) restoredBridgeElev[ti] = br.deckElev;
+        }
+      }
+
       return {
         seed: st.seed,
-        terrainVersion: st.terrainVersion || 5,
+        terrainVersion: st.terrainVersion || 6,
         initialZone: st.initialZone || terrain.initialZone,
         biome: terrain.biome,
         surface: terrain.surface,
@@ -15218,6 +16182,9 @@
         buildable: terrain.buildable,
         waterAptitude: terrain.waterAptitude,
         infra,
+        bridges: restoredBridges,
+        nextBridgeId: st.nextBridgeId || (restoredBridges.length + 1),
+        bridgeElev: restoredBridgeElev,
         buildingGrid,
         biomeCounts: terrain.biomeCounts,
         buildings,
@@ -16712,6 +17679,29 @@
       cancelAllModesAndModals();
       audio.playClack();
     });
+
+    if (dom.widthSelectorGroup) {
+      dom.widthSelectorGroup.querySelectorAll('button[data-span-width]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const wVal = Math.max(1, Math.min(4, Number(btn.dataset.spanWidth) || 1));
+          if (uiState.placingId === 'bridge') {
+            uiState.bridgeWidth = Math.min(4, wVal);
+            if (uiState.bridgeDraft && uiState.bridgeDraft.locked) {
+              const check = sim.canPlaceBridgeSpan(
+                uiState.bridgeDraft.startGx, uiState.bridgeDraft.startGz,
+                uiState.bridgeDraft.endGx, uiState.bridgeDraft.endGz,
+                uiState.bridgeWidth, false
+              );
+              if (!check.ok) uiController.showNotice(check.reason);
+            }
+          } else if (uiState.placingId === 'road') {
+            uiState.roadWidth = Math.min(3, wVal);
+          }
+          audio.playClack();
+          updateHUD();
+        });
+      });
+    }
 
     if (dom.chkBuildPriority) {
       dom.chkBuildPriority.addEventListener('change', () => {
