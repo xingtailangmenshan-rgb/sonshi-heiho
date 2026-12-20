@@ -407,6 +407,182 @@
       display: flex;
       gap: 4px;
       align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* First-Person View (FPV) Mode HUD & Touch Controls */
+    body.fpv-active .bottom-dock,
+    body.fpv-active #inspectorCard,
+    body.fpv-active #placementBar,
+    body.fpv-active #touchAssistBar {
+      display: none !important;
+    }
+
+    #fpvHudOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+      display: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #fpvHudOverlay.visible {
+      display: block;
+    }
+
+    .fpv-crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(244, 207, 118, 0.85);
+      border-radius: 50%;
+      background: rgba(18, 16, 14, 0.35);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    .fpv-move-pad {
+      position: fixed;
+      left: 18px;
+      bottom: 92px;
+      width: 134px;
+      height: 134px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(24, 20, 16, 0.78) 0%, rgba(16, 14, 12, 0.62) 100%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fpv-pad-dir {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(244, 207, 118, 0.75);
+      pointer-events: none;
+    }
+
+    .fpv-pad-dir.up { top: 8px; left: 50%; transform: translateX(-50%); }
+    .fpv-pad-dir.down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .fpv-pad-dir.left { left: 10px; top: 50%; transform: translateY(-50%); }
+    .fpv-pad-dir.right { right: 10px; top: 50%; transform: translateY(-50%); }
+
+    .fpv-move-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #c9a34c, #7e5d24);
+      border: 2px solid #f5ead2;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    .fpv-right-panel {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .fpv-right-hint {
+      font-size: 11px;
+      color: var(--washi);
+      background: rgba(18, 16, 14, 0.76);
+      border: 1px solid var(--border-sumi);
+      padding: 4px 8px;
+      pointer-events: none;
+    }
+
+    .fpv-controls-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .fpv-menu-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      position: relative;
+    }
+
+    .fpv-popup-list {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      right: 0;
+      min-width: 176px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 30;
+    }
+
+    .fpv-popup-list.open {
+      display: flex;
+    }
+
+    .fpv-choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--ink-surface);
+      color: var(--washi);
+      border: 1px solid var(--border-sumi);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fpv-choice-btn:hover,
+    .fpv-choice-btn.active {
+      border-color: var(--gold);
+      background: #3a2e1a;
+      color: var(--gold-bright);
+    }
+
+    .fpv-attack-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-bright);
+      background: radial-gradient(circle, #a83328 0%, #631b15 100%);
+      color: #fff6e0;
+      font-family: 'Shippori Mincho', serif;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+      touch-action: manipulation;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fpv-attack-btn:active {
+      transform: scale(0.94);
     }
 
     /* Notice Bar */
@@ -2180,11 +2356,38 @@
   <!-- Camera & Coordinates Strip (Bottom-Left) -->
   <div class="lacquer camera-strip tabular">
     <div class="camera-actions">
+      <button type="button" class="btn-sumi" id="btnToggleViewMode">視点: 3人称</button>
       <button type="button" class="btn-sumi" id="btnToggleTerritory">領土表示</button>
       <button type="button" class="btn-sumi" id="btnToggleOverlay">適性・領地表示</button>
       <button type="button" class="btn-sumi" id="btnCenterCapital">都へ</button>
     </div>
     <div id="hoverTileInfo">座標 (250, 250) · 平地 · 標高 1.0 · 右ドラッグ:移動 / 中ドラッグ・Q/E:360°回転 / Z:取消</div>
+  </div>
+
+  <!-- First-Person View Overlay (Left: Move Pad, Right: Look, Profession Switch, Weapon List & Attack) -->
+  <div id="fpvHudOverlay" aria-label="1人称視点操作">
+    <div class="fpv-crosshair" id="fpvCrosshair"></div>
+    <div class="fpv-move-pad" id="fpvMovePad" title="移動（ドラッグ / WASD・矢印キー）">
+      <span class="fpv-pad-dir up">前</span>
+      <span class="fpv-pad-dir down">後</span>
+      <span class="fpv-pad-dir left">左</span>
+      <span class="fpv-pad-dir right">右</span>
+      <div class="fpv-move-knob" id="fpvMoveKnob"></div>
+    </div>
+    <div class="fpv-right-panel">
+      <div class="fpv-right-hint">画面右側ドラッグで視線操作 · V/ボタンで視点切替</div>
+      <div class="fpv-controls-row">
+        <div class="fpv-menu-col" id="fpvSoldierControls" style="display:none;">
+          <div class="lacquer fpv-popup-list" id="fpvWeaponList"></div>
+          <button type="button" class="btn-sumi btn-gold" id="btnFpvWeapon">武器: 長槍</button>
+        </div>
+        <div class="fpv-menu-col">
+          <div class="lacquer fpv-popup-list" id="fpvProfList"></div>
+          <button type="button" class="btn-sumi" id="btnFpvProf">職業: 無職</button>
+        </div>
+        <button type="button" class="fpv-attack-btn" id="btnFpvAttack" style="display:none;">攻撃</button>
+      </div>
+    </div>
   </div>
 
   <!-- Cities: Skylines Style Bottom Dock -->
@@ -7113,22 +7316,25 @@
         };
         const MAX_HEAD = (75 * Math.PI) / 180; // ±75 degrees
         const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT' || Boolean(c.fleeing);
-        const bodyTurnSpeed = (inCombat ? 7.2 : 3.2) * simDt;
+        const bodyTurnSpeed = (inCombat ? 10.5 : 7.5) * simDt;
 
         let desiredHead = 0;
         let bodyDesiredYaw = null;
-        if (moved > 0.002) {
+        if (moved > 0.0002) {
           bodyDesiredYaw = Math.atan2(dx, dz);
         }
 
         if (c.gazeFocusPos) {
           const fAng = Math.atan2(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
-          const relAng = wrapAngle(fAng - (bodyDesiredYaw !== null ? bodyDesiredYaw : c.facingYaw));
-          if (Math.abs(relAng) > MAX_HEAD) {
-            // Turn the body itself when gaze target exceeds ±75° neck limit
-            bodyDesiredYaw = wrapAngle(fAng - Math.sign(relAng) * (MAX_HEAD * 0.65));
+          if (bodyDesiredYaw === null) {
+            bodyDesiredYaw = fAng;
+          } else {
+            const relAng = wrapAngle(fAng - bodyDesiredYaw);
+            if (Math.abs(relAng) > MAX_HEAD) {
+              bodyDesiredYaw = wrapAngle(fAng - Math.sign(relAng) * (MAX_HEAD * 0.65));
+            }
           }
-          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - (bodyDesiredYaw !== null ? bodyDesiredYaw : c.facingYaw))));
+          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - bodyDesiredYaw)));
         } else if (inCombat || c.state === 'TEMP_MOVE' || c.prof === 'soldier' || c.scoutMissionId >= 0 || c.spyMissionId !== undefined) {
           c.gazeScanTimer -= simDt * (inCombat ? 2.4 : 1.0);
           if (c.gazeScanTimer <= 0) {
@@ -7146,7 +7352,7 @@
           else c.facingYaw = wrapAngle(c.facingYaw + Math.sign(bDiff) * bodyTurnSpeed);
         }
 
-        const headSpeed = (inCombat ? 7.8 : 2.8) * simDt;
+        const headSpeed = (inCombat ? 8.5 : 3.4) * simDt;
         const hDiff = desiredHead - c.headYaw;
         if (Math.abs(hDiff) <= headSpeed) c.headYaw = desiredHead;
         else c.headYaw += Math.sign(hDiff) * headSpeed;
@@ -9039,6 +9245,7 @@
               s.combatCooldown = Math.max(0, (s.combatCooldown || 0) - simDt);
               s.destLabel = '偵察・交戦中';
               const d = Math.hypot(threat.x - s.x, threat.z - s.z);
+              s.facingYaw = Math.atan2(threat.x - s.x, threat.z - s.z);
               if (d <= 2.3) {
                 if (s.combatCooldown <= 0) {
                   s.combatCooldown = 0.85;
@@ -10928,8 +11135,7 @@
 
         for (let i = 0; i < world.citizens.length; i++) {
           const c = world.citizens[i];
-          const _prevX = c.x, _prevZ = c.z;
-          // Track movement & independent ±75° head gaze after this frame's step
+          // Track movement BEFORE any branch runs; updateCitizenHeadGaze runs in post-pass after all branches
           if (c.facingYaw === undefined) c.facingYaw = 0;
           if (c.headYaw === undefined) c.headYaw = 0;
 
@@ -10941,6 +11147,11 @@
             }
           }
 
+          c._stepPrevX = c.x;
+          c._stepPrevZ = c.z;
+          c._didStep = true;
+          c.gazeFocusPos = null;
+
           // Fog revelation by moving player units
           if (!c.isForeign && !c.insideHome) {
             const fgx = Math.floor(c.x), fgz = Math.floor(c.z);
@@ -10951,7 +11162,6 @@
               this.revealFogCircle(c.x, c.z, visRad);
             }
           }
-          this.updateCitizenHeadGaze(c, simDt, _prevX, _prevZ);
 
           // Timers for combat / alert callout / end-combat patrol
           if (c.alertBubbleTimer > 0) c.alertBubbleTimer = Math.max(0, c.alertBubbleTimer - realStepDt);
@@ -11048,6 +11258,7 @@
             if (targetEnemy) {
               c.state = 'COMBAT';
               c.destLabel = '賊・叛徒と交戦中';
+              c.gazeFocusPos = { x: targetEnemy.x, z: targetEnemy.z };
               const eff = getSoldierEffectiveStats(c);
               const atkRange = eff.w.range || 1.5;
               if (bestDist <= atkRange + 0.45) {
@@ -11690,6 +11901,15 @@
             }
           }
         }
+
+        // Post-movement gaze & body orientation pass so ALL movement branches orient bodies toward velocity
+        for (let i = 0; i < world.citizens.length; i++) {
+          const c = world.citizens[i];
+          if (c._didStep) {
+            c._didStep = false;
+            this.updateCitizenHeadGaze(c, simDt, c._stepPrevX, c._stepPrevZ);
+          }
+        }
       }
 
       pickNearbyRoadOrLand(cx, cz, radius) {
@@ -11848,9 +12068,61 @@
         const nextX = Math.max(1, Math.min(MAP_SIZE - 2, c.x + bestDirX * stepDist));
         const nextZ = Math.max(1, Math.min(MAP_SIZE - 2, c.z + bestDirZ * stepDist));
         if (this.isWalkableLandTile(Math.floor(nextX), Math.floor(nextZ))) {
+          const moveDx = nextX - c.x;
+          const moveDz = nextZ - c.z;
           c.x = nextX;
           c.z = nextZ;
+          if (Math.hypot(moveDx, moveDz) > 0.0002) {
+            const targetYaw = Math.atan2(moveDx, moveDz);
+            let diff = targetYaw - (c.facingYaw || 0);
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const maxStep = 8.5 * simDt;
+            if (Math.abs(diff) <= maxStep) c.facingYaw = targetYaw;
+            else c.facingYaw = (c.facingYaw || 0) + Math.sign(diff) * maxStep;
+          }
         }
+      }
+
+      performFpvAttack(fpvPose) {
+        if (!fpvPose || fpvPose.prof !== 'soldier') return { hit: false };
+        const w = WEAPONS[fpvPose.weaponId] || WEAPONS.spear;
+        const reach = (w.range || 1) * 1.45 + 0.9;
+        const dmgBase = 10 + (w.atk || 0);
+        const fx = Math.sin(fpvPose.yaw), fz = Math.cos(fpvPose.yaw);
+        let bestEnemy = null;
+        let bestDist = reach;
+
+        for (const bd of (this.world.bandits || [])) {
+          if (bd.hp <= 0) continue;
+          const dx = bd.x - fpvPose.x, dz = bd.z - fpvPose.z;
+          const d = Math.hypot(dx, dz);
+          if (d <= bestDist && ((dx * fx + dz * fz) / Math.max(0.01, d)) > 0.25) {
+            bestDist = d; bestEnemy = bd;
+          }
+        }
+        for (const rg of (this.world.revoltGroups || [])) {
+          for (const rb of (rg.members || [])) {
+            if (rb.hp <= 0) continue;
+            const dx = rb.x - fpvPose.x, dz = rb.z - fpvPose.z;
+            const d = Math.hypot(dx, dz);
+            if (d <= bestDist && ((dx * fx + dz * fz) / Math.max(0.01, d)) > 0.25) {
+              bestDist = d; bestEnemy = rb;
+            }
+          }
+        }
+
+        if (bestEnemy) {
+          bestEnemy.hp -= dmgBase;
+          if (this.audio?.playPersonHit) this.audio.playPersonHit(0.11);
+          this.spawnFloatingText(bestEnemy.x, bestEnemy.z, `-${dmgBase}`, '#f4cf76');
+          return { hit: true, dmg: dmgBase };
+        }
+        if (this.audio) {
+          if (w.id === 'short_bow' || w.id === 'long_bow') this.audio.playSE(520, 0.08, 'triangle', 0.06, 260);
+          else this.audio.playSE(240, 0.08, 'sawtooth', 0.05, 110);
+        }
+        return { hit: false };
       }
     }
 
@@ -11904,10 +12176,10 @@
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
 
-        // Orthographic Isometric/Quarter-View Camera
+        // Orthographic Isometric/Quarter-View Camera & First-Person Perspective Camera
         this.frustumSize = 60;
         const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
-        this.camera = new THREE.OrthographicCamera(
+        this.orthoCamera = new THREE.OrthographicCamera(
           (-this.frustumSize * aspect) / 2,
           (this.frustumSize * aspect) / 2,
           this.frustumSize / 2,
@@ -11915,8 +12187,25 @@
           0.5,
           2400
         );
+        this.camera = this.orthoCamera;
+        this.fpvCamera = new THREE.PerspectiveCamera(68, aspect, 0.18, 1400);
+        this.scene.add(this.fpvCamera);
+        this.cameraMode = 'god';
 
         const startAnchor = world.campAnchor || { x: 246, z: 246 };
+        this.fpvPose = {
+          x: startAnchor.x,
+          z: startAnchor.z,
+          yaw: 0,
+          pitch: -0.04,
+          prof: 'unemployed',
+          weaponId: 'spear',
+          walkBob: 0,
+          isMoving: false,
+          swingTimer: 0,
+          swingDur: 0.28
+        };
+        this.fpvSmoothY = elevToWorldY(1.0);
         this.camTarget = new THREE.Vector3(startAnchor.x * TILE_SIZE, elevToWorldY(1.0), startAnchor.z * TILE_SIZE);
         this.camYaw = Math.PI * 0.25;
         this.camPitch = 0.62;
@@ -12003,6 +12292,7 @@
         this.initFireworksSystem();
         this.initScoutPinSystem();
         this.initStartCandidateMarkers();
+        this.initFpvViewmodel();
 
         this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
@@ -12026,6 +12316,209 @@
         if (this.renderer) {
           this.renderer.setPixelRatio(this.getTargetPixelRatio());
         }
+      }
+
+      initFpvViewmodel() {
+        this.fpvViewGroup = new THREE.Group();
+        this.fpvViewGroup.visible = false;
+        this.fpvCamera.add(this.fpvViewGroup);
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6be9a, roughness: 0.72, flatShading: true });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4528, roughness: 0.85, flatShading: true });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xd6dde6, roughness: 0.35, metalness: 0.65, flatShading: true });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b155, roughness: 0.4, metalness: 0.5, flatShading: true });
+        const paperMat = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.88, flatShading: true });
+
+        this.fpvRightArm = new THREE.Group();
+        this.fpvRightArm.position.set(0.32, -0.28, -0.48);
+        this.fpvViewGroup.add(this.fpvRightArm);
+
+        const fist = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.24), skinMat);
+        fist.position.set(0, -0.02, -0.05);
+        this.fpvRightArm.add(fist);
+
+        // Weapons & Profession tools attached to right hand
+        const swordG = new THREE.Group();
+        const sHilt = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.18), woodMat);
+        sHilt.position.set(0, 0.04, -0.08);
+        sHilt.rotation.x = Math.PI * 0.38;
+        const sGuard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.032), goldMat);
+        sGuard.position.set(0, 0.11, -0.15);
+        const sBlade = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.48, 0.05), steelMat);
+        sBlade.position.set(0, 0.34, -0.24);
+        sBlade.rotation.x = -0.35;
+        swordG.add(sHilt, sGuard, sBlade);
+        this.fpvRightArm.add(swordG);
+
+        const bokutoG = new THREE.Group();
+        const bShaft = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.54, 0.044), woodMat);
+        bShaft.position.set(0, 0.26, -0.20);
+        bShaft.rotation.x = -0.38;
+        bokutoG.add(bShaft);
+        this.fpvRightArm.add(bokutoG);
+
+        const spearG = new THREE.Group();
+        const spShaft = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.96), woodMat);
+        spShaft.position.set(0, 0.06, -0.36);
+        spShaft.rotation.x = 0.12;
+        const spHead = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.22, 4), steelMat);
+        spHead.position.set(0, 0.12, -0.88);
+        spHead.rotation.x = -Math.PI * 0.5 + 0.12;
+        spearG.add(spShaft, spHead);
+        this.fpvRightArm.add(spearG);
+
+        const halberdG = new THREE.Group();
+        const hbShaft = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.98), woodMat);
+        hbShaft.position.set(0, 0.06, -0.36);
+        hbShaft.rotation.x = 0.10;
+        const hbTip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.22, 4), steelMat);
+        hbTip.position.set(0, 0.12, -0.90);
+        hbTip.rotation.x = -Math.PI * 0.5 + 0.10;
+        const hbCrescent = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.03), steelMat);
+        hbCrescent.position.set(-0.07, 0.10, -0.74);
+        halberdG.add(hbShaft, hbTip, hbCrescent);
+        this.fpvRightArm.add(halberdG);
+
+        const hammerG = new THREE.Group();
+        const hmShaft = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.03), woodMat);
+        hmShaft.position.set(0, 0.16, -0.14);
+        hmShaft.rotation.x = -0.32;
+        const hmHead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.09), steelMat);
+        hmHead.position.set(0, 0.32, -0.20);
+        hammerG.add(hmShaft, hmHead);
+        this.fpvRightArm.add(hammerG);
+
+        const hoeG = new THREE.Group();
+        const hoShaft = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.48, 0.028), woodMat);
+        hoShaft.position.set(0, 0.22, -0.18);
+        hoShaft.rotation.x = -0.36;
+        const hoBlade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.026, 0.12), steelMat);
+        hoBlade.position.set(0, 0.42, -0.32);
+        hoeG.add(hoShaft, hoBlade);
+        this.fpvRightArm.add(hoeG);
+
+        const scrollG = new THREE.Group();
+        const scBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 8), paperMat);
+        scBody.position.set(-0.02, 0.10, -0.14);
+        scBody.rotation.z = Math.PI * 0.28;
+        const scCap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 8), goldMat);
+        scCap.position.set(-0.09, 0.18, -0.14);
+        scCap.rotation.z = Math.PI * 0.28;
+        scrollG.add(scBody, scCap);
+        this.fpvRightArm.add(scrollG);
+
+        const packG = new THREE.Group();
+        const pkBoard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.03), woodMat);
+        pkBoard.position.set(-0.02, 0.10, -0.16);
+        pkBoard.rotation.x = -0.35;
+        packG.add(pkBoard);
+        this.fpvRightArm.add(packG);
+
+        // Bow held on left side in FPV
+        this.fpvLeftArm = new THREE.Group();
+        this.fpvLeftArm.position.set(-0.30, -0.18, -0.48);
+        this.fpvViewGroup.add(this.fpvLeftArm);
+        const bowG = new THREE.Group();
+        const bowTop = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.34, 0.032), woodMat);
+        bowTop.position.set(0, 0.16, -0.05);
+        bowTop.rotation.x = 0.22;
+        const bowBot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.34, 0.032), woodMat);
+        bowBot.position.set(0, -0.16, -0.05);
+        bowBot.rotation.x = -0.22;
+        const bowGrip = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.12, 0.036), goldMat);
+        const bowArrow = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.42), paperMat);
+        bowArrow.position.set(0.05, 0.02, -0.18);
+        bowG.add(bowTop, bowBot, bowGrip, bowArrow);
+        this.fpvLeftArm.add(bowG);
+
+        this.fpvVmParts = { swordG, bokutoG, spearG, halberdG, hammerG, hoeG, scrollG, packG, bowG };
+        this.refreshFpvViewmodel();
+      }
+
+      refreshFpvViewmodel() {
+        if (!this.fpvVmParts) return;
+        for (const k of Object.keys(this.fpvVmParts)) this.fpvVmParts[k].visible = false;
+        this.fpvLeftArm.visible = false;
+        const p = this.fpvPose;
+        if (p.prof === 'soldier') {
+          if (p.weaponId === 'bokuto') this.fpvVmParts.bokutoG.visible = true;
+          else if (p.weaponId === 'sword') this.fpvVmParts.swordG.visible = true;
+          else if (p.weaponId === 'spear') this.fpvVmParts.spearG.visible = true;
+          else if (p.weaponId === 'halberd') this.fpvVmParts.halberdG.visible = true;
+          else if (p.weaponId === 'short_bow' || p.weaponId === 'long_bow') {
+            this.fpvLeftArm.visible = true;
+            this.fpvVmParts.bowG.visible = true;
+          }
+        } else if (p.prof === 'builder') {
+          this.fpvVmParts.hammerG.visible = true;
+        } else if (p.prof === 'farmer') {
+          this.fpvVmParts.hoeG.visible = true;
+        } else if (p.prof === 'official') {
+          this.fpvVmParts.scrollG.visible = true;
+        } else if (p.prof === 'merchant') {
+          this.fpvVmParts.packG.visible = true;
+        }
+      }
+
+      triggerFpvAttack(sim) {
+        if (this.cameraMode !== 'fpv' || this.fpvPose.prof !== 'soldier') return null;
+        if (this.fpvPose.swingTimer > 0.08) return null;
+        this.fpvPose.swingTimer = this.fpvPose.swingDur;
+        const wId = this.fpvPose.weaponId;
+        if (wId === 'short_bow' || wId === 'long_bow') {
+          const ex = this.fpvPose.x * TILE_SIZE;
+          const ez = this.fpvPose.z * TILE_SIZE;
+          const ey = this.fpvSmoothY + 1.25;
+          const fx = Math.sin(this.fpvPose.yaw) * Math.cos(this.fpvPose.pitch);
+          const fy = Math.sin(this.fpvPose.pitch);
+          const fz = Math.cos(this.fpvPose.yaw) * Math.cos(this.fpvPose.pitch);
+          const reachDist = wId === 'long_bow' ? 16 : 12;
+          this.spawnArrowProjectile(ex, ey, ez, ex + fx * reachDist, ey + fy * reachDist, ez + fz * reachDist);
+        }
+        return sim ? sim.performFpvAttack(this.fpvPose) : null;
+      }
+
+      setCameraMode(mode, sim) {
+        const nextMode = mode === 'fpv' ? 'fpv' : 'god';
+        if (nextMode === this.cameraMode) return;
+        this.cameraMode = nextMode;
+        if (nextMode === 'fpv') {
+          let sx = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(this.camTarget.x / TILE_SIZE)));
+          let sz = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(this.camTarget.z / TILE_SIZE)));
+          if (!sim || !sim.isWalkableLandTile(sx, sz)) {
+            let found = false;
+            for (let r = 1; r <= 24 && !found; r++) {
+              for (let dz = -r; dz <= r && !found; dz++) {
+                for (let dx = -r; dx <= r && !found; dx++) {
+                  const nx = sx + dx, nz = sz + dz;
+                  if (nx >= 1 && nz >= 1 && nx < MAP_SIZE - 1 && nz < MAP_SIZE - 1 && sim && sim.isWalkableLandTile(nx, nz)) {
+                    sx = nx; sz = nz; found = true;
+                  }
+                }
+              }
+            }
+            if (!found) {
+              const fb = this.world.capitalPos || this.world.campAnchor || { x: 246, z: 246 };
+              sx = Math.floor(fb.x); sz = Math.floor(fb.z);
+            }
+          }
+          this.fpvPose.x = sx + 0.5;
+          this.fpvPose.z = sz + 0.5;
+          this.fpvPose.yaw = Math.atan2(-Math.cos(this.camYaw), -Math.sin(this.camYaw));
+          this.fpvPose.pitch = -0.04;
+          this.fpvSmoothY = this.getActorGroundY(sx, sz);
+          this.camera = this.fpvCamera;
+          if (this.fpvViewGroup) this.fpvViewGroup.visible = true;
+          this.refreshFpvViewmodel();
+        } else {
+          const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(this.fpvPose.x)));
+          const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(this.fpvPose.z)));
+          this.camTarget.set(this.fpvPose.x * TILE_SIZE, this.getActorGroundY(gx, gz), this.fpvPose.z * TILE_SIZE);
+          this.camera = this.orthoCamera;
+          if (this.fpvViewGroup) this.fpvViewGroup.visible = false;
+        }
+        this.lastCullKey = '';
+        this.resize();
       }
 
       initSharedBuildingMaterials() {
@@ -13623,6 +14116,19 @@
       }
 
       computeVisibleTileBounds() {
+        if (this.cameraMode === 'fpv') {
+          const fx = Math.sin(this.fpvPose.yaw) * 14;
+          const fz = Math.cos(this.fpvPose.yaw) * 14;
+          const cx = this.fpvPose.x + fx;
+          const cz = this.fpvPose.z + fz;
+          const half = 40;
+          return {
+            minX: Math.max(0, Math.floor(cx - half)),
+            maxX: Math.min(MAP_SIZE - 1, Math.ceil(cx + half)),
+            minZ: Math.max(0, Math.floor(cz - half)),
+            maxZ: Math.min(MAP_SIZE - 1, Math.ceil(cz + half))
+          };
+        }
         this._fwdVec.subVectors(this.camTarget, this.camera.position).normalize();
         const fy = Math.abs(this._fwdVec.y) > 0.05 ? this._fwdVec.y : -0.5;
         let minWx = Infinity, maxWx = -Infinity, minWz = Infinity, maxWz = -Infinity;
@@ -13670,8 +14176,14 @@
         if (this.bridgeGroup) this.bridgeGroup.visible = !isOverview;
         this.wallMesh.visible = !isOverview;
         this.aptitudeMesh.visible = !isOverview;
-        if (this.fogShroudMesh) this.fogShroudMesh.position.y = isOverview ? 0.9 : 2.35;
-        if (this.fogCloudUpperMesh) this.fogCloudUpperMesh.position.y = isOverview ? 1.5 : 3.4;
+        if (this.fogShroudMesh) {
+          this.fogShroudMesh.visible = this.cameraMode !== 'fpv';
+          this.fogShroudMesh.position.y = isOverview ? 0.9 : 2.35;
+        }
+        if (this.fogCloudUpperMesh) {
+          this.fogCloudUpperMesh.visible = this.cameraMode !== 'fpv';
+          this.fogCloudUpperMesh.position.y = isOverview ? 1.5 : 3.4;
+        }
 
         if (isOverview) {
           this.waterBlockMesh.count = 0;
@@ -14756,8 +15268,16 @@
           this.fogUniforms.uSkyColor.value.copy(this._skyColorTmp);
         }
         this.scene.fog.color.copy(this._skyColorTmp);
-        this.scene.fog.near = weather.fogNear * zoomScale + 22;
-        this.scene.fog.far = weather.fogFar * zoomScale + 120;
+        if (this.cameraMode === 'fpv') {
+          this.scene.fog.near = 42;
+          this.scene.fog.far = 230;
+          if (this.fpvPose.swingTimer > 0) this.fpvPose.swingTimer = Math.max(0, this.fpvPose.swingTimer - dt);
+        } else {
+          this.scene.fog.near = weather.fogNear * zoomScale + 22;
+          this.scene.fog.far = weather.fogFar * zoomScale + 120;
+        }
+        if (this.fogShroudMesh) this.fogShroudMesh.visible = this.cameraMode !== 'fpv';
+        if (this.fogCloudUpperMesh) this.fogCloudUpperMesh.visible = this.cameraMode !== 'fpv';
 
         for (const m of this.nightLights) {
           m.emissiveIntensity = nightFactor * 1.18;
@@ -14779,6 +15299,48 @@
       }
 
       updateCamera() {
+        if (this.cameraMode === 'fpv') {
+          const p = this.fpvPose;
+          const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(p.x)));
+          const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(p.z)));
+          const targetY = this.getActorGroundY(gx, gz);
+          this.fpvSmoothY += (targetY - this.fpvSmoothY) * 0.24;
+          const bob = p.isMoving ? Math.sin(p.walkBob) * 0.055 : Math.sin(performance.now() * 0.002) * 0.012;
+          const eyeY = this.fpvSmoothY + 1.38 + bob;
+          const ex = p.x * TILE_SIZE;
+          const ez = p.z * TILE_SIZE;
+          const cp = Math.cos(p.pitch);
+          const lx = Math.sin(p.yaw) * cp;
+          const ly = Math.sin(p.pitch);
+          const lz = Math.cos(p.yaw) * cp;
+          this.fpvCamera.position.set(ex, eyeY, ez);
+          this.fpvCamera.lookAt(ex + lx * 24, eyeY + ly * 24, ez + lz * 24);
+          this.camTarget.set(ex, this.fpvSmoothY, ez);
+
+          if (this.fpvViewGroup && this.fpvRightArm) {
+            const swayX = p.isMoving ? Math.cos(p.walkBob * 0.5) * 0.018 : 0;
+            const swayY = p.isMoving ? Math.abs(Math.sin(p.walkBob * 0.5)) * 0.018 : 0;
+            let swingNorm = 0;
+            if (p.swingTimer > 0) {
+              const prog = 1 - p.swingTimer / Math.max(0.01, p.swingDur);
+              swingNorm = Math.sin(prog * Math.PI);
+            }
+            const isThrust = p.weaponId === 'spear' || p.weaponId === 'halberd';
+            const isBow = p.weaponId === 'short_bow' || p.weaponId === 'long_bow';
+            if (isBow && this.fpvLeftArm) {
+              this.fpvLeftArm.position.set(-0.30, -0.18 + swayY, -0.48 + swingNorm * 0.06);
+              this.fpvRightArm.position.set(0.32 + swayX, -0.28 - swayY, -0.48 + swingNorm * 0.10);
+              this.fpvRightArm.rotation.set(0, 0, 0);
+            } else if (isThrust) {
+              this.fpvRightArm.position.set(0.32 + swayX, -0.28 - swayY, -0.48 - swingNorm * 0.34);
+              this.fpvRightArm.rotation.set(-swingNorm * 0.18, 0, 0);
+            } else {
+              this.fpvRightArm.position.set(0.32 + swayX - swingNorm * 0.12, -0.28 - swayY + swingNorm * 0.08, -0.48 - swingNorm * 0.16);
+              this.fpvRightArm.rotation.set(-swingNorm * 1.15, swingNorm * 0.35, 0);
+            }
+          }
+          return;
+        }
         const dist = Math.max(140, this.frustumSize * 0.92);
         const cx = this.camTarget.x + Math.cos(this.camYaw) * Math.cos(this.camPitch) * dist;
         const cy = this.camTarget.y + Math.sin(this.camPitch) * dist;
@@ -14998,11 +15560,16 @@
       resize() {
         const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
         const aspect = w / h;
-        this.camera.left = (-this.frustumSize * aspect) / 2;
-        this.camera.right = (this.frustumSize * aspect) / 2;
-        this.camera.top = this.frustumSize / 2;
-        this.camera.bottom = -this.frustumSize / 2;
-        this.camera.updateProjectionMatrix();
+        const ortho = this.orthoCamera || this.camera;
+        ortho.left = (-this.frustumSize * aspect) / 2;
+        ortho.right = (this.frustumSize * aspect) / 2;
+        ortho.top = this.frustumSize / 2;
+        ortho.bottom = -this.frustumSize / 2;
+        ortho.updateProjectionMatrix();
+        if (this.fpvCamera) {
+          this.fpvCamera.aspect = aspect;
+          this.fpvCamera.updateProjectionMatrix();
+        }
         this.renderer.setSize(w, h);
         this.renderer.setPixelRatio(this.getTargetPixelRatio());
       }
@@ -15767,6 +16334,17 @@
       inspLblFoot: document.getElementById('inspLblFoot'),
       inspValFoot: document.getElementById('inspValFoot'),
       btnCloseInspector: document.getElementById('btnCloseInspector'),
+      btnToggleViewMode: document.getElementById('btnToggleViewMode'),
+      fpvHudOverlay: document.getElementById('fpvHudOverlay'),
+      fpvCrosshair: document.getElementById('fpvCrosshair'),
+      fpvMovePad: document.getElementById('fpvMovePad'),
+      fpvMoveKnob: document.getElementById('fpvMoveKnob'),
+      fpvSoldierControls: document.getElementById('fpvSoldierControls'),
+      btnFpvWeapon: document.getElementById('btnFpvWeapon'),
+      fpvWeaponList: document.getElementById('fpvWeaponList'),
+      btnFpvProf: document.getElementById('btnFpvProf'),
+      fpvProfList: document.getElementById('fpvProfList'),
+      btnFpvAttack: document.getElementById('btnFpvAttack'),
       btnToggleTerritory: document.getElementById('btnToggleTerritory'),
       btnToggleOverlay: document.getElementById('btnToggleOverlay'),
       btnCenterCapital: document.getElementById('btnCenterCapital'),
@@ -16028,6 +16606,7 @@
     const detectedTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
     const uiState = {
       inputMode: detectedTouch ? 'touch' : 'mouse',
+      viewMode: 'god',
       activeDock: null,
       activeCat: 'civil',
       demolishMode: false,
@@ -18273,6 +18852,7 @@
       uiState.inspMarketKey = '';
       uiState.inspWageKey = '';
       uiState.inspSmithKey = '';
+      if (typeof setViewMode === 'function') setViewMode('god');
       closeBuildDrawer();
       cancelAllModesAndModals();
       dom.gameOverModal.classList.add('hidden');
@@ -18692,6 +19272,7 @@
     }
 
     function returnToTitle() {
+      if (typeof setViewMode === 'function') setViewMode('god');
       cancelAllModesAndModals();
       uiState.startSelect = { active: false, candidates: [], selectedIndex: 0, zoomed: false };
       uiState.hasUnsavedProgress = false;
@@ -18938,6 +19519,11 @@
       audio.unlockAndStart();
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
+      if (sceneRenderer.cameraMode === 'fpv') {
+        if (e.button === 0) leftDragging = true;
+        else if (e.button === 2) rightDragging = true;
+        return;
+      }
       if (e.button === 2) {
         if (uiState.placingId || uiState.demolishMode) {
           cancelAllModesAndModals();
@@ -18961,6 +19547,14 @@
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
       if (!world.gameStarted) return;
+
+      if (sceneRenderer.cameraMode === 'fpv') {
+        if (leftDragging || rightDragging) {
+          sceneRenderer.fpvPose.yaw -= dx * 0.005;
+          sceneRenderer.fpvPose.pitch = Math.max(-1.18, Math.min(1.18, sceneRenderer.fpvPose.pitch - dy * 0.0045));
+        }
+        return;
+      }
 
       if (rightDragging) {
         inputActions.panByScreenDelta(dx, dy);
@@ -19050,18 +19644,28 @@
     });
 
     threeEl.addEventListener('wheel', (e) => {
-      if (!world.gameStarted) return;
+      if (!world.gameStarted || sceneRenderer.cameraMode === 'fpv') return;
       e.preventDefault();
       inputActions.zoomByFactor(e.deltaY > 0 ? 1.12 : 0.89);
     }, { passive: false });
 
-    // Multi-Touch Gesture Handling (1-finger tap/pan/road-paint, 2-finger pinch/twist/pan)
+    let fpvLookTouch = null;
+    // Multi-Touch Gesture Handling (1-finger tap/pan/road-paint, 2-finger pinch/twist/pan, plus FPV right-side look)
     threeEl.addEventListener('touchstart', (e) => {
       lastTouchTime = performance.now();
       if (!world.gameStarted) return;
       try {
         e.preventDefault();
         audio.unlockAndStart();
+        if (sceneRenderer.cameraMode === 'fpv') {
+          for (let ti = 0; ti < e.changedTouches.length; ti++) {
+            const t = e.changedTouches[ti];
+            if (!fpvLookTouch && t.clientX >= window.innerWidth * 0.34) {
+              fpvLookTouch = { id: t.identifier, lastX: t.clientX, lastY: t.clientY };
+            }
+          }
+          return;
+        }
         if (e.touches.length === 1) {
           const t = e.touches[0];
           const hit = sceneRenderer.screenToTile(t.clientX, t.clientY);
@@ -19112,8 +19716,27 @@
 
     threeEl.addEventListener('touchmove', (e) => {
       lastTouchTime = performance.now();
-      if (!world.gameStarted || !touchGesture) return;
+      if (!world.gameStarted) return;
       try {
+        if (sceneRenderer.cameraMode === 'fpv') {
+          e.preventDefault();
+          if (fpvLookTouch) {
+            for (let ti = 0; ti < e.touches.length; ti++) {
+              const t = e.touches[ti];
+              if (t.identifier === fpvLookTouch.id) {
+                const dx = t.clientX - fpvLookTouch.lastX;
+                const dy = t.clientY - fpvLookTouch.lastY;
+                fpvLookTouch.lastX = t.clientX;
+                fpvLookTouch.lastY = t.clientY;
+                sceneRenderer.fpvPose.yaw -= dx * 0.0055;
+                sceneRenderer.fpvPose.pitch = Math.max(-1.18, Math.min(1.18, sceneRenderer.fpvPose.pitch - dy * 0.0045));
+                break;
+              }
+            }
+          }
+          return;
+        }
+        if (!touchGesture) return;
         e.preventDefault();
         if (e.touches.length >= 2 && touchGesture.type === 'pinch') {
           const a = e.touches[0], b = e.touches[1];
@@ -19173,6 +19796,15 @@
       lastTouchTime = performance.now();
       if (!world.gameStarted) return;
       try {
+        if (fpvLookTouch) {
+          for (let ti = 0; ti < e.changedTouches.length; ti++) {
+            if (e.changedTouches[ti].identifier === fpvLookTouch.id) {
+              fpvLookTouch = null;
+              break;
+            }
+          }
+        }
+        if (sceneRenderer.cameraMode === 'fpv') return;
         if (e.touches.length === 0) {
           if (touchGesture && touchGesture.type === 'oneTapOrPan' && !touchGesture.moved) {
             const ct = e.changedTouches[0];
@@ -19202,11 +19834,13 @@
     threeEl.addEventListener('touchcancel', onTouchFinish, { passive: false });
     window.addEventListener('blur', () => {
       touchGesture = null;
+      fpvLookTouch = null;
       rightDragging = midDragging = leftDragging = false;
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         touchGesture = null;
+        fpvLookTouch = null;
         rightDragging = midDragging = leftDragging = false;
       }
     });
@@ -19252,6 +19886,16 @@
         setSpeed(world.time.speed === 0 ? (world.time.prevSpeed || 1) : 0);
         return;
       }
+      if (k === 'v' && !uiState.startSelect?.active && dom.foundingModal?.classList.contains('hidden')) {
+        setViewMode(sceneRenderer.cameraMode === 'fpv' ? 'god' : 'fpv');
+        audio.playClack();
+        return;
+      }
+      if (k === 'f' && sceneRenderer.cameraMode === 'fpv' && sceneRenderer.fpvPose.prof === 'soldier') {
+        const res = sceneRenderer.triggerFpvAttack(sim);
+        if (res?.hit) updateHUD();
+        return;
+      }
       if (k === 'r' && uiState.placingId && uiState.placingId !== 'road') {
         inputActions.rotateBuilding();
         return;
@@ -19270,7 +19914,7 @@
     window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
     function processCameraKeys(dt) {
-      if (!world.gameStarted) return;
+      if (!world.gameStarted || sceneRenderer.cameraMode === 'fpv') return;
       if (keys.has('q')) inputActions.rotateYawBy(dt * 1.8);
       if (keys.has('e')) inputActions.rotateYawBy(-dt * 1.8);
 
@@ -19673,6 +20317,252 @@
         audio.playClack();
         uiController.showNotice(sceneRenderer.showTerritoryFill ? '領土カラー表示をオンにしました' : '領土カラー表示をオフにしました');
       });
+    }
+
+    // First-Person View Mode & Touch/Soldier Controls
+    const fpvMoveInput = { x: 0, y: 0 };
+    let fpvPadTouchId = null;
+    let fpvPadMouseDown = false;
+
+    function renderFpvHud() {
+      const isFpv = sceneRenderer.cameraMode === 'fpv';
+      if (dom.btnToggleViewMode) {
+        dom.btnToggleViewMode.textContent = isFpv ? '視点: 1人称' : '視点: 3人称';
+        dom.btnToggleViewMode.classList.toggle('active', isFpv);
+      }
+      const p = sceneRenderer.fpvPose;
+      if (dom.btnFpvProf) {
+        dom.btnFpvProf.textContent = `職業: ${PROFESSIONS[p.prof]?.name || p.prof}`;
+      }
+      if (dom.fpvProfList) {
+        dom.fpvProfList.innerHTML = Object.values(PROFESSIONS).map((pr) =>
+          `<button type="button" class="fpv-choice-btn${p.prof === pr.id ? ' active' : ''}" data-fpv-prof="${pr.id}">${pr.name}</button>`
+        ).join('');
+      }
+      const isSoldier = p.prof === 'soldier';
+      if (dom.fpvSoldierControls) dom.fpvSoldierControls.style.display = isSoldier ? 'flex' : 'none';
+      if (dom.btnFpvAttack) dom.btnFpvAttack.style.display = isSoldier ? 'inline-flex' : 'none';
+      if (dom.btnFpvWeapon) {
+        const w = WEAPONS[p.weaponId] || WEAPONS.spear;
+        dom.btnFpvWeapon.textContent = `武器: ${w.name}`;
+      }
+      if (dom.fpvWeaponList) {
+        dom.fpvWeaponList.innerHTML = Object.values(WEAPONS).map((w) =>
+          `<button type="button" class="fpv-choice-btn${p.weaponId === w.id ? ' active' : ''}" data-fpv-weapon="${w.id}">${w.name}（攻+${w.atk} 射${w.range}）</button>`
+        ).join('');
+      }
+    }
+
+    function setViewMode(mode) {
+      const wantFpv = mode === 'fpv' && world.gameStarted && !world.gameOver && !uiState.startSelect?.active;
+      const nextMode = wantFpv ? 'fpv' : 'god';
+      uiState.viewMode = nextMode;
+      if (wantFpv) {
+        closeBuildDrawer();
+        uiState.placingId = null;
+        uiState.demolishMode = false;
+        uiState.followCitizenId = null;
+        uiState.selectedEntity = null;
+        dom.inspectorCard.classList.remove('visible');
+        dom.jobPopup.classList.remove('visible');
+        dom.goldPopup.classList.remove('visible');
+        dom.foodPopup.classList.remove('visible');
+      } else {
+        fpvMoveInput.x = 0;
+        fpvMoveInput.y = 0;
+        fpvPadTouchId = null;
+        fpvPadMouseDown = false;
+        if (dom.fpvMoveKnob) dom.fpvMoveKnob.style.transform = 'translate(0px, 0px)';
+        dom.fpvProfList?.classList.remove('open');
+        dom.fpvWeaponList?.classList.remove('open');
+      }
+      sceneRenderer.setCameraMode(nextMode, sim);
+      document.body.classList.toggle('fpv-active', wantFpv);
+      if (dom.fpvHudOverlay) dom.fpvHudOverlay.classList.toggle('visible', wantFpv);
+      renderFpvHud();
+      if (wantFpv) {
+        uiController.showNotice('1人称視点：左側で移動・右側で視線＆職業/武器操作（Vで切替）');
+      }
+    }
+
+    function updateFpvJoystickFromClient(clientX, clientY) {
+      if (!dom.fpvMovePad || !dom.fpvMoveKnob) return;
+      const rect = dom.fpvMovePad.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = Math.max(24, rect.width * 0.36);
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      fpvMoveInput.x = dx / maxR;
+      fpvMoveInput.y = -dy / maxR;
+      dom.fpvMoveKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    function resetFpvJoystick() {
+      fpvMoveInput.x = 0;
+      fpvMoveInput.y = 0;
+      fpvPadTouchId = null;
+      fpvPadMouseDown = false;
+      if (dom.fpvMoveKnob) dom.fpvMoveKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    function canStepFpvTo(fromX, fromZ, toX, toZ) {
+      const gx = Math.floor(toX), gz = Math.floor(toZ);
+      if (gx < 1 || gz < 1 || gx >= MAP_SIZE - 1 || gz >= MAP_SIZE - 1) return false;
+      if (!sim.isWalkableLandTile(gx, gz)) return false;
+      const fgx = Math.floor(fromX), fgz = Math.floor(fromZ);
+      const fromIdx = fgz * MAP_SIZE + fgx;
+      const toIdx = gz * MAP_SIZE + gx;
+      const hasInfra = world.infra[fromIdx] > 0 || world.infra[toIdx] > 0;
+      if (hasInfra) return true;
+      return Math.abs((world.height[toIdx] || 0) - (world.height[fromIdx] || 0)) <= 1.25;
+    }
+
+    function processFpvMovement(dt) {
+      if (!world.gameStarted || sceneRenderer.cameraMode !== 'fpv') return;
+      const p = sceneRenderer.fpvPose;
+      if (keys.has('q')) p.yaw += dt * 1.9;
+      if (keys.has('e')) p.yaw -= dt * 1.9;
+
+      let kx = fpvMoveInput.x;
+      let ky = fpvMoveInput.y;
+      if (keys.has('w') || keys.has('arrowup')) ky += 1;
+      if (keys.has('s') || keys.has('arrowdown')) ky -= 1;
+      if (keys.has('d') || keys.has('arrowright')) kx += 1;
+      if (keys.has('a') || keys.has('arrowleft')) kx -= 1;
+      const mag = Math.hypot(kx, ky);
+      if (mag > 0.05) {
+        if (mag > 1) { kx /= mag; ky /= mag; }
+        const spd = 7.4 * dt;
+        const fwdX = Math.sin(p.yaw), fwdZ = Math.cos(p.yaw);
+        const rightX = -Math.cos(p.yaw), rightZ = Math.sin(p.yaw);
+        const stepX = (fwdX * ky + rightX * kx) * spd;
+        const stepZ = (fwdZ * ky + rightZ * kx) * spd;
+        if (canStepFpvTo(p.x, p.z, p.x + stepX, p.z)) p.x += stepX;
+        if (canStepFpvTo(p.x, p.z, p.x, p.z + stepZ)) p.z += stepZ;
+        p.isMoving = true;
+        p.walkBob += dt * 11.5;
+      } else {
+        p.isMoving = false;
+      }
+      if (dom.hoverTileInfo) {
+        const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(p.x)));
+        const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(p.z)));
+        const idx = gz * MAP_SIZE + gx;
+        const sType = world.surface ? world.surface[idx] : world.biome[idx];
+        const sName = SURFACE_NAMES[sType] || BIOME_NAMES[world.biome[idx]];
+        const hVal = world.height[idx].toFixed(1);
+        dom.hoverTileInfo.textContent = `1人称歩行 (${gx}, ${gz}) · ${sName} · 標高 ${hVal} · ${PROFESSIONS[p.prof]?.name || p.prof}`;
+      }
+    }
+
+    if (dom.btnToggleViewMode) {
+      dom.btnToggleViewMode.addEventListener('click', () => {
+        audio.unlockAndStart();
+        audio.playClack();
+        setViewMode(sceneRenderer.cameraMode === 'fpv' ? 'god' : 'fpv');
+      });
+    }
+    if (dom.fpvMovePad) {
+      dom.fpvMovePad.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        audio.unlockAndStart();
+        const t = e.changedTouches[0];
+        if (t) {
+          fpvPadTouchId = t.identifier;
+          updateFpvJoystickFromClient(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+      dom.fpvMovePad.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === fpvPadTouchId) {
+            updateFpvJoystickFromClient(e.touches[i].clientX, e.touches[i].clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+      const endPadTouch = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === fpvPadTouchId) {
+            resetFpvJoystick();
+            break;
+          }
+        }
+      };
+      dom.fpvMovePad.addEventListener('touchend', endPadTouch);
+      dom.fpvMovePad.addEventListener('touchcancel', endPadTouch);
+      dom.fpvMovePad.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        audio.unlockAndStart();
+        fpvPadMouseDown = true;
+        updateFpvJoystickFromClient(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (fpvPadMouseDown) updateFpvJoystickFromClient(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', () => {
+        if (fpvPadMouseDown) resetFpvJoystick();
+      });
+    }
+    if (dom.btnFpvProf) {
+      dom.btnFpvProf.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.playClack();
+        dom.fpvWeaponList?.classList.remove('open');
+        dom.fpvProfList?.classList.toggle('open');
+      });
+    }
+    if (dom.fpvProfList) {
+      dom.fpvProfList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-fpv-prof]');
+        if (!btn) return;
+        e.stopPropagation();
+        audio.playClack();
+        sceneRenderer.fpvPose.prof = btn.dataset.fpvProf;
+        sceneRenderer.refreshFpvViewmodel();
+        dom.fpvProfList.classList.remove('open');
+        renderFpvHud();
+      });
+    }
+    if (dom.btnFpvWeapon) {
+      dom.btnFpvWeapon.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.playClack();
+        dom.fpvProfList?.classList.remove('open');
+        dom.fpvWeaponList?.classList.toggle('open');
+      });
+    }
+    if (dom.fpvWeaponList) {
+      dom.fpvWeaponList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-fpv-weapon]');
+        if (!btn) return;
+        e.stopPropagation();
+        audio.playClack();
+        sceneRenderer.fpvPose.weaponId = btn.dataset.fpvWeapon;
+        sceneRenderer.refreshFpvViewmodel();
+        dom.fpvWeaponList.classList.remove('open');
+        renderFpvHud();
+      });
+    }
+    if (dom.btnFpvAttack) {
+      const fireFpvAttack = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        audio.unlockAndStart();
+        const res = sceneRenderer.triggerFpvAttack(sim);
+        if (res?.hit) updateHUD();
+      };
+      dom.btnFpvAttack.addEventListener('click', fireFpvAttack);
+      dom.btnFpvAttack.addEventListener('touchstart', fireFpvAttack, { passive: false });
     }
     dom.btnToggleOverlay.addEventListener('click', () => {
       sceneRenderer.showOverlay = !sceneRenderer.showOverlay;
@@ -20437,13 +21327,19 @@
       try {
         if (!document.hidden && !sceneRenderer.contextLost) {
           refreshPauseBadge();
-          processCameraKeys(dt);
+          if (sceneRenderer.cameraMode === 'fpv') processFpvMovement(dt);
+          else processCameraKeys(dt);
           sim.step(dt);
           sceneRenderer.updateBuildingsAndCitizens(uiState);
           sceneRenderer.updateEnvironmentAndLighting(dt);
           sceneRenderer.updatePlacementGhost(uiState.hoverTile, uiState, sim);
           sceneRenderer.render();
-          audio.updateAmbient(dt, sceneRenderer.camTarget.x / TILE_SIZE, sceneRenderer.camTarget.z / TILE_SIZE, sceneRenderer.frustumSize);
+          audio.updateAmbient(
+            dt,
+            sceneRenderer.camTarget.x / TILE_SIZE,
+            sceneRenderer.camTarget.z / TILE_SIZE,
+            sceneRenderer.cameraMode === 'fpv' ? 38 : sceneRenderer.frustumSize
+          );
 
           hudTimer += dt;
           if (hudTimer >= 0.25) {
