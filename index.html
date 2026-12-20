@@ -1769,8 +1769,85 @@
       cursor: pointer;
     }
 
+    .diplo-flag-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 6px 2px 2px;
+      border-radius: 3px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .diplo-flag-link:hover {
+      border-color: var(--gold-dim);
+      background: rgba(212, 168, 79, 0.1);
+    }
+    .territory-buy-bar {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 44;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      max-width: min(94vw, 820px);
+    }
+    .territory-buy-bar.visible { display: flex; }
+    .nation-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .nation-header-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 12px;
+      background: rgba(20, 17, 13, 0.72);
+      border: 1px solid var(--border-sumi);
+      border-radius: 3px;
+    }
+    .intel-stamp {
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--gold-dim);
+      background: rgba(212, 168, 79, 0.12);
+      color: var(--gold);
+      border-radius: 3px;
+    }
+    .intel-stamp.unknown {
+      border-color: #7c443c;
+      background: rgba(124, 68, 60, 0.18);
+      color: #f0a89b;
+    }
+    .intel-stamp.live {
+      border-color: #4a8c5c;
+      background: rgba(74, 140, 92, 0.18);
+      color: #96e3aa;
+    }
+    .span-mode-group {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-danger-sumi {
+      border-color: #993f35 !important;
+      color: #f4b7ae !important;
+    }
+    .btn-danger-sumi:hover {
+      background: rgba(153, 63, 53, 0.25) !important;
+    }
     @media (max-width: 780px) {
       .founding-grid { grid-template-columns: 1fr; }
+      .nation-info-grid { grid-template-columns: 1fr; }
       .start-cand-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .color-swatch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
@@ -1895,10 +1972,25 @@
         <button type="button" class="subcat-btn" data-span-width="3">3</button>
         <button type="button" class="subcat-btn" data-span-width="4" id="btnWidth4">4</button>
       </span>
+      <span id="buildModeToggleGroup" class="span-mode-group">
+        <button type="button" class="subcat-btn active" id="btnBuildModeSingle" data-build-mode="single">単建設</button>
+        <button type="button" class="subcat-btn" id="btnBuildModeRect" data-build-mode="rect">平面建設</button>
+      </span>
       <button type="button" class="btn-sumi btn-gold" id="btnCommitStaging" style="display:none;">決定</button>
       <button type="button" class="btn-sumi" id="btnRotateBuilding">回転 (R)</button>
       <button type="button" class="btn-sumi" id="btnCancelPlacement">取消 (Z)</button>
     </div>
+  </div>
+
+  <!-- Territory Purchase Floating Bar -->
+  <div class="lacquer territory-buy-bar tabular" id="territoryBuyBar" role="region" aria-label="領土購入モード">
+    <span id="territoryBuyStatus" style="color:var(--gold);font-weight:700;font-size:13px;">購入領土を選択（40銭 / 1マス）</span>
+    <span style="display:inline-flex;align-items:center;gap:4px;">
+      <button type="button" class="subcat-btn active" id="btnBuyModeSingle">単購入</button>
+      <button type="button" class="subcat-btn" id="btnBuyModeRect">平面購入</button>
+    </span>
+    <span id="territoryBuyEstimate" style="font-size:11px;color:var(--washi-muted);">建物・道から3マス以内は購入不可</span>
+    <button type="button" class="btn-sumi" id="btnCancelTerritoryBuy">終了 (Z)</button>
   </div>
 
   <!-- Profession Breakdown Popup -->
@@ -2022,6 +2114,10 @@
       <div id="tradeStatusText" style="font-size:11px;color:var(--washi-muted);line-height:1.4;">通商条約を結んだ国を選択してください</div>
     </div>
 
+    <div class="insp-action-row" id="inspFollowRow" style="display:none;">
+      <button type="button" class="btn-sumi btn-gold" id="btnFollowCitizen">追跡</button>
+    </div>
+
     <div class="insp-action-row" id="inspRelocateRow" style="display:none;">
       <button type="button" class="btn-sumi btn-gold" id="btnRelocateBuilding">移転する</button>
     </div>
@@ -2073,10 +2169,6 @@
       <button type="button" class="touch-btn primary" id="btnTouchCommit">決定</button>
       <button type="button" class="touch-btn" id="btnTouchRotate">施設回転</button>
       <button type="button" class="touch-btn" id="btnTouchCancel">取消</button>
-    </div>
-    <div class="lacquer touch-pad-row">
-      <button type="button" class="touch-btn" id="btnTouchZoomIn">＋拡大</button>
-      <button type="button" class="touch-btn" id="btnTouchZoomOut">－縮小</button>
     </div>
   </div>
 
@@ -2232,6 +2324,20 @@
           <button type="button" class="subcat-btn" data-track="strategy">曲3：戦略系BGM調</button>
         </div>
       </div>
+      <div class="settings-section" id="settingsCheatSection" style="display:none;">
+        <div class="settings-row">
+          <span style="color:var(--gold);font-weight:700;">チート設定（ゲーム内解除可）</span>
+          <span id="settingsCheatLockNote" style="font-size:10px;color:#e08a7c;"></span>
+        </div>
+        <label class="cheat-check">
+          <input type="checkbox" id="chkSettingInfGold" />
+          <span>資金無限（OFFにすると 2500 から続行）</span>
+        </label>
+        <label class="cheat-check">
+          <input type="checkbox" id="chkSettingRevealFog" />
+          <span>世界の霧を解除（OFFにすると未探索地の霧を復元）</span>
+        </label>
+      </div>
       <div class="settings-section">
         <div class="settings-row">
           <span>描画計測表示（FPS / Draw）</span>
@@ -2257,10 +2363,31 @@
       </div>
       <div class="achv-placeholder">
         <div class="achv-placeholder-title">準備中</div>
+        <div id="achvCheatDisabledBanner" style="display:none;margin:8px 0;padding:8px 10px;border:1px solid #993f35;background:rgba(153,63,53,0.18);color:#f4b7ae;font-size:12px;border-radius:3px;">
+          ※このセーブデータではチートを使用した履歴があるため、実績は永久に解除されません。
+        </div>
         <div class="achv-placeholder-desc">実績の達成条件・称号・報酬内容は現在準備中です。<br />今後のアップデートにて順次解放予定です。</div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-sumi" id="btnCloseAchievementsFoot">閉じる (Z)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cheat Warning Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="cheatConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cheatConfirmTitle" style="z-index:78;">
+    <div class="lacquer modal-card" style="width:min(440px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="cheatConfirmTitle" style="color:#f2a094;">チート有効化の確認</h2>
+        <button type="button" class="btn-sumi" id="btnCloseCheatConfirm">閉じる</button>
+      </div>
+      <p style="font-size:13px;line-height:1.7;color:var(--washi);">
+        この項目を有効にすると、<strong style="color:#f4b7ae;">実績は解除されなくなります。</strong><br />
+        あとから設定画面でチートを解除しても、このセーブデータでは実績が無効のままとなります。よろしいですか？
+      </p>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCancelCheatConfirm">やめる</button>
+        <button type="button" class="btn-sumi btn-gold" id="btnAcceptCheatConfirm">有効にする</button>
       </div>
     </div>
   </div>
@@ -2328,6 +2455,13 @@
             <button type="button" class="btn-sumi btn-gold" id="btnOpenScoutModal">偵察隊を編成</button>
           </div>
         </div>
+        <div class="military-action-card">
+          <h3>潜伏（諜報）</h3>
+          <p>他国へ兵士を隠密派遣し、敵兵や物見櫓の視界を避けて国情（資金・兵力・食糧・人口）を調査します。発見時は撤退・関係値-10。</p>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-sumi btn-gold" id="btnOpenSpyModal">潜伏隊を編成</button>
+          </div>
+        </div>
         <div class="military-action-card disabled">
           <h3>侵略（未解放／準備中）</h3>
           <p>他国の拠点へ本格侵攻する作戦機能です。今後の拡張にて解放予定です。</p>
@@ -2337,8 +2471,42 @@
         </div>
       </div>
       <div class="report-box tabular" style="margin-top:4px;">
-        <h3>活動中の偵察部隊</h3>
-        <div id="milActiveScoutsList" style="font-size:12px;color:var(--washi-muted);line-height:1.5;">現在派遣中の偵察部隊はありません。</div>
+        <h3>活動中の偵察・潜伏部隊</h3>
+        <div id="milActiveScoutsList" style="font-size:12px;color:var(--washi-muted);line-height:1.5;">現在派遣中の部隊はありません。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spy Infiltration Modal -->
+  <div class="modal-backdrop hidden" id="spyModal" role="dialog" aria-modal="true" aria-labelledby="spyTitle" style="z-index:67;">
+    <div class="lacquer modal-card" style="width:min(540px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="spyTitle">潜伏部隊の編成</h2>
+        <button type="button" class="btn-sumi" id="btnCloseSpyModal">戻る (Z)</button>
+      </div>
+      <div class="report-box tabular" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="settings-row">
+          <span>潜入対象国</span>
+          <select id="spyTargetNation" class="insp-select" style="width:200px;"></select>
+        </div>
+        <div class="settings-row">
+          <span>派遣兵士数（利用可：<strong id="spyAvailSoldiers">0</strong>名）</span>
+          <div class="scout-stepper">
+            <button type="button" class="btn-sumi" id="btnSpySolMinus">－</button>
+            <input type="number" id="spySoldiersInput" min="1" max="20" value="1" />
+            <button type="button" class="btn-sumi" id="btnSpySolPlus">＋</button>
+          </div>
+        </div>
+        <div id="spyValidationMsg" style="font-size:11px;color:#e08a7c;min-height:16px;"></div>
+        <div style="font-size:11px;color:var(--washi-muted);line-height:1.6;">
+          ※他国兵士の視界（扇形60度・半径10マス）と物見櫓の視界を避けて侵入します。<br />
+          ※発見されると即座に自動撤退し、領土を出るまで追撃され、対象国との関係が <strong>-10</strong> 低下します。<br />
+          ※取得した情報はリアルタイム更新されず、調査した日付時点の静止情報として記録されます。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCancelSpy">キャンセル</button>
+        <button type="button" class="btn-sumi btn-gold" id="btnDispatchSpy">潜伏させる</button>
       </div>
     </div>
   </div>
@@ -2560,12 +2728,22 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;" id="diploDetailCol">
           <div class="report-box">
-            <h3 id="diploSelName">国を選択してください</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <button type="button" class="diplo-flag-link" id="btnOpenNationInfoFromDiplo" title="クリックして国家詳細を表示">
+                <canvas id="diploSelFlagCanvas" width="24" height="16" style="width:30px;height:20px;image-rendering:pixelated;border:1px solid #3d3324;"></canvas>
+                <span id="diploSelName">国を選択してください</span>
+              </button>
+              <span style="font-size:10px;color:var(--washi-muted);">クリックで詳細</span>
+            </div>
             <div class="report-row"><span>関係値・評価</span><span id="diploSelRelation">-</span></div>
             <div class="report-row"><span>気風・指導者</span><span id="diploSelPersonality">-</span></div>
             <div class="report-row"><span>現在の条約</span><span id="diploSelTreaty">-</span></div>
             <div class="report-row"><span>陸路状況</span><span id="diploSelReach">-</span></div>
             <div id="diploSelDesc" style="font-size:11px;color:var(--washi-muted);line-height:1.5;margin-top:2px;">左の一覧から外交相手を選んでください。</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sumi" id="btnBuyTerritory" style="flex:1;">領土購入（40銭/マス）</button>
+              <button type="button" class="btn-sumi btn-danger-sumi" id="btnSeverRelations" style="flex:1;">手切り（条約破棄 -30）</button>
+            </div>
           </div>
 
           <div class="report-box" id="diploMissionPanel">
@@ -2615,6 +2793,51 @@
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-sumi" id="btnCloseDiplomacyFoot">閉じる (Z)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nation Info Modal (Real-time for Allied, Static Date-Stamped for Spy Intel, ??? otherwise) -->
+  <div class="modal-backdrop hidden" id="nationInfoModal" role="dialog" aria-modal="true" aria-labelledby="nationInfoTitle" style="z-index:74;">
+    <div class="lacquer modal-card" style="width:min(620px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="nationInfoTitle">国家情報</h2>
+        <button type="button" class="btn-sumi" id="btnCloseNationInfo">閉じる (Z)</button>
+      </div>
+      <div class="nation-header-banner">
+        <canvas id="nationInfoFlagCanvas" width="48" height="32" style="width:60px;height:40px;image-rendering:pixelated;border:1px solid #594b34;"></canvas>
+        <div style="flex:1;min-width:0;">
+          <div id="nationInfoName" style="font-size:17px;font-weight:700;color:var(--gold);">—</div>
+          <div id="nationInfoTier" style="font-size:12px;color:var(--washi-muted);">—</div>
+        </div>
+        <span id="nationInfoStamp" class="intel-stamp unknown">情報なし</span>
+      </div>
+      <div class="nation-info-grid tabular">
+        <div class="report-box">
+          <h3>君主情報</h3>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <canvas id="nationInfoPortraitCanvas" width="40" height="45" style="width:48px;height:54px;image-rendering:pixelated;border:1px solid #3d3324;background:#1d1914;"></canvas>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:13px;font-weight:700;color:var(--washi);" id="nationInfoMonarchName">—</div>
+              <div style="font-size:11px;color:var(--gold);" id="nationInfoMonarchPersonality">—</div>
+            </div>
+          </div>
+          <div id="nationInfoMonarchHint" style="font-size:11px;color:var(--washi-muted);line-height:1.5;">—</div>
+        </div>
+        <div class="report-box">
+          <h3>経済・軍事力</h3>
+          <div class="report-row"><span>資金</span><strong id="nationInfoGold">???</strong></div>
+          <div class="report-row"><span>純利益 / 日</span><span id="nationInfoNet">???</span></div>
+          <div class="report-row"><span>食糧（米）</span><span id="nationInfoFood">???</span></div>
+          <div class="report-row"><span>人口</span><span id="nationInfoPop">???</span></div>
+          <div class="report-row"><span>兵力</span><span id="nationInfoSoldiers">???</span></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--washi-muted);line-height:1.5;">
+        ※同盟・軍事同盟国の数値はリアルタイム表示されます。敵対・無関係国の情報は「軍事 → 潜伏」による調査で判明し、調査日時点の静止情報として記録されます。
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCloseNationInfoFoot">閉じる (Z)</button>
       </div>
     </div>
   </div>
@@ -3167,10 +3390,28 @@
         });
 
         this.textures.swamp = this.makeCanvasTexture(16, 16, (ctx) => {
-          ctx.fillStyle = '#33402e'; ctx.fillRect(0, 0, 16, 16);
-          ctx.fillStyle = '#243433'; ctx.fillRect(1, 2, 5, 4); ctx.fillRect(9, 9, 6, 5);
-          ctx.fillStyle = '#47573b'; ctx.fillRect(7, 1, 3, 2); ctx.fillRect(2, 11, 4, 2);
-          ctx.fillStyle = '#6b7048'; ctx.fillRect(3, 3, 1, 3); ctx.fillRect(12, 10, 1, 3); ctx.fillRect(13, 4, 1, 2);
+          // Layered bog moss, dark peat mud, shallow stagnant water pools & reed tufts
+          ctx.fillStyle = '#303b29'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#263020';
+          ctx.fillRect(0, 6, 4, 3); ctx.fillRect(7, 1, 5, 3); ctx.fillRect(11, 12, 5, 4);
+          // Murky puddle pools with soft edge shading
+          ctx.fillStyle = '#253835';
+          ctx.fillRect(1, 2, 5, 4); ctx.fillRect(8, 8, 6, 5);
+          ctx.fillStyle = '#2f4944';
+          ctx.fillRect(2, 3, 3, 2); ctx.fillRect(9, 9, 4, 3);
+          ctx.fillStyle = '#3d5c55';
+          ctx.fillRect(2, 3, 1, 1); ctx.fillRect(10, 10, 2, 1);
+          // Wet moss patches & mud mounds
+          ctx.fillStyle = '#475938';
+          ctx.fillRect(6, 5, 4, 2); ctx.fillRect(1, 10, 5, 3); ctx.fillRect(12, 3, 3, 3);
+          ctx.fillStyle = '#5c6e42';
+          ctx.fillRect(7, 5, 2, 1); ctx.fillRect(2, 11, 2, 1); ctx.fillRect(13, 3, 1, 1);
+          // Dried reed stalks & marsh grass highlights
+          ctx.fillStyle = '#737645';
+          ctx.fillRect(3, 1, 1, 3); ctx.fillRect(4, 2, 1, 2);
+          ctx.fillRect(12, 7, 1, 4); ctx.fillRect(13, 8, 1, 3);
+          ctx.fillStyle = '#8b8751';
+          ctx.fillRect(3, 1, 1, 1); ctx.fillRect(12, 7, 1, 1);
         });
 
         this.textures.plains = this.makeCanvasTexture(16, 16, (ctx) => {
@@ -3214,48 +3455,39 @@
           const openE = !(mask & 2);
           const openS = !(mask & 4);
           const openW = !(mask & 8);
-          // Mortar base
-          ctx.fillStyle = '#5c564c';
+          // Clean seamless stone paving base (NO black interior grid/seam lines)
+          ctx.fillStyle = '#857e70';
           ctx.fillRect(0, 0, 16, 16);
-          // Stone paving blocks inside
-          ctx.fillStyle = '#7e786b';
-          ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 1, 6, 6);
-          ctx.fillRect(1, 9, 6, 6); ctx.fillRect(9, 9, 6, 6);
-          // Highlight stone tops for crisp dot-art texture
+          // Soft dot-art flagstone tonal variation without dark mortar seams
           ctx.fillStyle = '#928b7c';
-          ctx.fillRect(2, 2, 4, 2); ctx.fillRect(10, 2, 4, 2);
-          ctx.fillRect(2, 10, 4, 2); ctx.fillRect(10, 10, 4, 2);
-          // Keep paving extending cleanly onto connected edges
-          ctx.fillStyle = '#7a7467';
-          if (!openN) { ctx.fillRect(2, 0, 5, 2); ctx.fillRect(9, 0, 5, 2); }
-          if (!openS) { ctx.fillRect(2, 14, 5, 2); ctx.fillRect(9, 14, 5, 2); }
-          if (!openW) { ctx.fillRect(0, 2, 2, 5); ctx.fillRect(0, 9, 2, 5); }
-          if (!openE) { ctx.fillRect(14, 2, 2, 5); ctx.fillRect(14, 9, 2, 5); }
-          // Curb / raised stone border on unconnected sides (縁・フチ)
+          ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 2, 6, 5);
+          ctx.fillRect(2, 9, 5, 6); ctx.fillRect(9, 9, 6, 5);
+          ctx.fillStyle = '#7a7466';
+          ctx.fillRect(0, 7, 4, 2); ctx.fillRect(10, 7, 6, 2);
+          ctx.fillRect(7, 0, 2, 4); ctx.fillRect(7, 11, 2, 5);
+          ctx.fillStyle = '#9e9788';
+          ctx.fillRect(2, 2, 3, 2); ctx.fillRect(10, 3, 3, 2);
+          ctx.fillRect(3, 10, 2, 2); ctx.fillRect(11, 10, 3, 2);
+          // Clean subtle curb border on unconnected sides only (no black outlines)
           if (openN) {
-            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 0, 16, 1);
-            ctx.fillStyle = '#a89f8d'; ctx.fillRect(0, 1, 16, 1);
-            ctx.fillStyle = '#4b453d'; ctx.fillRect(0, 2, 16, 1);
+            ctx.fillStyle = '#b4ab98'; ctx.fillRect(0, 0, 16, 1);
+            ctx.fillStyle = '#a39a87'; ctx.fillRect(0, 1, 16, 1);
           }
           if (openS) {
-            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 15, 16, 1);
-            ctx.fillStyle = '#a89f8d'; ctx.fillRect(0, 14, 16, 1);
-            ctx.fillStyle = '#4b453d'; ctx.fillRect(0, 13, 16, 1);
+            ctx.fillStyle = '#b4ab98'; ctx.fillRect(0, 15, 16, 1);
+            ctx.fillStyle = '#a39a87'; ctx.fillRect(0, 14, 16, 1);
           }
           if (openW) {
-            ctx.fillStyle = '#3a352f'; ctx.fillRect(0, 0, 1, 16);
-            ctx.fillStyle = '#a89f8d'; ctx.fillRect(1, 0, 1, 16);
-            ctx.fillStyle = '#4b453d'; ctx.fillRect(2, 0, 1, 16);
+            ctx.fillStyle = '#b4ab98'; ctx.fillRect(0, 0, 1, 16);
+            ctx.fillStyle = '#a39a87'; ctx.fillRect(1, 0, 1, 16);
           }
           if (openE) {
-            ctx.fillStyle = '#3a352f'; ctx.fillRect(15, 0, 1, 16);
-            ctx.fillStyle = '#a89f8d'; ctx.fillRect(14, 0, 1, 16);
-            ctx.fillStyle = '#4b453d'; ctx.fillRect(13, 0, 1, 16);
+            ctx.fillStyle = '#b4ab98'; ctx.fillRect(15, 0, 1, 16);
+            ctx.fillStyle = '#a39a87'; ctx.fillRect(14, 0, 1, 16);
           }
-          // Subtle stone corner bollards for L / T / cross intersections
+          // Subtle light stone corner studs at intersections
           const paintCornerDot = (cx, cy) => {
-            ctx.fillStyle = '#3a352f'; ctx.fillRect(cx, cy, 2, 2);
-            ctx.fillStyle = '#a89f8d'; ctx.fillRect(cx + (cx === 0 ? 1 : 0), cy + (cy === 0 ? 1 : 0), 1, 1);
+            ctx.fillStyle = '#aba290'; ctx.fillRect(cx, cy, 2, 2);
           };
           if (!openN && !openW) paintCornerDot(0, 0);
           if (!openN && !openE) paintCornerDot(14, 0);
@@ -4223,14 +4455,19 @@
       // Independent low/high-freq river Perlin fields guide meandering,
       // biome-boundary channels, tributary branching & smooth deltas into sea (0.0).
       // =====================================================================
+      // Dedicated continuous Perlin river band (strictly 4-arg perlin2D(x, z, scale, seed))
+      // Uses a tolerable valley band rather than a single narrow minimum so channels connect continuously.
       const riverNoiseSeedA = seed + 4153;
       const riverNoiseSeedB = seed + 7919;
       const sampleRiverRidge = (px, pz) => {
-        const low = perlin2D(px * 0.011, pz * 0.011, riverNoiseSeedA);
-        const mid = perlin2D(px * 0.029, pz * 0.029, riverNoiseSeedB);
-        const hi = perlin2D(px * 0.068, pz * 0.068, riverNoiseSeedA + 97);
-        const combined = low * 0.62 + mid * 0.28 + hi * 0.10;
-        return 1.0 - Math.min(1.0, Math.abs(combined) * 2.6);
+        const low = perlin2D(px, pz, 92, riverNoiseSeedA);
+        const mid = perlin2D(px, pz, 36, riverNoiseSeedB);
+        const hi = perlin2D(px, pz, 15, riverNoiseSeedA + 97);
+        const combined = low * 0.60 + mid * 0.28 + hi * 0.12;
+        const dev = Math.abs(combined - 0.5);
+        // Wide tolerable band (<= 0.18 around 0.5 stays elevated, smoothly tapering outside)
+        const band = dev <= 0.045 ? 1.0 : Math.max(0.0, 1.0 - (dev - 0.045) / 0.28);
+        return band;
       };
 
       const headwaters = [];
@@ -4255,13 +4492,13 @@
         }
       }
 
-      // Secondary tributary sources along river Perlin noise zero-crossings / biome transitions
-      for (let z = 48; z < MAP_SIZE - 48 && headwaters.length < 10; z += 26) {
-        for (let x = 48; x < MAP_SIZE - 48 && headwaters.length < 10; x += 26) {
+      // Secondary tributary sources along river Perlin noise band / biome transitions
+      for (let z = 48; z < MAP_SIZE - 48 && headwaters.length < 12; z += 24) {
+        for (let x = 48; x < MAP_SIZE - 48 && headwaters.length < 12; x += 24) {
           const h = height[z * MAP_SIZE + x];
-          if (h >= 2.5 && h <= 9.5) {
+          if (h >= 2.2 && h <= 11.5) {
             const ridge = sampleRiverRidge(x, z);
-            if (ridge > 0.78 && headwaters.every((hw) => Math.hypot(hw.x - x, hw.z - z) >= 48)) {
+            if (ridge >= 0.66 && headwaters.every((hw) => Math.hypot(hw.x - x, hw.z - z) >= 44)) {
               headwaters.push({ x, z, h, rank: ridge, isTrib: true });
             }
           }
@@ -4308,36 +4545,74 @@
         }
       };
 
+      // Precompute nearest sea distance field (coarse 4x4 step or quick border/sea seed) so rivers always know downhill gradient to sea (0.0)
+      const seaGridN = Math.ceil(MAP_SIZE / 4);
+      const seaDistCoarse = new Float32Array(seaGridN * seaGridN).fill(1e6);
+      const sqCoarse = new Int32Array(seaGridN * seaGridN);
+      let sHead = 0, sTail = 0;
+      for (let gz = 0; gz < seaGridN; gz++) {
+        const z = Math.min(MAP_SIZE - 1, gz * 4 + 2);
+        for (let gx = 0; gx < seaGridN; gx++) {
+          const x = Math.min(MAP_SIZE - 1, gx * 4 + 2);
+          if (height[z * MAP_SIZE + x] <= 0.05 || gx === 0 || gz === 0 || gx === seaGridN - 1 || gz === seaGridN - 1) {
+            const ci = gz * seaGridN + gx;
+            seaDistCoarse[ci] = 0;
+            sqCoarse[sTail++] = ci;
+          }
+        }
+      }
+      while (sHead < sTail) {
+        const ci = sqCoarse[sHead++];
+        const gx = ci % seaGridN;
+        const gz = (ci - gx) / seaGridN;
+        const nd = seaDistCoarse[ci] + 4.0;
+        if (gx > 0 && nd < seaDistCoarse[ci - 1]) { seaDistCoarse[ci - 1] = nd; sqCoarse[sTail++] = ci - 1; }
+        if (gx < seaGridN - 1 && nd < seaDistCoarse[ci + 1]) { seaDistCoarse[ci + 1] = nd; sqCoarse[sTail++] = ci + 1; }
+        if (gz > 0 && nd < seaDistCoarse[ci - seaGridN]) { seaDistCoarse[ci - seaGridN] = nd; sqCoarse[sTail++] = ci - seaGridN; }
+        if (gz < seaGridN - 1 && nd < seaDistCoarse[ci + seaGridN]) { seaDistCoarse[ci + seaGridN] = nd; sqCoarse[sTail++] = ci + seaGridN; }
+      }
+      const getSeaDistAt = (px, pz) => {
+        const gx = Math.max(0, Math.min(seaGridN - 1, px >> 2));
+        const gz = Math.max(0, Math.min(seaGridN - 1, pz >> 2));
+        return seaDistCoarse[gz * seaGridN + gx];
+      };
+
       for (let ri = 0; ri < headwaters.length; ri++) {
         let cx = headwaters[ri].x;
         let cz = headwaters[ri].z;
         const isTrib = Boolean(headwaters[ri].isTrib);
-        let curWater = Math.max(SEA_LEVEL, Math.round((height[cz * MAP_SIZE + cx] - 0.25) * 2) / 2);
+        // Keep purely continuous floating-point elevation throughout river carving (NO 0.5 snapping yet!)
+        let curWater = Math.max(SEA_LEVEL, height[cz * MAP_SIZE + cx] - 0.18);
         let dirX = seaDx, dirZ = seaDz;
-        let flow = isTrib ? 0.14 : 0.22;
+        let flow = isTrib ? 0.18 : 0.28;
         const stamp = ri + 1;
         let stepCount = 0;
-        const maxSteps = isTrib ? 210 : 440;
+        const maxSteps = isTrib ? 300 : 540;
+        let reachedWater = false;
 
         while (stepCount < maxSteps) {
           stepCount++;
-          if (cx < 2 || cz < 2 || cx >= MAP_SIZE - 2 || cz >= MAP_SIZE - 2) break;
+          if (cx < 2 || cz < 2 || cx >= MAP_SIZE - 2 || cz >= MAP_SIZE - 2) {
+            reachedWater = true;
+            break;
+          }
           const idx = cz * MAP_SIZE + cx;
           if (visited[idx] === stamp) break;
           visited[idx] = stamp;
 
           const curH = height[idx];
-          curWater = Math.max(SEA_LEVEL, Math.min(curWater, Math.round(curH * 2) / 2));
-          flow = Math.min(3.8, flow + 0.017);
+          // Continuous float water surface monotonically decreasing toward sea
+          curWater = Math.max(SEA_LEVEL, Math.min(curWater, curH));
+          flow = Math.min(3.8, flow + 0.018);
 
           const elevFactor = Math.max(0, 1 - (curH - SEA_LEVEL) / 8.0);
-          const radius = (isTrib ? 0.72 : 0.95) + elevFactor * (isTrib ? 0.9 : 1.45) + Math.min(1.5, flow * 0.40);
+          const radius = (isTrib ? 0.85 : 1.15) + elevFactor * (isTrib ? 0.95 : 1.55) + Math.min(1.5, flow * 0.42);
           const isUpper = curH > 4.2;
-          const depth = isUpper ? 0.5 : 0.65;
+          const depth = isUpper ? 0.52 : 0.72;
 
-          if (curH <= SEA_LEVEL) {
+          if (curH <= 0.05) {
             // Smooth delta fanning out into sea (0.0 seabed / SEA_LEVEL 0.5 water)
-            carveChannel(cx, cz, radius + 1.8, 0.5, SEA_LEVEL, flow, false, stamp);
+            carveChannel(cx, cz, radius + 1.9, 0.55, SEA_LEVEL, flow, false, stamp);
             for (const bSign of [-1, 1]) {
               const bxAngle = Math.atan2(dirZ, dirX) + bSign * 0.52;
               let bx = cx, bz = cz;
@@ -4346,10 +4621,11 @@
                 bz += Math.sin(bxAngle) * 1.05;
                 const ibx = Math.round(bx), ibz = Math.round(bz);
                 if (ibx > 2 && ibz > 2 && ibx < MAP_SIZE - 2 && ibz < MAP_SIZE - 2) {
-                  carveChannel(ibx, ibz, Math.max(1.0, 2.2 - k * 0.1), 0.5, SEA_LEVEL, flow * 0.62, false, stamp);
+                  carveChannel(ibx, ibz, Math.max(1.0, 2.2 - k * 0.1), 0.55, SEA_LEVEL, flow * 0.62, false, stamp);
                 }
               }
             }
+            reachedWater = true;
             break;
           }
 
@@ -4357,7 +4633,8 @@
 
           let bestX = -1, bestZ = -1, bestScore = -Infinity;
           const curRidge = sampleRiverRidge(cx, cz);
-          const meanderPhase = perlin2D(cx * 0.045, cz * 0.045, riverNoiseSeedB + ri * 31) * 0.95;
+          const curSeaD = getSeaDistAt(cx, cz);
+          const meanderPhase = (perlin2D(cx, cz, 24, riverNoiseSeedB + ri * 31) - 0.5) * 1.8;
           const perpX = -dirZ, perpZ = dirX;
 
           // Estimate local biome transition band (elevation crossing around 1.5, 5.0, 9.0)
@@ -4370,15 +4647,17 @@
             if (visited[nIdx] === stamp) continue;
             const nH = height[nIdx];
             const drop = (curH - nH) / stepLen;
+            const seaGrad = (curSeaD - getSeaDistAt(nx, nz)) / (4.0 * stepLen);
             const mom = (dx * dirX + dz * dirZ) / stepLen;
             const seaPull = (dx * seaDx + dz * seaDz) / stepLen;
             const nRidge = sampleRiverRidge(nx, nz);
-            const noiseFollow = (nRidge - curRidge) * 1.65 + (nearTransition * nRidge * 0.35);
-            const meanderBoost = curH < 5.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.32 : 0;
+            const noiseFollow = (nRidge - curRidge) * 1.55 + nRidge * 0.25 + (nearTransition * nRidge * 0.35);
+            const meanderBoost = curH < 5.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.30 : 0;
             const isOtherRiver = riverOwner[nIdx] > 0 && riverOwner[nIdx] !== stamp;
-            const joinBoost = (isOtherRiver && nH <= curH + 0.25) ? 0.92 : 0;
-            const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.52 : 0;
-            const score = drop * 1.85 + noiseFollow + mom * 0.38 + seaPull * 0.34 + meanderBoost + joinBoost + selfBankPen;
+            const joinBoost = (isOtherRiver && nH <= curH + 0.35) ? 1.15 : 0;
+            const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.60 : 0;
+            // Strong sea-gradient term ensures channels carve past shallow ridges and never stall in basins
+            const score = drop * 1.45 + seaGrad * 1.35 + noiseFollow + mom * 0.36 + seaPull * 0.22 + meanderBoost + joinBoost + selfBankPen;
             if (score > bestScore) {
               bestScore = score;
               bestX = nx;
@@ -4389,13 +4668,49 @@
           const nextIdx = bestZ * MAP_SIZE + bestX;
           if (stepCount > 6 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp) {
             riverFlow[nextIdx] = Math.min(4.0, riverFlow[nextIdx] + flow * 0.55);
+            reachedWater = true;
             break;
+          }
+          // Carve down slightly along the chosen path if stepping over a minor lip/ridge
+          if (height[nextIdx] > curWater) {
+            height[nextIdx] = curWater;
           }
           dirX = dirX * 0.52 + (bestX - cx) * 0.48;
           dirZ = dirZ * 0.52 + (bestZ - cz) * 0.48;
           const dLen = Math.hypot(dirX, dirZ) || 1;
           dirX /= dLen; dirZ /= dLen;
           cx = bestX; cz = bestZ;
+        }
+
+        // Guaranteed sea-bound fallback carving if river ended inside a basin before reaching sea (0.0)
+        if (!reachedWater) {
+          let gx = cx, gz = cz;
+          for (let k = 0; k < 280; k++) {
+            if (gx < 2 || gz < 2 || gx >= MAP_SIZE - 2 || gz >= MAP_SIZE - 2) break;
+            const gIdx = gz * MAP_SIZE + gx;
+            if (height[gIdx] <= 0.05 || (k > 2 && riverOwner[gIdx] > 0 && riverOwner[gIdx] !== stamp)) {
+              carveChannel(gx, gz, 1.8, 0.55, SEA_LEVEL, flow, false, stamp);
+              break;
+            }
+            curWater = Math.max(SEA_LEVEL, Math.min(curWater, height[gIdx] - 0.02));
+            carveChannel(gx, gz, 1.35, 0.60, curWater, flow, false, stamp);
+            let nBestX = -1, nBestZ = -1, nBestD = Infinity;
+            for (const [dx, dz] of dirs8) {
+              const tx = gx + dx, tz = gz + dz;
+              if (tx < 1 || tz < 1 || tx >= MAP_SIZE - 1 || tz >= MAP_SIZE - 1) continue;
+              const dSea = getSeaDistAt(tx, tz);
+              const ti = tz * MAP_SIZE + tx;
+              const tieH = height[ti] * 0.08;
+              if (dSea + tieH < nBestD && !(tx === gx && tz === gz)) {
+                nBestD = dSea + tieH;
+                nBestX = tx;
+                nBestZ = tz;
+              }
+            }
+            if (nBestX < 0) break;
+            gx = nBestX;
+            gz = nBestZ;
+          }
         }
       }
 
@@ -5137,18 +5452,20 @@
       });
 
       const fogOfWar = new Uint8Array(total).fill(1);
+      const exploredFogMemory = new Uint8Array(total).fill(1);
       const fogTexData = new Uint8Array(total).fill(255);
       for (let z = initialZone.minZ; z <= initialZone.maxZ; z++) {
         for (let x = initialZone.minX; x <= initialZone.maxX; x++) {
           const idx = z * MAP_SIZE + x;
           fogOfWar[idx] = 0;
+          exploredFogMemory[idx] = 0;
           fogTexData[idx] = 0;
         }
       }
 
       return {
         seed,
-        terrainVersion: 6,
+        terrainVersion: 7,
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
@@ -5165,6 +5482,12 @@
         nextMigrantId: 1,
         scoutMissions: [],
         nextScoutMissionId: 1,
+        spyMissions: [],
+        nextSpyMissionId: 1,
+        nationIntel: {},
+        purchasedTiles: [],
+        territoryDirty: true,
+        territoryOwners: null,
         relocateCount: 0,
         capitalPos: null,
         capitalBuildingId: -1,
@@ -5177,7 +5500,9 @@
         playerColor: '#1d4d8f',
         playerFlag,
         cheats: { infiniteGold: false, revealAllFog: false },
-        territoryRadius: 42,
+        cheatsUsedEver: false,
+        exploredFogMemory,
+        territoryRadius: 60,
         gameStarted: false,
         gameOver: false,
         gameOverReason: '',
@@ -5846,7 +6171,8 @@
         const inf = this.world.infra[idx];
         if (inf === 3) return true; // Bridges span across water and deep valleys
         const b = this.world.biome[idx];
-        if (b === BIOME.WATER || b === BIOME.MOUNTAIN) return false;
+        if (b === BIOME.WATER) return false;
+        // No.23: Rock/Mountain tiles are walkable by units
         if (inf === 2) return false;
         const bId = this.world.buildingGrid[idx];
         if (bId !== -1) {
@@ -6048,6 +6374,10 @@
       revealFogCircle(cx, cz, radius, extraObsElev = 0) {
         const world = this.world;
         const fog = world.fogOfWar;
+        if (!world.exploredFogMemory || world.exploredFogMemory.length !== fog.length) {
+          world.exploredFogMemory = new Uint8Array(fog);
+        }
+        const mem = world.exploredFogMemory;
         const tex = world.fogTexData;
         const heights = world.height;
         const obsGx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cx)));
@@ -6079,6 +6409,10 @@
             }
 
             if (dist <= effR) {
+              // Always record real exploration in separate memory even when revealAllFog cheat is active
+              if (mem[idx] !== 0) {
+                mem[idx] = 0;
+              }
               if (fog[idx] !== 0) {
                 fog[idx] = 0;
                 newlyCleared = true;
@@ -6102,6 +6436,431 @@
           world.fogRevealedSync = true;
         }
         return newlyCleared;
+      }
+
+      getGovernableRadius() {
+        const world = this.world;
+        let kangaCount = 0;
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign && b.type === 'kanga' && b.state === 'ACTIVE') kangaCount++;
+        }
+        const rad = 60 + kangaCount * 30;
+        world.territoryRadius = rad;
+        return rad;
+      }
+
+      applyFogCheatToggle(enabled) {
+        const world = this.world;
+        if (!world.exploredFogMemory || world.exploredFogMemory.length !== world.fogOfWar.length) {
+          world.exploredFogMemory = new Uint8Array(world.fogOfWar);
+        }
+        if (enabled) {
+          world.cheats.revealAllFog = true;
+          world.cheatsUsedEver = true;
+          world.fogOfWar.fill(0);
+          world.fogTexData.fill(0);
+        } else {
+          world.cheats.revealAllFog = false;
+          // Restore fog strictly to tiles NOT actually explored in memory
+          for (let i = 0; i < world.fogOfWar.length; i++) {
+            const isFog = world.exploredFogMemory[i] !== 0 ? 1 : 0;
+            world.fogOfWar[i] = isFog;
+            world.fogTexData[i] = isFog ? 255 : 0;
+          }
+        }
+        world.fogDirty = true;
+        world.fogReachDirty = true;
+        world.fogRevealedSync = true;
+        this.computeFogDiscoveriesAndReachability();
+      }
+
+      applyGoldCheatToggle(enabled) {
+        const world = this.world;
+        if (enabled) {
+          world.cheats.infiniteGold = true;
+          world.cheatsUsedEver = true;
+          world.resources.gold = 999999;
+        } else {
+          world.cheats.infiniteGold = false;
+          world.resources.gold = 2500;
+        }
+      }
+
+      recomputeTerritories() {
+        const world = this.world;
+        const total = MAP_SIZE * MAP_SIZE;
+        // Per-tile bitmask supporting overlapping territories: bit 0 = player, bit (nIdx+1) = foreign nation index
+        // Using Map<tileIdx, Array<ownerId>> or Uint32Array bitmask (up to 31 nations)
+        const masks = new Uint32Array(total);
+        const purchasedSet = new Set();
+        for (const pt of (world.purchasedTiles || [])) {
+          const pi = pt.gz * MAP_SIZE + pt.gx;
+          if (pi >= 0 && pi < total) purchasedSet.add(pi);
+        }
+
+        // Helper: claim radius-10 around a center tile without crossing unbridged water/river
+        const floodClaim = (cx, cz, ownerBit, maxR, allowOverwriteBit = 0) => {
+          const minX = Math.max(0, Math.floor(cx - maxR));
+          const maxX = Math.min(MAP_SIZE - 1, Math.ceil(cx + maxR));
+          const minZ = Math.max(0, Math.floor(cz - maxR));
+          const maxZ = Math.min(MAP_SIZE - 1, Math.ceil(cz + maxR));
+          const startGx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cx)));
+          const startGz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cz)));
+          const visited = new Set();
+          const q = [[startGx, startGz]];
+          visited.add(startGz * MAP_SIZE + startGx);
+
+          while (q.length > 0) {
+            const [gx, gz] = q.shift();
+            const d = Math.hypot(gx + 0.5 - cx, gz + 0.5 - cz);
+            if (d > maxR) continue;
+            const idx = gz * MAP_SIZE + gx;
+            const existing = masks[idx];
+            // Never overwrite another nation's already claimed territory unless purchased/shared
+            if (existing === 0 || (existing & ownerBit) || (existing & allowOverwriteBit) || purchasedSet.has(idx)) {
+              masks[idx] |= ownerBit;
+            }
+            // Water/river blocks spread halfway unless bridged (infra === 3)
+            const isWater = world.biome[idx] === BIOME.WATER && world.infra[idx] !== 3;
+            if (isWater) continue;
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nx = gx + dx, nz = gz + dz;
+              if (nx < minX || nz < minZ || nx > maxX || nz > maxZ) continue;
+              const ni = nz * MAP_SIZE + nx;
+              if (visited.has(ni)) continue;
+              if (Math.hypot(nx + 0.5 - cx, nz + 0.5 - cz) <= maxR) {
+                visited.add(ni);
+                q.push([nx, nz]);
+              }
+            }
+          }
+        };
+
+        // Player buildings claim radius 10 (exclaves allowed; bridges extend across water)
+        for (const b of (world.buildings || [])) {
+          if (b.isForeign || b.state === 'DEMOLISHED') continue;
+          floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 1, 10, 0);
+        }
+        // Bridges also add surrounding radius-4 tiles to player territory so bridged rivers connect cleanly
+        for (const br of (world.bridges || [])) {
+          for (const t of (br.tiles || [])) {
+            floodClaim(t.gx + 0.5, t.gz + 0.5, 1, 4, 0);
+          }
+        }
+        // Purchased tiles belong unconditionally to player (bit 0)
+        for (const pt of (world.purchasedTiles || [])) {
+          const pi = pt.gz * MAP_SIZE + pt.gx;
+          if (pi >= 0 && pi < total) masks[pi] = 1;
+        }
+        // Foreign nations claim radius 10 around their centers/buildings (can coexist if overlapping)
+        const nations = world.foreignSettlements || [];
+        for (let ni = 0; ni < nations.length && ni < 30; ni++) {
+          const n = nations[ni];
+          const bit = 1 << (ni + 1);
+          floodClaim(n.cx + 0.5, n.cz + 0.5, bit, 10, 0);
+          for (const b of (world.buildings || [])) {
+            if (b.isForeign && b.nationId === n.id && b.state !== 'DEMOLISHED') {
+              floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, bit, 10, 0);
+            }
+          }
+        }
+        world.territoryOwners = masks;
+        world.territoryDirty = false;
+        world.territoryBordersDirty = true;
+      }
+
+      getNationTerritoryRelationColor(nation) {
+        if (!nation) return '#94a3b8';
+        if (nation.militaryAllied) return '#16a34a'; // Green
+        if (nation.allied) return '#a3e635';         // Yellow-green
+        if (nation.tradeActive) return '#facc15';    // Yellow
+        return '#ef4444';                            // Red (hostile / unrelated)
+      }
+
+      severRelations(nationId) {
+        const nation = this.world.foreignSettlements.find((s) => s.id === nationId);
+        if (!nation) return { ok: false, reason: '対象国が見つかりません' };
+        const hadTreaty = Boolean(nation.tradeActive || nation.allied || nation.militaryAllied);
+        nation.tradeActive = false;
+        nation.tradeRemainingDays = 0;
+        nation.allied = false;
+        nation.militaryAllied = false;
+        nation.relation = Math.max(0, Math.min(100, nation.relation - 30));
+        this.world.territoryDirty = true;
+        this.recomputeTerritories();
+        return { ok: true, hadTreaty, newRelation: nation.relation, name: nation.name };
+      }
+
+      canPurchaseTerritoryTile(gx, gz) {
+        const world = this.world;
+        if (gx < 1 || gz < 1 || gx >= MAP_SIZE - 1 || gz >= MAP_SIZE - 1) {
+          return { ok: false, reason: '地図範囲外です' };
+        }
+        const idx = gz * MAP_SIZE + gx;
+        if (world.biome[idx] === BIOME.WATER) {
+          return { ok: false, reason: '海・川マスは購入できません' };
+        }
+        if (world.territoryOwners && (world.territoryOwners[idx] & 1)) {
+          return { ok: false, reason: 'すでに自国領です' };
+        }
+        if (world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
+          return { ok: false, reason: '建物や道のあるマスは購入できません' };
+        }
+        // Must NOT be within 3 tiles of ANY building or road
+        for (let dz = -3; dz <= 3; dz++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const nx = gx + dx, nz = gz + dz;
+            if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+            if (Math.hypot(dx, dz) > 3.05) continue;
+            const ni = nz * MAP_SIZE + nx;
+            if (world.buildingGrid[ni] !== -1 || world.infra[ni] === 1) {
+              return { ok: false, reason: '建物・道から3マス以内の土地は購入できません' };
+            }
+          }
+        }
+        return { ok: true, cost: 40 };
+      }
+
+      purchaseTerritoryTiles(tiles) {
+        const world = this.world;
+        const valid = [];
+        const seen = new Set();
+        for (const t of tiles) {
+          const key = `${t.gx},${t.gz}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const chk = this.canPurchaseTerritoryTile(t.gx, t.gz);
+          if (chk.ok) valid.push(t);
+        }
+        if (valid.length === 0) return { ok: false, count: 0, cost: 0, reason: '購入できる有効なマスがありません（建物・道から3マス以内は不可）' };
+        const totalCost = valid.length * 40;
+        if (!(world.cheats && world.cheats.infiniteGold) && world.resources.gold < totalCost) {
+          return { ok: false, count: valid.length, cost: totalCost, reason: `銭が不足しています（必要: ${totalCost}銭 / ${valid.length}マス）` };
+        }
+        if (!(world.cheats && world.cheats.infiniteGold)) {
+          world.resources.gold -= totalCost;
+        }
+        if (!world.purchasedTiles) world.purchasedTiles = [];
+        for (const t of valid) {
+          world.purchasedTiles.push({ gx: t.gx, gz: t.gz });
+        }
+        this.recordLedger('gold', 'otherOut', totalCost);
+        this.recomputeTerritories();
+        return { ok: true, count: valid.length, cost: totalCost };
+      }
+
+      getNationInfoSnapshot(nationId) {
+        const world = this.world;
+        const nation = world.foreignSettlements.find((s) => s.id === nationId);
+        if (!nation) return null;
+        const live = Boolean(nation.allied || nation.militaryAllied);
+        if (live) {
+          const pop = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id).length || Math.round(nation.strength * 0.45);
+          const soldiers = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id && c.prof === 'soldier').length || Math.round(nation.strength * 0.14);
+          return {
+            mode: 'live',
+            dateLabel: 'リアルタイム（同盟共有）',
+            gold: Math.round(nation.gold ?? (600 + nation.strength * 14)),
+            netProfit: Math.round(nation.netProfit ?? (nation.strength * 0.55)),
+            food: Math.round(nation.food ?? (400 + nation.strength * 9)),
+            pop,
+            soldiers
+          };
+        }
+        const savedIntel = world.nationIntel ? world.nationIntel[nationId] : null;
+        if (savedIntel) {
+          return {
+            mode: 'intel',
+            dateLabel: `調査日：${savedIntel.dateLabel}`,
+            gold: savedIntel.gold,
+            netProfit: savedIntel.netProfit,
+            food: savedIntel.food,
+            pop: savedIntel.pop,
+            soldiers: savedIntel.soldiers
+          };
+        }
+        return { mode: 'unknown', dateLabel: '情報なし（潜伏調査で判明）' };
+      }
+
+      dispatchSpyMission(nationId, count) {
+        const world = this.world;
+        const nation = world.foreignSettlements.find((s) => s.id === nationId && s.discovered);
+        if (!nation) return { ok: false, reason: '発見済みの対象国を選択してください' };
+        if (!nation.reachable) return { ok: false, reason: '陸路で到達できない国には潜伏できません' };
+        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && c.scoutMissionId === -1 && c.spyMissionId === undefined);
+        const take = Math.max(1, Math.min(avail.length, Math.floor(count || 1)));
+        if (avail.length === 0) return { ok: false, reason: '派遣可能な待機兵士がいません' };
+
+        const missionId = world.nextSpyMissionId++;
+        const memberIds = [];
+        for (let i = 0; i < take; i++) {
+          const s = avail[i];
+          s.spyMissionId = missionId;
+          s.destLabel = `${nation.name} へ潜伏`;
+          memberIds.push(s.id);
+        }
+        if (!world.spyMissions) world.spyMissions = [];
+        world.spyMissions.push({
+          id: missionId,
+          nationId: nation.id,
+          nationName: nation.name,
+          state: 'INFILTRATING', // INFILTRATING | RETREATING | DONE
+          memberIds,
+          spotted: false
+        });
+        return { ok: true, missionId, count: take, nationName: nation.name };
+      }
+
+      isPointInVisionCone(ox, oz, yaw, targetX, targetZ, radius = 10, halfAngleRad = (30 * Math.PI) / 180) {
+        const dx = targetX - ox;
+        const dz = targetZ - oz;
+        const d = Math.hypot(dx, dz);
+        if (d > radius) return false;
+        if (d < 0.8) return true;
+        const ang = Math.atan2(dx, dz);
+        let diff = ang - yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        return Math.abs(diff) <= halfAngleRad;
+      }
+
+      updateSpyMissions(simDt) {
+        const world = this.world;
+        const missions = world.spyMissions || [];
+        if (missions.length === 0) return;
+        const anchor = world.capitalPos || world.campAnchor || { x: 250, z: 250 };
+
+        for (let i = missions.length - 1; i >= 0; i--) {
+          const m = missions[i];
+          const nation = world.foreignSettlements.find((s) => s.id === m.nationId);
+          const members = m.memberIds.map((id) => world.citizens.find((c) => c.id === id)).filter(Boolean);
+          if (!nation || members.length === 0) {
+            missions.splice(i, 1);
+            continue;
+          }
+
+          if (m.state === 'INFILTRATING') {
+            const tx = nation.cx + 0.5, tz = nation.cz + 0.5;
+            let detected = false;
+            const foreignSoldiers = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id && c.prof === 'soldier');
+            const foreignWatchtowers = world.buildings.filter((b) => b.isForeign && b.nationId === nation.id && b.type === 'yagura' && b.state === 'ACTIVE');
+
+            for (const sp of members) {
+              this.moveCitizenToward(sp, tx, tz, simDt * 1.1);
+              // Check foreign soldier 60° / 10-tile vision cone
+              for (const fs of foreignSoldiers) {
+                const fsYaw = (fs.facingYaw ?? 0) + (fs.headYaw ?? 0);
+                if (this.isPointInVisionCone(fs.x, fs.z, fsYaw, sp.x, sp.z, 10, (30 * Math.PI) / 180)) {
+                  detected = true;
+                  break;
+                }
+              }
+              if (!detected) {
+                // Check foreign watchtower vision (radius 18)
+                for (const wt of foreignWatchtowers) {
+                  if (Math.hypot(wt.gx + wt.w * 0.5 - sp.x, wt.gz + wt.h * 0.5 - sp.z) <= 18) {
+                    detected = true;
+                    break;
+                  }
+                }
+              }
+              if (detected) break;
+            }
+
+            if (detected) {
+              m.state = 'RETREATING';
+              m.spotted = true;
+              nation.relation = Math.max(0, nation.relation - 10);
+              for (const sp of members) {
+                sp.destLabel = `${nation.name} から撤退中`;
+                sp.alertBubbleTimer = 2.0;
+              }
+              if (this.ui) this.ui.showNotice(`${nation.name} で潜伏部隊が発見！撤退開始（関係 -10）`);
+              continue;
+            }
+
+            // Reached nation center undetected → capture STATIC date-stamped intel snapshot
+            if (members.some((sp) => Math.hypot(sp.x - tx, sp.z - tz) <= 6.5)) {
+              const t = world.time;
+              const dateLabel = `${t.year}年 ${SEASONS[t.seasonIndex]?.name || '春'} ${t.day}日`;
+              const pop = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id).length || Math.round(nation.strength * 0.45);
+              const soldiers = foreignSoldiers.length || Math.round(nation.strength * 0.14);
+              if (!world.nationIntel) world.nationIntel = {};
+              world.nationIntel[nation.id] = {
+                dateLabel,
+                gold: Math.round(nation.gold ?? (600 + nation.strength * 14)),
+                netProfit: Math.round(nation.netProfit ?? (nation.strength * 0.55)),
+                food: Math.round(nation.food ?? (400 + nation.strength * 9)),
+                pop,
+                soldiers
+              };
+              m.state = 'RETREATING';
+              for (const sp of members) {
+                sp.destLabel = `${nation.name} 調査完了・帰還中`;
+              }
+              if (this.ui) this.ui.showNotice(`${nation.name} の諜報情報を取得しました（${dateLabel} 時点）`);
+            }
+          } else if (m.state === 'RETREATING') {
+            let allHome = true;
+            for (const sp of members) {
+              this.moveCitizenToward(sp, anchor.x, anchor.z, simDt * 1.25);
+              if (Math.hypot(sp.x - anchor.x, sp.z - anchor.z) > 6.0) allHome = false;
+            }
+            if (allHome) {
+              for (const sp of members) {
+                delete sp.spyMissionId;
+                sp.destLabel = '待機';
+              }
+              missions.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      updateCitizenHeadGaze(c, simDt, prevX, prevZ) {
+        const dx = c.x - prevX;
+        const dz = c.z - prevZ;
+        const moved = Math.hypot(dx, dz);
+        if (c.facingYaw === undefined) c.facingYaw = 0;
+        if (c.headYaw === undefined) c.headYaw = 0;
+        if (c.gazeScanTimer === undefined) c.gazeScanTimer = Math.random() * 2.5;
+        if (c.gazeTargetHead === undefined) c.gazeTargetHead = 0;
+
+        const wrapAngle = (a) => {
+          while (a > Math.PI) a -= Math.PI * 2;
+          while (a < -Math.PI) a += Math.PI * 2;
+          return a;
+        };
+        const MAX_HEAD = (75 * Math.PI) / 180; // ±75 degrees
+
+        if (moved > 0.002) {
+          const desiredBody = Math.atan2(dx, dz);
+          const diff = wrapAngle(desiredBody - c.facingYaw);
+          const turnRate = Math.min(1, simDt * 7.5);
+          c.facingYaw = wrapAngle(c.facingYaw + diff * turnRate);
+        }
+
+        const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
+        let desiredHead = 0;
+        if (c.gazeFocusPos) {
+          const fAng = Math.atan2(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
+          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - c.facingYaw)));
+        } else if (inCombat || c.state === 'TEMP_MOVE' || c.prof === 'soldier' || c.scoutMissionId >= 0 || c.spyMissionId !== undefined) {
+          c.gazeScanTimer -= simDt * (inCombat ? 2.4 : 1.0);
+          if (c.gazeScanTimer <= 0) {
+            c.gazeScanTimer = inCombat ? (0.45 + Math.random() * 0.55) : (1.2 + Math.random() * 2.2);
+            c.gazeTargetHead = (Math.random() * 2 - 1) * MAX_HEAD * (inCombat ? 0.95 : 0.78);
+          }
+          desiredHead = c.gazeTargetHead;
+        } else {
+          desiredHead = 0;
+        }
+
+        const headSpeed = (inCombat ? 6.8 : 2.8) * simDt;
+        const hDiff = desiredHead - c.headYaw;
+        if (Math.abs(hDiff) <= headSpeed) c.headYaw = desiredHead;
+        else c.headYaw += Math.sign(hDiff) * headSpeed;
+        c.headYaw = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, c.headYaw));
       }
 
       revealNationSurroundings(nation, radius = 10, notify = true) {
@@ -6401,11 +7160,12 @@
           return { ok: false, reason: `銭が不足しています（必要: ${def.cost}）` };
         }
 
-        if (world.capitalPos && buildingId !== 'road' && buildingId !== 'wall') {
+        if (world.capitalPos) {
+          const govRad = this.getGovernableRadius();
           const cx = gx + w * 0.5, cz = gz + h * 0.5;
           const dist = Math.hypot(cx - world.capitalPos.x, cz - world.capitalPos.z);
-          if (dist > world.territoryRadius) {
-            return { ok: false, reason: `皇城の統治圏外（半径${world.territoryRadius}マス）です` };
+          if (dist > govRad) {
+            return { ok: false, reason: `統治可能範囲外（半径${govRad}マス）です` };
           }
         }
 
@@ -6432,13 +7192,13 @@
                 return { ok: false, reason: '傾斜が急なため建設できません（緩斜面のみ可）' };
               }
             }
-            // Specific building surface rules
-            if (buildingId === 'suiden' && (sType === SURFACE.ROCK || sType === SURFACE.SNOW || sType === SURFACE.SAND)) {
+            // Specific building surface rules (No.23: Rock/Mountain tiles are buildable!)
+            if (buildingId === 'suiden' && (sType === SURFACE.SNOW || sType === SURFACE.SAND)) {
               return {
                 ok: false,
                 reason: sType === SURFACE.SAND
                   ? '砂地には水田を造成できません（町家は建築可）'
-                  : '岩肌や積雪地には水田を造成できません'
+                  : '積雪地には水田を造成できません'
               };
             }
             if (buildingId === 'machiya' && (sType === SURFACE.SWAMP || bType === BIOME.SWAMP)) {
@@ -6675,6 +7435,14 @@
         }
         if (span.length > 40) {
           return { ok: false, reason: '1度に架けられる橋の長さは40マスまでです', span };
+        }
+        if (world.capitalPos) {
+          const govRad = this.getGovernableRadius();
+          for (const t of span.tiles) {
+            if (Math.hypot(t.gx + 0.5 - world.capitalPos.x, t.gz + 0.5 - world.capitalPos.z) > govRad) {
+              return { ok: false, reason: `統治可能範囲外（半径${govRad}マス）には橋を架けられません`, span };
+            }
+          }
         }
         // Bounds & occupancy checks
         for (const t of span.tiles) {
@@ -8486,10 +9254,14 @@
                 this.audio.playComplete();
                 this.ui.showNotice(`${BUILDINGS[b.type].name} が竣工いたしました`);
                 if (b.type === 'capital') {
-                  world.territoryRadius = 42;
+                  world.territoryRadius = this.getGovernableRadius();
                   world.capitalCompletedDay = world.time.totalDays;
                   world.nextBanditRaidDay = world.time.totalDays + 10 + Math.floor(Math.random() * 4);
                   capJustFinished = true;
+                }
+                if (b.type === 'kanga') {
+                  world.territoryRadius = this.getGovernableRadius();
+                  this.ui.showNotice(`役所の竣工により統治可能範囲が半径 ${world.territoryRadius} マスへ拡大しました`);
                 }
                 if (b.type === 'yagura') {
                   this.revealFogCircle(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 19, 4.5);
@@ -8504,6 +9276,7 @@
             }
           }
           if (anyCompleted) {
+            this.recomputeTerritories();
             this.rebalanceProfessions();
             this.computeFogDiscoveriesAndReachability();
             this.recomputeAllCitizensSatisfaction();
@@ -8569,9 +9342,13 @@
           if (world.gameOver) return;
           this.updateBandits(simDt);
           this.updateScoutMissions(simDt, gameDaysDelta);
+          this.updateSpyMissions(simDt);
           this.updateCitizens(simDt);
           this.updateMigrants(simDt);
           this.updateForestStealthAndWatchtowers(simDt);
+          if (world.territoryDirty || !world.territoryOwners) {
+            this.recomputeTerritories();
+          }
         }
 
         this.stepForeignNations(totalGameMinutes / 1440);
@@ -9789,6 +10566,10 @@
 
         for (let i = 0; i < world.citizens.length; i++) {
           const c = world.citizens[i];
+          const _prevX = c.x, _prevZ = c.z;
+          // Track movement & independent ±75° head gaze after this frame's step
+          if (c.facingYaw === undefined) c.facingYaw = 0;
+          if (c.headYaw === undefined) c.headYaw = 0;
 
           // Two-Tier LOD: throttle distant off-screen foreign NPCs
           if (c.isForeign && visBnd) {
@@ -9808,6 +10589,7 @@
               this.revealFogCircle(c.x, c.z, visRad);
             }
           }
+          this.updateCitizenHeadGaze(c, simDt, _prevX, _prevZ);
 
           // Timers for combat / alert callout / end-combat patrol
           if (c.alertBubbleTimer > 0) c.alertBubbleTimer = Math.max(0, c.alertBubbleTimer - realStepDt);
@@ -10596,8 +11378,10 @@
         const nx = Math.max(1, Math.min(MAP_SIZE - 2, c.x + (dx / len) * move));
         const nz = Math.max(1, Math.min(MAP_SIZE - 2, c.z + (dz / len) * move));
         if (this.isWalkableLandTile(Math.floor(nx), Math.floor(nz))) {
+          const _px = c.x, _pz = c.z;
           c.x = nx;
           c.z = nz;
+          this.updateCitizenHeadGaze(c, simDt, _px, _pz);
         } else {
           // Local obstacle avoidance if new player building intersected cached long path
           this.moveCitizenToward(c, wp.x, wp.z, simDt);
@@ -10839,7 +11623,8 @@
           uFogTex: { value: this.fogTexture },
           uMapWorldSize: { value: MAP_SIZE * TILE_SIZE },
           uTime: this.waterUniforms.uTime,
-          uEnvTint: { value: new THREE.Color(1, 1, 1) }
+          uEnvTint: { value: new THREE.Color(1, 1, 1) },
+          uSkyColor: { value: new THREE.Color(0x5eb8ff) }
         };
         this._envTintTmp = new THREE.Color(1, 1, 1);
         this._envNeutralDay = new THREE.Color(0xffffff);
@@ -11079,38 +11864,27 @@
       }
 
       createWaterMaterial(cacheKey) {
-        const waterMat = new THREE.MeshStandardMaterial({
-          map: this.atlas.textures.water,
-          color: 0x67cff7,
-          roughness: 0.74,
-          metalness: 0.0,
-          flatShading: true,
+        // No.23: Solid flat sky-synced water — zero Famicom flipping lines, zero dynamic patterns, zero animation/specular
+        const waterMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
           transparent: true,
-          opacity: 0.90,
-          envMapIntensity: 0.06
+          opacity: 0.92,
+          toneMapped: false
         });
         const fogU = this.fogUniforms;
         waterMat.onBeforeCompile = (shader) => {
           shader.uniforms.uFogTex = fogU.uFogTex;
           shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
-          shader.uniforms.uTime = fogU.uTime;
-          shader.uniforms.uEnvTint = fogU.uEnvTint;
+          shader.uniforms.uSkyColor = fogU.uSkyColor;
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
               `#include <common>
-               attribute vec4 aWaterFlow;
-               varying vec3 vWaterWorldPos;
-               varying vec2 vWaterUv;
-               varying vec3 vWaterLocalNormal;
-               varying vec4 vWaterFlow;`
+               varying vec3 vWaterWorldPos;`
             )
             .replace(
               '#include <begin_vertex>',
               `#include <begin_vertex>
-               vWaterUv = uv;
-               vWaterLocalNormal = normal;
-               vWaterFlow = aWaterFlow;
                vec4 wPos = vec4(transformed, 1.0);
                #ifdef USE_INSTANCING
                  wPos = instanceMatrix * wPos;
@@ -11124,43 +11898,19 @@
               `#include <common>
                uniform sampler2D uFogTex;
                uniform float uMapWorldSize;
-               uniform float uTime;
-               uniform vec3 uEnvTint;
-               varying vec3 vWaterWorldPos;
-               varying vec2 vWaterUv;
-               varying vec3 vWaterLocalNormal;
-               varying vec4 vWaterFlow;`
+               uniform vec3 uSkyColor;
+               varying vec3 vWaterWorldPos;`
             )
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
-               // Famicom-style 8x8 pixel diagonal-line flip animation scaled by 3-tile slope gradient
-               if (vWaterLocalNormal.y > 0.5) {
-                 float flowRate = max(0.55, vWaterFlow.x);
-                 float phase = floor(uTime * flowRate + vWaterFlow.w * 7.3);
-                 float flipX = mod(phase, 2.0);
-                 float flipY = mod(floor(phase * 0.5), 2.0);
-                 float shift = mod(phase, 4.0);
-                 vec2 px = floor(clamp(vWaterUv, 0.0, 0.999) * 8.0);
-                 // Align diagonal tilt weakly with horizontal flow direction
-                 float dirSign = (vWaterFlow.y + vWaterFlow.z) >= 0.0 ? 1.0 : -1.0;
-                 float fx = mix(px.x, 7.0 - px.x, flipX);
-                 float fy = mix(px.y, 7.0 - px.y, flipY);
-                 float diagA = step(abs(mod(fx + fy * dirSign + shift, 4.0)), 0.5);
-                 float diagB = step(abs(mod(fx - fy * dirSign + shift + 2.0, 6.0)), 0.5);
-                 float lineHi = max(diagA, diagB * 0.65);
-                 // Crisp bright cyan-white Famicom flow dashes on light-blue water (no specular glint)
-                 vec3 deepWater = diffuseColor.rgb * 0.84;
-                 vec3 crestWater = mix(diffuseColor.rgb, vec3(0.84, 0.97, 1.0), 0.72);
-                 diffuseColor.rgb = mix(deepWater, crestWater, lineHi);
-               }
-               diffuseColor.rgb *= uEnvTint;
+               diffuseColor.rgb = uSkyColor;
                float fRaw = texture2D(uFogTex, clamp(vWaterWorldPos.xz / uMapWorldSize, 0.0, 1.0)).r;
                float fAmt = smoothstep(0.05, 0.85, fRaw);
                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
             );
         };
-        waterMat.customProgramCacheKey = () => `${cacheKey}-fc-flip-env4x-v3`;
+        waterMat.customProgramCacheKey = () => `${cacheKey}-sky-solid-v4`;
         return waterMat;
       }
 
@@ -11490,6 +12240,202 @@
         this.floatSprites = [];
 
         this.detectRingSprites = [];
+
+        // Shared lightweight geometries & material cache for 3D box-based articulated humanoids
+        this._humGeo = {
+          leg: new THREE.BoxGeometry(0.18, 0.48, 0.20),
+          torso: new THREE.BoxGeometry(0.46, 0.56, 0.26),
+          arm: new THREE.BoxGeometry(0.15, 0.46, 0.16),
+          head: new THREE.BoxGeometry(0.34, 0.34, 0.34),
+          hat: new THREE.BoxGeometry(0.44, 0.14, 0.44),
+          spear: new THREE.BoxGeometry(0.05, 1.35, 0.05)
+        };
+        this._humMatCache = new Map();
+
+        // 60° inner angle, 10-tile radius sector vision cone mesh (ground-aligned for selected person)
+        const coneShape = new THREE.Shape();
+        const cRad = 10 * TILE_SIZE;
+        const halfAng = (30 * Math.PI) / 180;
+        coneShape.moveTo(0, 0);
+        const segs = 16;
+        for (let i = 0; i <= segs; i++) {
+          const a = -halfAng + (2 * halfAng * i) / segs;
+          coneShape.lineTo(Math.sin(a) * cRad, Math.cos(a) * cRad);
+        }
+        coneShape.closePath();
+        const coneGeo = new THREE.ShapeGeometry(coneShape);
+        coneGeo.rotateX(-Math.PI / 2);
+        // Flip Z alignment so +Z matches facingYaw=0 (Math.atan2(dx, dz))
+        coneGeo.scale(1, 1, -1);
+        this.visionConeMesh = new THREE.Mesh(
+          coneGeo,
+          new THREE.MeshBasicMaterial({
+            color: 0xffe066,
+            transparent: true,
+            opacity: 0.24,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        this.visionConeMesh.visible = false;
+        this.visionConeMesh.renderOrder = 6;
+        this.scene.add(this.visionConeMesh);
+
+        // Per-nation colored territory border lines group
+        this.territoryBorderGroup = new THREE.Group();
+        this.scene.add(this.territoryBorderGroup);
+
+        // Rectangle drag preview mesh for 平面建設 / 平面購入
+        const rGeo = new THREE.PlaneGeometry(1, 1);
+        rGeo.rotateX(-Math.PI / 2);
+        this.rectPreviewMesh = new THREE.Mesh(
+          rGeo,
+          new THREE.MeshBasicMaterial({
+            color: 0x60a5fa,
+            transparent: true,
+            opacity: 0.32,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        this.rectPreviewMesh.visible = false;
+        this.rectPreviewMesh.renderOrder = 8;
+        this.scene.add(this.rectPreviewMesh);
+      }
+
+      getHumMat(colorHex) {
+        let m = this._humMatCache.get(colorHex);
+        if (!m) {
+          m = new THREE.MeshLambertMaterial({ color: colorHex });
+          this._humMatCache.set(colorHex, m);
+        }
+        return m;
+      }
+
+      createHumanoidModel(defaultColor = '#8a8478', withSpear = false) {
+        const root = new THREE.Group();
+        const skinMat = this.getHumMat('#e6c29f');
+        const darkMat = this.getHumMat('#2b2622');
+        const robeMat = this.getHumMat(defaultColor);
+        const hatMat = this.getHumMat('#3c3329');
+
+        const legL = new THREE.Mesh(this._humGeo.leg, darkMat);
+        legL.position.set(-0.11, 0.24, 0);
+        root.add(legL);
+        const legR = new THREE.Mesh(this._humGeo.leg, darkMat);
+        legR.position.set(0.11, 0.24, 0);
+        root.add(legR);
+
+        const torso = new THREE.Mesh(this._humGeo.torso, robeMat);
+        torso.position.set(0, 0.76, 0);
+        root.add(torso);
+
+        const armL = new THREE.Mesh(this._humGeo.arm, robeMat);
+        armL.position.set(-0.30, 0.76, 0);
+        root.add(armL);
+        const armR = new THREE.Mesh(this._humGeo.arm, robeMat);
+        armR.position.set(0.30, 0.76, 0);
+        root.add(armR);
+
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 1.06, 0);
+        const head = new THREE.Mesh(this._humGeo.head, skinMat);
+        head.position.set(0, 0.17, 0);
+        headPivot.add(head);
+        const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.04), darkMat);
+        eyes.position.set(0, 0.19, 0.17);
+        headPivot.add(eyes);
+        const hat = new THREE.Mesh(this._humGeo.hat, hatMat);
+        hat.position.set(0, 0.37, 0);
+        headPivot.add(hat);
+        root.add(headPivot);
+
+        const spear = new THREE.Mesh(this._humGeo.spear, this.getHumMat('#a89d8b'));
+        spear.position.set(0.36, 0.85, 0.08);
+        spear.visible = withSpear;
+        root.add(spear);
+
+        root.userData = {
+          torso, armL, armR, legL, legR, headPivot, hat, spear, robeColor: defaultColor
+        };
+        return root;
+      }
+
+      setHumanoidRobeColor(group, hex, isSoldier = false, hatHex = '#3c3329') {
+        const ud = group.userData;
+        if (ud.robeColor !== hex) {
+          const mat = this.getHumMat(hex);
+          ud.torso.material = mat;
+          ud.armL.material = mat;
+          ud.armR.material = mat;
+          ud.robeColor = hex;
+        }
+        ud.hat.material = this.getHumMat(hatHex);
+        ud.spear.visible = Boolean(isSoldier);
+      }
+
+      getRoleBaseColor(prof) {
+        const map = {
+          builder: '#b88642',
+          farmer: '#5c8047',
+          merchant: '#c49545',
+          unemployed: '#8a8478',
+          bandit: '#5c2620',
+          rebel: '#7f2424',
+          envoy: '#6f4a8e'
+        };
+        return map[prof] || '#8a8478';
+      }
+
+      rebuildTerritoryBorders(sim) {
+        const world = this.world;
+        while (this.territoryBorderGroup.children.length > 0) {
+          const ch = this.territoryBorderGroup.children.pop();
+          ch.geometry?.dispose();
+          ch.material?.dispose();
+        }
+        if (!world.territoryOwners || !sim) return;
+        const owners = world.territoryOwners;
+        const nations = world.foreignSettlements || [];
+        // Offset each owner slightly so overlapping territory borders remain cleanly visible simultaneously
+        const buildBorderForBit = (bit, colorHex, offsetOut) => {
+          const pts = [];
+          const yOff = elevToWorldY(0.8) + 0.16;
+          const bnd = this.visibleBounds || { minX: 0, maxX: MAP_SIZE - 1, minZ: 0, maxZ: MAP_SIZE - 1 };
+          const x0 = Math.max(1, bnd.minX - 6), x1 = Math.min(MAP_SIZE - 2, bnd.maxX + 6);
+          const z0 = Math.max(1, bnd.minZ - 6), z1 = Math.min(MAP_SIZE - 2, bnd.maxZ + 6);
+          for (let z = z0; z <= z1; z++) {
+            for (let x = x0; x <= x1; x++) {
+              const i = z * MAP_SIZE + x;
+              if (!(owners[i] & bit)) continue;
+              const ty = elevToWorldY(Math.max(0.5, world.height[i])) + 0.18;
+              const wx0 = x * TILE_SIZE, wz0 = z * TILE_SIZE;
+              const wx1 = (x + 1) * TILE_SIZE, wz1 = (z + 1) * TILE_SIZE;
+              if (!(owners[i - MAP_SIZE] & bit)) pts.push(wx0, ty, wz0 + offsetOut, wx1, ty, wz0 + offsetOut);
+              if (!(owners[i + MAP_SIZE] & bit)) pts.push(wx0, ty, wz1 - offsetOut, wx1, ty, wz1 - offsetOut);
+              if (!(owners[i - 1] & bit)) pts.push(wx0 + offsetOut, ty, wz0, wx0 + offsetOut, ty, wz1);
+              if (!(owners[i + 1] & bit)) pts.push(wx1 - offsetOut, ty, wz0, wx1 - offsetOut, ty, wz1);
+            }
+          }
+          if (pts.length === 0) return;
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+          const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, depthTest: false });
+          const segs = new THREE.LineSegments(geo, mat);
+          segs.renderOrder = 7;
+          this.territoryBorderGroup.add(segs);
+        };
+
+        // Player territory: Blue (#3b82f6)
+        buildBorderForBit(1, '#3b82f6', 0.08);
+        // Foreign territories colored by diplomacy relation
+        for (let ni = 0; ni < nations.length && ni < 30; ni++) {
+          const n = nations[ni];
+          if (!n.discovered) continue;
+          const col = sim.getNationTerritoryRelationColor(n);
+          buildBorderForBit(1 << (ni + 1), col, 0.20 + (ni % 3) * 0.10);
+        }
+        world.territoryBordersDirty = false;
       }
 
       initRainSystem() {
@@ -12417,14 +13363,23 @@
           this.initialZoneOutline.visible = !world.capitalPos && world.gameStarted;
         }
 
-        // Territory ring around capital
-        if (world.capitalPos && (this.showOverlay || uiState.placingId)) {
+        // Yellow governable build-range ring around capital (60 + 30*kanga radius)
+        if (world.capitalPos) {
           this.territoryRing.visible = true;
-          const rWorld = world.territoryRadius * TILE_SIZE;
-          this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, elevToWorldY(1.15), world.capitalPos.z * TILE_SIZE);
+          const govRad = (typeof sim !== 'undefined' && sim?.getGovernableRadius) ? sim.getGovernableRadius() : (world.territoryRadius || 60);
+          const rWorld = govRad * TILE_SIZE;
+          this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, elevToWorldY(1.25), world.capitalPos.z * TILE_SIZE);
           this.territoryRing.scale.set(rWorld, 1, rWorld);
+          if (this.territoryRing.material?.color) this.territoryRing.material.color.setHex(0xfacc15);
         } else {
           this.territoryRing.visible = false;
+        }
+
+        // Rebuild per-nation colored territory border segments on changes or camera panning
+        const bndKey = `${bnd.minX >> 3}_${bnd.minZ >> 3}`;
+        if (world.territoryOwners && (world.territoryBordersDirty || this._lastBorderBndKey !== bndKey)) {
+          this._lastBorderBndKey = bndKey;
+          this.rebuildTerritoryBorders(typeof sim !== 'undefined' ? sim : null);
         }
 
         // Buildings visibility & construction/completed state toggle (hide unrevealed foreign buildings under Fog of War)
@@ -12478,16 +13433,11 @@
           this.bldgSelBox.visible = false;
         }
 
-        // Sync visible Citizen Sprites
+        // Sync visible 3D Articulated Citizen Models (torso, legs, arms, head pivot ±75°, nation robes)
         while (this.citizenSprites.length < world.citizens.length) {
-          const mat = new THREE.SpriteMaterial({
-            map: this.atlas.textures.citizens.unemployed,
-            transparent: true
-          });
-          const sp = new THREE.Sprite(mat);
-          sp.scale.set(1.2, 1.8, 1);
-          this.citizenGroup.add(sp);
-          this.citizenSprites.push(sp);
+          const hm = this.createHumanoidModel('#8a8478', false);
+          this.citizenGroup.add(hm);
+          this.citizenSprites.push(hm);
         }
 
         let selCitizenVisible = false;
@@ -12506,14 +13456,14 @@
         };
 
         for (let i = 0; i < this.citizenSprites.length; i++) {
-          const sp = this.citizenSprites[i];
+          const hm = this.citizenSprites[i];
           if (i >= world.citizens.length) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const c = world.citizens[i];
           if (c.insideHome || c.x < bnd.minX - 2 || c.x > bnd.maxX + 2 || c.z < bnd.minZ - 2 || c.z > bnd.maxZ + 2) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
@@ -12524,52 +13474,67 @@
             const friendly = isFriendlyNation(c.nationId);
             const inForest = isTileForest(gx, gz);
             if (!isDet && (inFog || (inForest && !friendly))) {
-              sp.visible = false;
+              hm.visible = false;
               continue;
             }
           }
-          sp.visible = true;
-          sp.userData = { kind: 'citizen', citizenId: c.id };
+          hm.visible = true;
+          hm.userData.kind = 'citizen';
+          hm.userData.citizenId = c.id;
           const gy = this.getActorGroundY(gx, gz);
-          const bob = (c.state === 'TO_BUILD' || c.state === 'TO_WORK' || c.state === 'TO_HOME' || c.state === 'TEMP_MOVE' || c.state === 'TO_SHOP' || c.state === 'COMBAT')
-            ? Math.abs(Math.sin(nowMs * 0.012 + i)) * 0.14 : 0;
+          const isMoving = (c.state === 'TO_BUILD' || c.state === 'TO_WORK' || c.state === 'TO_HOME' || c.state === 'TEMP_MOVE' || c.state === 'TO_SHOP' || c.state === 'COMBAT' || c.spyMissionId !== undefined);
+          const swing = isMoving ? Math.sin(nowMs * 0.012 + i) * 0.45 : 0;
           const wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
-          sp.position.set(wx, gy + 0.9 + bob, wz);
+          hm.position.set(wx, gy, wz);
+          hm.rotation.y = c.facingYaw || 0;
+          const ud = hm.userData;
+          if (ud.headPivot) ud.headPivot.rotation.y = c.headYaw || 0;
+          if (ud.legL) {
+            ud.legL.rotation.x = swing;
+            ud.legR.rotation.x = -swing;
+            ud.armL.rotation.x = -swing * 0.8;
+            ud.armR.rotation.x = swing * 0.8;
+          }
 
           const isSel = uiState.selectedEntity && uiState.selectedEntity.kind === 'citizen' && uiState.selectedEntity.id === c.id;
           const cargoScale = (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 1.08 : 1.0;
-          sp.scale.set((isSel ? 1.45 : 1.2) * cargoScale, (isSel ? 2.15 : 1.8) * cargoScale, 1);
-          sp.material.color.setHex(
-            (c.isForeign && isDet) ? 0xffe0a0
-              : (!c.isForeign && c.prof === 'merchant' && c.tradeCargo > 0) ? 0xffe8a3 : 0xffffff
-          );
+          const sc = (isSel ? 1.15 : 1.0) * cargoScale;
+          hm.scale.set(sc, sc, sc);
+
+          let robeCol = this.getRoleBaseColor(c.prof);
+          let hatHex = '#3c3329';
+          if (c.prof === 'official' || c.prof === 'soldier') {
+            robeCol = world.playerColor || '#1d4d8f';
+            if (c.isForeign) {
+              const fn = world.foreignSettlements.find((s) => s.id === c.nationId);
+              if (fn?.flagConfig?.bg1) robeCol = fn.flagConfig.bg1;
+            }
+            hatHex = c.prof === 'soldier' ? '#2c2b2f' : '#25211c';
+          }
+          this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex);
+
           if (c.isForeign && isDet && (isTileForest(gx, gz) || inFog)) {
-            activeDetectRings.push({ wx, wy: gy + 1.0 + bob, wz, color: 0xffd268 });
+            activeDetectRings.push({ wx, wy: gy + 1.0, wz, color: 0xffd268 });
           }
 
           if (!c.isForeign && c.alertBubbleTimer > 0) {
-            activeSwordBubbles.push({ wx, wy: gy + 2.55 + bob, wz });
+            activeSwordBubbles.push({ wx, wy: gy + 2.35, wz });
           }
 
           if (isSel) {
             selCitizenVisible = true;
             selCitizenData = c;
             this.citizenSelBox.visible = true;
-            this.citizenSelBox.position.set(wx, gy + 1.05 + bob, wz);
-          }
-
-          let targetTex = this.atlas.textures.citizens[c.prof] || this.atlas.textures.citizens.unemployed;
-          if (c.prof === 'official' || c.prof === 'soldier') {
-            let robeCol = world.playerColor || '#1d4d8f';
-            if (c.isForeign) {
-              const fn = world.foreignSettlements.find((s) => s.id === c.nationId);
-              if (fn?.flagConfig?.bg1) robeCol = fn.flagConfig.bg1;
+            this.citizenSelBox.position.set(wx, gy + 0.95, wz);
+            if (this.visionConeMesh) {
+              this.visionConeMesh.visible = true;
+              this.visionConeMesh.position.set(wx, gy + 0.12, wz);
+              this.visionConeMesh.rotation.y = (c.facingYaw || 0) + (c.headYaw || 0);
             }
-            targetTex = this.atlas.getNationCitizenTexture(c.prof, robeCol);
-          }
-          if (sp.material.map !== targetTex) {
-            sp.material.map = targetTex;
-            sp.material.needsUpdate = true;
+            if (uiState.followCitizenId === c.id) {
+              this.camTarget.x += (wx - this.camTarget.x) * 0.12;
+              this.camTarget.z += (wz - this.camTarget.z) * 0.12;
+            }
           }
         }
 
@@ -12592,17 +13557,16 @@
           }
         }
 
-        // Bandits (hidden in Fog of War AND concealed in FOREST unless watchtower-detected)
+        // Bandits (3D humanoid models, hidden in Fog/FOREST unless watchtower-detected)
         const bandits = world.bandits || [];
         while (this.banditSprites.length < bandits.length) {
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.bandit, transparent: true }));
-          sp.scale.set(1.3, 1.9, 1);
-          this.banditGroup.add(sp);
-          this.banditSprites.push(sp);
+          const hm = this.createHumanoidModel('#5c2620', true);
+          this.banditGroup.add(hm);
+          this.banditSprites.push(hm);
         }
         for (let i = 0; i < this.banditSprites.length; i++) {
-          const sp = this.banditSprites[i];
-          if (i >= bandits.length) { sp.visible = false; continue; }
+          const hm = this.banditSprites[i];
+          if (i >= bandits.length) { hm.visible = false; continue; }
           const bd = bandits[i];
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(bd.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(bd.z)));
@@ -12610,38 +13574,36 @@
           const inForest = isTileForest(gx, gz);
           const isDet = (bd.detectedTimer || 0) > 0;
           if (bd.x < bnd.minX - 2 || bd.x > bnd.maxX + 2 || bd.z < bnd.minZ - 2 || bd.z > bnd.maxZ + 2 || (!isDet && (inFog || inForest))) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const gy = this.getActorGroundY(gx, gz);
-          const bob = Math.abs(Math.sin(nowMs * 0.013 + i)) * 0.14;
-          sp.visible = true;
-          sp.material.color.setHex(isDet ? 0xffa08a : 0xffffff);
-          sp.material.depthTest = !(isDet && (inForest || inFog));
-          sp.renderOrder = isDet ? 9 : 0;
-          sp.position.set(bd.x * TILE_SIZE, gy + 0.95 + bob, bd.z * TILE_SIZE);
+          const swing = Math.sin(nowMs * 0.013 + i) * 0.45;
+          hm.visible = true;
+          hm.position.set(bd.x * TILE_SIZE, gy, bd.z * TILE_SIZE);
+          hm.rotation.y = bd.facingYaw || 0;
+          if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
           if (isDet && (inForest || inFog)) {
-            activeDetectRings.push({ wx: bd.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: bd.z * TILE_SIZE, color: 0xff6247 });
+            activeDetectRings.push({ wx: bd.x * TILE_SIZE, wy: gy + 1.0, wz: bd.z * TILE_SIZE, color: 0xff6247 });
           }
         }
 
-        // Rebels (hidden in FOREST unless watchtower-detected)
+        // Rebels (3D humanoid models, hidden in FOREST unless watchtower-detected)
         const activeRebels = [];
         for (const rg of (world.revoltGroups || [])) {
           for (const rb of rg.members) activeRebels.push(rb);
         }
         while (this.rebelSprites.length < activeRebels.length) {
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.rebel, transparent: true }));
-          sp.scale.set(1.25, 1.85, 1);
-          this.banditGroup.add(sp);
-          this.rebelSprites.push(sp);
+          const hm = this.createHumanoidModel('#7f2424', true);
+          this.banditGroup.add(hm);
+          this.rebelSprites.push(hm);
         }
         for (let i = 0; i < this.rebelSprites.length; i++) {
-          const sp = this.rebelSprites[i];
-          if (i >= activeRebels.length) { sp.visible = false; continue; }
+          const hm = this.rebelSprites[i];
+          if (i >= activeRebels.length) { hm.visible = false; continue; }
           const rb = activeRebels[i];
           if (rb.x < bnd.minX - 2 || rb.x > bnd.maxX + 2 || rb.z < bnd.minZ - 2 || rb.z > bnd.maxZ + 2) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(rb.x)));
@@ -12650,32 +13612,30 @@
           const inForest = isTileForest(gx, gz);
           const isDet = (rb.detectedTimer || 0) > 0;
           if (!isDet && inForest) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const gy = this.getActorGroundY(gx, gz);
-          const bob = Math.abs(Math.sin(nowMs * 0.014 + i)) * 0.14;
-          sp.visible = true;
-          sp.material.color.setHex(isDet ? 0xffa08a : 0xffffff);
-          sp.material.depthTest = !(isDet && (inForest || inFog));
-          sp.renderOrder = isDet ? 9 : 0;
-          sp.position.set(rb.x * TILE_SIZE, gy + 0.92 + bob, rb.z * TILE_SIZE);
+          const swing = Math.sin(nowMs * 0.014 + i) * 0.45;
+          hm.visible = true;
+          hm.position.set(rb.x * TILE_SIZE, gy, rb.z * TILE_SIZE);
+          hm.rotation.y = rb.facingYaw || 0;
+          if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
           if (isDet && (inForest || inFog)) {
-            activeDetectRings.push({ wx: rb.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: rb.z * TILE_SIZE, color: 0xff6247 });
+            activeDetectRings.push({ wx: rb.x * TILE_SIZE, wy: gy + 1.0, wz: rb.z * TILE_SIZE, color: 0xff6247 });
           }
         }
 
-        // Foreign Diplomatic Envoys (visible in forest only if trade/allied or watchtower-detected)
+        // Foreign Diplomatic Envoys (3D humanoid models)
         const fEnvoys = world.foreignEnvoys || [];
         while (this.foreignEnvoySprites.length < fEnvoys.length) {
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.envoy, transparent: true }));
-          sp.scale.set(1.3, 1.9, 1);
-          this.banditGroup.add(sp);
-          this.foreignEnvoySprites.push(sp);
+          const hm = this.createHumanoidModel('#6f4a8e', false);
+          this.banditGroup.add(hm);
+          this.foreignEnvoySprites.push(hm);
         }
         for (let i = 0; i < this.foreignEnvoySprites.length; i++) {
-          const sp = this.foreignEnvoySprites[i];
-          if (i >= fEnvoys.length) { sp.visible = false; continue; }
+          const hm = this.foreignEnvoySprites[i];
+          if (i >= fEnvoys.length) { hm.visible = false; continue; }
           const fe = fEnvoys[i];
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fe.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fe.z)));
@@ -12684,23 +13644,23 @@
           const friendly = isFriendlyNation(fe.nationId);
           const isDet = (fe.detectedTimer || 0) > 0;
           if (fe.x < bnd.minX - 2 || fe.x > bnd.maxX + 2 || fe.z < bnd.minZ - 2 || fe.z > bnd.maxZ + 2 || (!isDet && (inFog || (inForest && !friendly)))) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const gy = this.getActorGroundY(gx, gz);
-          const bob = Math.abs(Math.sin(nowMs * 0.011 + i)) * 0.14;
-          sp.visible = true;
-          sp.material.color.setHex(isDet ? 0xffe0a0 : 0xffffff);
-          sp.material.depthTest = !(isDet && (inForest || inFog));
-          sp.renderOrder = isDet ? 9 : 0;
-          sp.position.set(fe.x * TILE_SIZE, gy + 0.95 + bob, fe.z * TILE_SIZE);
+          const swing = Math.sin(nowMs * 0.011 + i) * 0.4;
+          hm.visible = true;
+          hm.position.set(fe.x * TILE_SIZE, gy, fe.z * TILE_SIZE);
+          hm.rotation.y = fe.facingYaw || 0;
+          if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
           if (isDet && (inForest || inFog)) {
-            activeDetectRings.push({ wx: fe.x * TILE_SIZE, wy: gy + 1.0 + bob, wz: fe.z * TILE_SIZE, color: 0xffd268 });
+            activeDetectRings.push({ wx: fe.x * TILE_SIZE, wy: gy + 1.0, wz: fe.z * TILE_SIZE, color: 0xffd268 });
           }
         }
 
         if (!selCitizenVisible) {
           this.citizenSelBox.visible = false;
+          if (this.visionConeMesh) this.visionConeMesh.visible = false;
         }
         if (selCitizenData && selCitizenData.tempOrder) {
           const ord = selCitizenData.tempOrder;
@@ -13096,6 +14056,9 @@
         this.hemiLight.intensity = Math.max(0.46, weather.id === 'rain' ? hemiInt * 0.88 : hemiInt);
 
         this.scene.background.copy(this._skyColorTmp);
+        if (this.fogUniforms?.uSkyColor) {
+          this.fogUniforms.uSkyColor.value.copy(this._skyColorTmp);
+        }
         this.scene.fog.color.copy(this._skyColorTmp);
         this.scene.fog.near = weather.fogNear * zoomScale + 22;
         this.scene.fog.far = weather.fogFar * zoomScale + 120;
@@ -13266,11 +14229,15 @@
           return { kind: 'migrant', groupId: migHits[0].object.userData.groupId };
         }
 
-        // 3. Check walking citizen sprites
+        // 3. Check walking 3D citizen models (recursive hit resolves back to parent group citizenId)
         const visibleCitizens = this.citizenSprites.filter((s) => s.visible);
-        const citHits = this.raycaster.intersectObjects(visibleCitizens, false);
-        if (citHits.length > 0 && citHits[0].object.userData?.citizenId !== undefined) {
-          return { kind: 'citizen', citizenId: citHits[0].object.userData.citizenId };
+        const citHits = this.raycaster.intersectObjects(visibleCitizens, true);
+        if (citHits.length > 0) {
+          let obj = citHits[0].object;
+          while (obj && obj.userData?.citizenId === undefined && obj.parent) obj = obj.parent;
+          if (obj && obj.userData?.citizenId !== undefined) {
+            return { kind: 'citizen', citizenId: obj.userData.citizenId };
+          }
         }
         return null;
       }
@@ -13998,8 +14965,6 @@
       btnTouchCommit: document.getElementById('btnTouchCommit'),
       btnTouchRotate: document.getElementById('btnTouchRotate'),
       btnTouchCancel: document.getElementById('btnTouchCancel'),
-      btnTouchZoomIn: document.getElementById('btnTouchZoomIn'),
-      btnTouchZoomOut: document.getElementById('btnTouchZoomOut'),
       hudNationName: document.getElementById('hudNationName'),
       btnMenuReturnTitle: document.getElementById('btnMenuReturnTitle'),
       startSelectBar: document.getElementById('startSelectBar'),
@@ -14019,6 +14984,57 @@
       foundingColorGrid: document.getElementById('foundingColorGrid'),
       chkCheatInfGold: document.getElementById('chkCheatInfGold'),
       chkCheatRevealFog: document.getElementById('chkCheatRevealFog'),
+      cheatConfirmModal: document.getElementById('cheatConfirmModal'),
+      btnCloseCheatConfirm: document.getElementById('btnCloseCheatConfirm'),
+      btnCancelCheatConfirm: document.getElementById('btnCancelCheatConfirm'),
+      btnAcceptCheatConfirm: document.getElementById('btnAcceptCheatConfirm'),
+      settingsCheatSection: document.getElementById('settingsCheatSection'),
+      settingsCheatLockNote: document.getElementById('settingsCheatLockNote'),
+      chkSettingInfGold: document.getElementById('chkSettingInfGold'),
+      chkSettingRevealFog: document.getElementById('chkSettingRevealFog'),
+      achvCheatDisabledBanner: document.getElementById('achvCheatDisabledBanner'),
+      buildModeToggleGroup: document.getElementById('buildModeToggleGroup'),
+      btnBuildModeSingle: document.getElementById('btnBuildModeSingle'),
+      btnBuildModeRect: document.getElementById('btnBuildModeRect'),
+      territoryBuyBar: document.getElementById('territoryBuyBar'),
+      territoryBuyStatus: document.getElementById('territoryBuyStatus'),
+      territoryBuyEstimate: document.getElementById('territoryBuyEstimate'),
+      btnBuyModeSingle: document.getElementById('btnBuyModeSingle'),
+      btnBuyModeRect: document.getElementById('btnBuyModeRect'),
+      btnCancelTerritoryBuy: document.getElementById('btnCancelTerritoryBuy'),
+      inspFollowRow: document.getElementById('inspFollowRow'),
+      btnFollowCitizen: document.getElementById('btnFollowCitizen'),
+      btnOpenNationInfoFromDiplo: document.getElementById('btnOpenNationInfoFromDiplo'),
+      diploSelFlagCanvas: document.getElementById('diploSelFlagCanvas'),
+      btnBuyTerritory: document.getElementById('btnBuyTerritory'),
+      btnSeverRelations: document.getElementById('btnSeverRelations'),
+      nationInfoModal: document.getElementById('nationInfoModal'),
+      btnCloseNationInfo: document.getElementById('btnCloseNationInfo'),
+      btnCloseNationInfoFoot: document.getElementById('btnCloseNationInfoFoot'),
+      nationInfoFlagCanvas: document.getElementById('nationInfoFlagCanvas'),
+      nationInfoName: document.getElementById('nationInfoName'),
+      nationInfoTier: document.getElementById('nationInfoTier'),
+      nationInfoStamp: document.getElementById('nationInfoStamp'),
+      nationInfoPortraitCanvas: document.getElementById('nationInfoPortraitCanvas'),
+      nationInfoMonarchName: document.getElementById('nationInfoMonarchName'),
+      nationInfoMonarchPersonality: document.getElementById('nationInfoMonarchPersonality'),
+      nationInfoMonarchHint: document.getElementById('nationInfoMonarchHint'),
+      nationInfoGold: document.getElementById('nationInfoGold'),
+      nationInfoNet: document.getElementById('nationInfoNet'),
+      nationInfoFood: document.getElementById('nationInfoFood'),
+      nationInfoPop: document.getElementById('nationInfoPop'),
+      nationInfoSoldiers: document.getElementById('nationInfoSoldiers'),
+      btnOpenSpyModal: document.getElementById('btnOpenSpyModal'),
+      spyModal: document.getElementById('spyModal'),
+      btnCloseSpyModal: document.getElementById('btnCloseSpyModal'),
+      btnCancelSpy: document.getElementById('btnCancelSpy'),
+      btnDispatchSpy: document.getElementById('btnDispatchSpy'),
+      spyTargetNation: document.getElementById('spyTargetNation'),
+      spyAvailSoldiers: document.getElementById('spyAvailSoldiers'),
+      spySoldiersInput: document.getElementById('spySoldiersInput'),
+      btnSpySolMinus: document.getElementById('btnSpySolMinus'),
+      btnSpySolPlus: document.getElementById('btnSpySolPlus'),
+      spyValidationMsg: document.getElementById('spyValidationMsg'),
       btnFoundingBack: document.getElementById('btnFoundingBack'),
       btnFoundingCancel: document.getElementById('btnFoundingCancel'),
       btnFoundingStart: document.getElementById('btnFoundingStart'),
@@ -14203,6 +15219,12 @@
       relocatingBuildingId: null,
       scoutPinMode: false,
       scoutDraft: { soldiers: 1, food: 40, waypoints: [] },
+      buildMode: 'single', // 'single' | 'rect'
+      territoryBuyMode: false,
+      territoryBuyShape: 'single', // 'single' | 'rect'
+      rectDragStart: null,
+      followCitizenId: null,
+      pendingCheatKey: null,
       hasUnsavedProgress: false,
       startSelect: { active: false, candidates: [], selectedIndex: 0, zoomed: true },
       flagPaletteFilter: 'all',
@@ -14369,8 +15391,13 @@
       if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
       if (dom.flagPickerModal) dom.flagPickerModal.classList.add('hidden');
       if (dom.achievementsModal) dom.achievementsModal.classList.add('hidden');
+      if (dom.cheatConfirmModal) dom.cheatConfirmModal.classList.add('hidden');
+      if (dom.nationInfoModal) dom.nationInfoModal.classList.add('hidden');
+      if (dom.spyModal) dom.spyModal.classList.add('hidden');
+      if (dom.territoryBuyBar) dom.territoryBuyBar.classList.remove('visible');
       if (dom.startSelectBar) dom.startSelectBar.classList.remove('visible');
       if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
+      if (sceneRenderer.rectPreviewMesh) sceneRenderer.rectPreviewMesh.visible = false;
       dom.jobPopup.classList.remove('visible');
       dom.goldPopup.classList.remove('visible');
       dom.foodPopup.classList.remove('visible');
@@ -14378,10 +15405,13 @@
 
       uiState.pendingDemolishId = null;
       uiState.selectedEntity = null;
+      uiState.followCitizenId = null;
       uiState.activeMigrantGroupId = null;
       uiState.placingId = null;
       uiState.relocatingBuildingId = null;
       uiState.scoutPinMode = false;
+      uiState.territoryBuyMode = false;
+      uiState.rectDragStart = null;
       uiState.stagedRoads.clear();
       uiState.stagedBuilding = null;
       uiState.bridgeDraft = null;
@@ -14838,6 +15868,11 @@
       if (sel.militaryAllied) treaties.push('軍事同盟');
 
       dom.diploSelName.textContent = `${sel.name}（${sel.tier}）`;
+      if (dom.diploSelFlagCanvas) {
+        const dfCtx = dom.diploSelFlagCanvas.getContext('2d');
+        dfCtx.imageSmoothingEnabled = false;
+        atlas.drawFlagArt(dfCtx, 24, 16, sel.flagConfig);
+      }
       dom.diploSelRelation.textContent = `${sel.relation} / 100（${tier.label}）`;
       dom.diploSelRelation.style.color = tier.color;
       dom.diploSelPersonality.textContent = `${pers.name} — ${pers.hint}`;
@@ -14847,6 +15882,9 @@
         : (!sel.reachable ? '海・大河・険山により陸路到達不可（外交不可）' : '道中の霧が未踏破（街道や探索で霧を晴らすと派遣可）');
       dom.diploSelReach.style.color = sel.fogReachable ? '#6bd498' : '#e06e60';
       dom.diploSelDesc.textContent = sel.desc;
+      if (dom.btnSeverRelations) {
+        dom.btnSeverRelations.disabled = !(sel.tradeActive || sel.allied || sel.militaryAllied);
+      }
 
       // Mission tab highlighting
       document.querySelectorAll('.diplo-missions-row .subcat-btn').forEach((btn) => {
@@ -14992,6 +16030,17 @@
       document.querySelectorAll('.track-tabs .subcat-btn[data-track]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.track === audio.trackMode);
       });
+      if (dom.settingsCheatSection) {
+        dom.settingsCheatSection.style.display = world.gameStarted ? 'flex' : 'none';
+        if (dom.chkSettingInfGold) dom.chkSettingInfGold.checked = Boolean(world.cheats?.infiniteGold);
+        if (dom.chkSettingRevealFog) dom.chkSettingRevealFog.checked = Boolean(world.cheats?.revealAllFog);
+        if (dom.settingsCheatLockNote) {
+          dom.settingsCheatLockNote.textContent = world.cheatsUsedEver ? '実績解除不可（使用履歴あり）' : '';
+        }
+      }
+      if (dom.achvCheatDisabledBanner) {
+        dom.achvCheatDisabledBanner.style.display = world.cheatsUsedEver ? 'block' : 'none';
+      }
     }
 
     function openDemolishConfirm(res) {
@@ -15266,6 +16315,12 @@
             btn.classList.toggle('active', Number(btn.dataset.spanWidth) === curW);
           });
         }
+        const showRectMode = uiState.placingId === 'road' || uiState.placingId === 'wall' || uiState.placingId === 'bridge';
+        if (dom.buildModeToggleGroup) {
+          dom.buildModeToggleGroup.style.display = showRectMode ? 'inline-flex' : 'none';
+          if (dom.btnBuildModeSingle) dom.btnBuildModeSingle.classList.toggle('active', uiState.buildMode === 'single');
+          if (dom.btnBuildModeRect) dom.btnBuildModeRect.classList.toggle('active', uiState.buildMode === 'rect');
+        }
         if (uiState.placingId === 'road') {
           const cnt = uiState.stagedRoads.size;
           const totalCost = cnt * def.cost;
@@ -15316,6 +16371,7 @@
         }
       } else if (uiState.demolishMode) {
         if (dom.widthSelectorGroup) dom.widthSelectorGroup.style.display = 'none';
+        if (dom.buildModeToggleGroup) dom.buildModeToggleGroup.style.display = 'none';
         dom.placementBar.classList.add('visible');
         dom.placementText.textContent = '撤去モード中: 施設・道をタップ／クリックで撤去';
         dom.btnCommitStaging.style.display = 'none';
@@ -15325,6 +16381,7 @@
         dom.btnTouchRotate.style.display = 'none';
       } else {
         if (dom.widthSelectorGroup) dom.widthSelectorGroup.style.display = 'none';
+        if (dom.buildModeToggleGroup) dom.buildModeToggleGroup.style.display = 'none';
         dom.placementBar.classList.remove('visible');
         dom.touchStagingRow.style.display = 'none';
         if (hasRoadReady || hasBridgeReady || hasBldgReady) {
@@ -15446,6 +16503,10 @@
             dom.inspBlacksmithPanel.style.display = 'none';
             dom.inspMarketTrade.style.display = 'none';
             if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
+            if (dom.inspFollowRow && dom.btnFollowCitizen) {
+              dom.inspFollowRow.style.display = 'flex';
+              dom.btnFollowCitizen.textContent = (uiState.followCitizenId === c.id) ? '追跡解除' : '追跡';
+            }
 
             if (c.prof === 'soldier' && c.combat) {
               dom.inspSoldierStats.style.display = 'flex';
@@ -15484,6 +16545,7 @@
             dom.inspSoldierStats.style.display = 'none';
             dom.inspKanjoshoPanel.style.display = 'none';
             dom.inspBlacksmithPanel.style.display = 'none';
+            if (dom.inspFollowRow) dom.inspFollowRow.style.display = 'none';
             dom.inspLblFoot.textContent = b.isForeign ? '勢力区分' : '土地適性';
             dom.inspValFoot.textContent = b.isForeign
               ? `${b.nationName}・${b.tierName || '拠点'}（他国領）`
@@ -15754,10 +16816,40 @@
           return;
         }
 
+        if (uiState.territoryBuyMode) {
+          const hit = sceneRenderer.screenToTile(clientX, clientY);
+          if (!hit) return;
+          if (uiState.territoryBuyShape === 'rect') {
+            if (isInitialClick) {
+              uiState.rectDragStart = { gx: hit.gx, gz: hit.gz };
+            }
+            return;
+          }
+          const key = `${hit.gx}_${hit.gz}`;
+          if (!isInitialClick && key === lastPlacedTileKey) return;
+          lastPlacedTileKey = key;
+          const res = sim.purchaseTerritoryTiles([{ gx: hit.gx, gz: hit.gz }]);
+          if (res.ok) {
+            audio.playClack();
+            uiController.showNotice(`領土を1マス購入しました（銭 -${res.cost}）`);
+            updateHUD();
+          } else if (isInitialClick) {
+            audio.playError();
+            uiController.showNotice(res.reason);
+          }
+          return;
+        }
+
         if (uiState.placingId) {
           const hit = sceneRenderer.screenToTile(clientX, clientY);
           if (!hit) return;
           const key = `${hit.gx}_${hit.gz}`;
+          if (uiState.buildMode === 'rect' && (uiState.placingId === 'road' || uiState.placingId === 'wall' || uiState.placingId === 'bridge')) {
+            if (isInitialClick) {
+              uiState.rectDragStart = { gx: hit.gx, gz: hit.gz };
+            }
+            return;
+          }
 
           if (uiState.placingId === 'road') {
             if (!isInitialClick && key === lastPlacedTileKey) return;
@@ -16088,13 +17180,18 @@
           nextMigrantId: w.nextMigrantId || 1,
           scoutMissions: clonePlain(w.scoutMissions || []),
           nextScoutMissionId: w.nextScoutMissionId || 1,
+          spyMissions: clonePlain(w.spyMissions || []),
+          nextSpyMissionId: w.nextSpyMissionId || 1,
+          nationIntel: clonePlain(w.nationIntel || {}),
+          purchasedTiles: clonePlain(w.purchasedTiles || []),
           relocateCount: w.relocateCount || 0,
-          terrainVersion: 6,
+          terrainVersion: 7,
           bridges: clonePlain(w.bridges || []),
           nextBridgeId: w.nextBridgeId || 1,
           nationName: w.nationName || '大皇朝',
           playerColor: w.playerColor || '#1d4d8f',
           cheats: clonePlain(w.cheats || { infiniteGold: false, revealAllFog: false }),
+          cheatsUsedEver: Boolean(w.cheatsUsedEver),
           selectedCandidateIndex: w.selectedCandidateIndex ?? 0,
           nextFloatId: w.nextFloatId || 1,
           economy: clonePlain(w.economy),
@@ -16106,6 +17203,7 @@
           citizens: clonePlain(w.citizens),
           infra: new Uint8Array(w.infra),
           fogOfWar: new Uint8Array(w.fogOfWar),
+          exploredFogMemory: new Uint8Array(w.exploredFogMemory || w.fogOfWar),
           fogTexData: new Uint8Array(w.fogTexData)
         }
       };
@@ -16118,6 +17216,7 @@
       const terrain = generateTerrainFromSeed(st.seed);
       const infra = st.infra instanceof Uint8Array ? new Uint8Array(st.infra) : Uint8Array.from(st.infra || new Array(total));
       const fogOfWar = st.fogOfWar instanceof Uint8Array ? new Uint8Array(st.fogOfWar) : Uint8Array.from(st.fogOfWar || new Array(total).fill(1));
+      const exploredFogMemory = st.exploredFogMemory instanceof Uint8Array ? new Uint8Array(st.exploredFogMemory) : (st.exploredFogMemory ? Uint8Array.from(st.exploredFogMemory) : new Uint8Array(fogOfWar));
       const fogTexData = st.fogTexData instanceof Uint8Array ? new Uint8Array(st.fogTexData) : Uint8Array.from(st.fogTexData || new Array(total).fill(255));
 
       const buildingGrid = new Int32Array(total).fill(-1);
@@ -16196,6 +17295,12 @@
         nextMigrantId: st.nextMigrantId || 1,
         scoutMissions: clonePlain(st.scoutMissions || []),
         nextScoutMissionId: st.nextScoutMissionId || 1,
+        spyMissions: clonePlain(st.spyMissions || []),
+        nextSpyMissionId: st.nextSpyMissionId || 1,
+        nationIntel: clonePlain(st.nationIntel || {}),
+        purchasedTiles: clonePlain(st.purchasedTiles || []),
+        territoryDirty: true,
+        territoryOwners: null,
         relocateCount: st.relocateCount || 0,
         capitalPos: st.capitalPos ? clonePlain(st.capitalPos) : null,
         capitalBuildingId: st.capitalBuildingId ?? -1,
@@ -16208,9 +17313,10 @@
         playerColor: st.playerColor || (st.playerFlag?.bg1) || '#1d4d8f',
         playerFlag: clonePlain(st.playerFlag || { ...NATION_FLAG_PRESETS[0] }),
         cheats: clonePlain(st.cheats || { infiniteGold: false, revealAllFog: false }),
+        cheatsUsedEver: Boolean(st.cheatsUsedEver || st.cheats?.infiniteGold || st.cheats?.revealAllFog),
         startCandidates: terrain.startCandidates || [],
         selectedCandidateIndex: st.selectedCandidateIndex ?? 0,
-        territoryRadius: st.territoryRadius || 42,
+        territoryRadius: st.territoryRadius || 60,
         gameStarted: true,
         gameOver: Boolean(st.gameOver),
         gameOverReason: st.gameOverReason || '',
@@ -16232,6 +17338,7 @@
         diplomacy: clonePlain(st.diplomacy || { missions: [], nextMissionId: 1, activeNegotiation: null, selectedNationId: -1 }),
         resources: clonePlain(st.resources),
         fogOfWar,
+        exploredFogMemory,
         fogTexData,
         fogDirty: true,
         fogReachDirty: true,
@@ -16739,14 +17846,46 @@
         }
       });
     }
+    const openCheatConfirm = (key) => {
+      uiState.pendingCheatKey = key;
+      if (dom.cheatConfirmModal) dom.cheatConfirmModal.classList.remove('hidden');
+    };
+    const closeCheatConfirm = (accepted) => {
+      const k = uiState.pendingCheatKey;
+      uiState.pendingCheatKey = null;
+      if (dom.cheatConfirmModal) dom.cheatConfirmModal.classList.add('hidden');
+      if (!k) return;
+      if (accepted) {
+        uiState.foundingDraft[k] = true;
+        if (k === 'infiniteGold' && dom.chkCheatInfGold) dom.chkCheatInfGold.checked = true;
+        if (k === 'revealAllFog' && dom.chkCheatRevealFog) dom.chkCheatRevealFog.checked = true;
+      } else {
+        uiState.foundingDraft[k] = false;
+        if (k === 'infiniteGold' && dom.chkCheatInfGold) dom.chkCheatInfGold.checked = false;
+        if (k === 'revealAllFog' && dom.chkCheatRevealFog) dom.chkCheatRevealFog.checked = false;
+      }
+    };
+    if (dom.btnCloseCheatConfirm) dom.btnCloseCheatConfirm.addEventListener('click', () => closeCheatConfirm(false));
+    if (dom.btnCancelCheatConfirm) dom.btnCancelCheatConfirm.addEventListener('click', () => closeCheatConfirm(false));
+    if (dom.btnAcceptCheatConfirm) dom.btnAcceptCheatConfirm.addEventListener('click', () => closeCheatConfirm(true));
     if (dom.chkCheatInfGold) {
       dom.chkCheatInfGold.addEventListener('change', () => {
-        uiState.foundingDraft.infiniteGold = dom.chkCheatInfGold.checked;
+        if (dom.chkCheatInfGold.checked) {
+          dom.chkCheatInfGold.checked = false;
+          openCheatConfirm('infiniteGold');
+        } else {
+          uiState.foundingDraft.infiniteGold = false;
+        }
       });
     }
     if (dom.chkCheatRevealFog) {
       dom.chkCheatRevealFog.addEventListener('change', () => {
-        uiState.foundingDraft.revealAllFog = dom.chkCheatRevealFog.checked;
+        if (dom.chkCheatRevealFog.checked) {
+          dom.chkCheatRevealFog.checked = false;
+          openCheatConfirm('revealAllFog');
+        } else {
+          uiState.foundingDraft.revealAllFog = false;
+        }
       });
     }
     if (dom.btnFoundingBack) {
@@ -16780,19 +17919,20 @@
         world.nationName = cleanName;
         world.playerColor = draft.colorHex || '#1d4d8f';
         world.playerFlag = { ...(NATION_FLAG_PRESETS[draft.flagIndex] || NATION_FLAG_PRESETS[0]) };
-        world.cheats = {
-          infiniteGold: Boolean(dom.chkCheatInfGold?.checked),
-          revealAllFog: Boolean(dom.chkCheatRevealFog?.checked)
-        };
-        if (world.cheats.infiniteGold) {
-          world.resources.gold = 999999;
+        const infG = Boolean(dom.chkCheatInfGold?.checked);
+        const revF = Boolean(dom.chkCheatRevealFog?.checked);
+        world.cheats = { infiniteGold: infG, revealAllFog: revF };
+        world.cheatsUsedEver = Boolean(infG || revF);
+        if (!world.exploredFogMemory || world.exploredFogMemory.length !== world.fogOfWar.length) {
+          world.exploredFogMemory = new Uint8Array(world.fogOfWar);
         }
-        if (world.cheats.revealAllFog) {
-          world.fogOfWar.fill(0);
-          world.fogTexData.fill(0);
-          world.fogDirty = true;
-          world.fogRevealedSync = true;
-          sim.computeFogDiscoveriesAndReachability();
+        if (infG) {
+          world.resources.gold = 999999;
+        } else {
+          world.resources.gold = 2500;
+        }
+        if (revF) {
+          sim.applyFogCheatToggle(true);
         }
         if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
         uiState.startSelect.active = false;
@@ -16927,10 +18067,65 @@
           const apt = world.waterAptitude[idx] ? ' · 水辺適地' : '';
           dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}${apt}`;
         }
+        // Update rectangle drag preview ghost for 平面建設 / 平面購入
+        if (uiState.rectDragStart && sceneRenderer.rectPreviewMesh && (uiState.territoryBuyMode || uiState.buildMode === 'rect')) {
+          const s = uiState.rectDragStart;
+          const minX = Math.min(s.gx, hit.gx), maxX = Math.max(s.gx, hit.gx);
+          const minZ = Math.min(s.gz, hit.gz), maxZ = Math.max(s.gz, hit.gz);
+          const wCnt = maxX - minX + 1, hCnt = maxZ - minZ + 1;
+          const py = elevToWorldY(Math.max(0.5, world.height[idx])) + 0.25;
+          sceneRenderer.rectPreviewMesh.visible = true;
+          sceneRenderer.rectPreviewMesh.scale.set(wCnt * TILE_SIZE, 1, hCnt * TILE_SIZE);
+          sceneRenderer.rectPreviewMesh.position.set((minX + wCnt * 0.5) * TILE_SIZE, py, (minZ + hCnt * 0.5) * TILE_SIZE);
+          sceneRenderer.rectPreviewMesh.material.color.setHex(uiState.territoryBuyMode ? 0x60a5fa : 0xfacc15);
+          if (uiState.territoryBuyMode && dom.territoryBuyEstimate) {
+            dom.territoryBuyEstimate.textContent = `選択範囲: ${wCnt}×${hCnt} (${wCnt * hCnt}マス / 最大${wCnt * hCnt * 40}銭)`;
+          }
+        }
       }
     });
 
     window.addEventListener('mouseup', () => {
+      if (uiState.rectDragStart && uiState.hoverTile) {
+        const s = uiState.rectDragStart;
+        const e = uiState.hoverTile;
+        const minX = Math.min(s.gx, e.gx), maxX = Math.max(s.gx, e.gx);
+        const minZ = Math.min(s.gz, e.gz), maxZ = Math.max(s.gz, e.gz);
+        const rectTiles = [];
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let x = minX; x <= maxX; x++) {
+            rectTiles.push({ gx: x, gz: z });
+          }
+        }
+        if (uiState.territoryBuyMode && rectTiles.length > 0) {
+          const res = sim.purchaseTerritoryTiles(rectTiles);
+          if (res.ok) {
+            audio.playComplete();
+            uiController.showNotice(`領土を ${res.count}マス購入しました（銭 -${res.cost}）`);
+            updateHUD();
+          } else {
+            audio.playError();
+            uiController.showNotice(res.reason);
+          }
+        } else if (uiState.buildMode === 'rect' && uiState.placingId === 'road') {
+          let added = 0;
+          for (const t of rectTiles) {
+            if (sim.canPlaceAt('road', t.gx, t.gz, 0, true).ok) {
+              uiState.stagedRoads.set(`${t.gx}_${t.gz}`, t);
+              added++;
+            }
+          }
+          if (added > 0) { audio.playClack(); uiController.showNotice(`平面道路 ${added}マスを仮置きしました`); updateHUD(); }
+        } else if (uiState.buildMode === 'rect' && uiState.placingId === 'wall') {
+          let placed = 0;
+          for (const t of rectTiles) {
+            if (sim.placeBuilding('wall', t.gx, t.gz, 0).ok) placed++;
+          }
+          if (placed > 0) { audio.playComplete(); sceneRenderer.forceTerrainRefresh(); uiController.showNotice(`城壁 ${placed}マスを建設しました`); updateHUD(); }
+        }
+      }
+      uiState.rectDragStart = null;
+      if (sceneRenderer.rectPreviewMesh) sceneRenderer.rectPreviewMesh.visible = false;
       rightDragging = false;
       midDragging = false;
       leftDragging = false;
@@ -17200,6 +18395,7 @@
       dom.btnSettingAchievements.addEventListener('click', () => {
         audio.unlockAndStart();
         audio.playClack();
+        if (dom.achvCheatDisabledBanner) dom.achvCheatDisabledBanner.style.display = world.cheatsUsedEver ? 'block' : 'none';
         if (dom.achievementsModal) dom.achievementsModal.classList.remove('hidden');
         refreshPauseBadge();
       });
@@ -17564,12 +18760,183 @@
       audio.playClack();
     });
 
-    // Touch Panel Assist Buttons
+    // Touch Panel Assist Buttons (zoom buttons removed per No.23)
     dom.btnTouchCommit.addEventListener('click', () => { audio.unlockAndStart(); commitStaging(); });
     dom.btnTouchRotate.addEventListener('click', () => { audio.unlockAndStart(); inputActions.rotateBuilding(); });
     dom.btnTouchCancel.addEventListener('click', () => { audio.unlockAndStart(); cancelAllModesAndModals(); audio.playClack(); });
-    dom.btnTouchZoomIn.addEventListener('click', () => { audio.unlockAndStart(); inputActions.zoomByFactor(0.82); audio.playClack(); });
-    dom.btnTouchZoomOut.addEventListener('click', () => { audio.unlockAndStart(); inputActions.zoomByFactor(1.22); audio.playClack(); });
+
+    // No.23 Listeners: Follow Citizen, Build Mode Toggle, Settings Cheats, Diplomacy Sever/Buy, Nation Info, Spy Infiltration
+    if (dom.btnFollowCitizen) {
+      dom.btnFollowCitizen.addEventListener('click', () => {
+        audio.playClack();
+        if (!uiState.selectedEntity || uiState.selectedEntity.kind !== 'citizen') return;
+        const cid = uiState.selectedEntity.id;
+        uiState.followCitizenId = (uiState.followCitizenId === cid) ? null : cid;
+        dom.btnFollowCitizen.textContent = (uiState.followCitizenId === cid) ? '追跡解除' : '追跡';
+        uiController.showNotice(uiState.followCitizenId === cid ? '選択した人物をカメラ追跡します' : 'カメラ追跡を解除しました');
+      });
+    }
+    const syncBuildModeButtons = () => {
+      if (dom.btnBuildModeSingle) dom.btnBuildModeSingle.classList.toggle('active', uiState.buildMode === 'single');
+      if (dom.btnBuildModeRect) dom.btnBuildModeRect.classList.toggle('active', uiState.buildMode === 'rect');
+    };
+    if (dom.btnBuildModeSingle) dom.btnBuildModeSingle.addEventListener('click', () => { audio.playClack(); uiState.buildMode = 'single'; syncBuildModeButtons(); });
+    if (dom.btnBuildModeRect) dom.btnBuildModeRect.addEventListener('click', () => { audio.playClack(); uiState.buildMode = 'rect'; syncBuildModeButtons(); });
+
+    if (dom.chkSettingInfGold) {
+      dom.chkSettingInfGold.addEventListener('change', () => {
+        sim.applyGoldCheatToggle(dom.chkSettingInfGold.checked);
+        syncSettingsUI();
+        updateHUD();
+        uiController.showNotice(world.cheats.infiniteGold ? '資金無限を有効化（実績解除不可）' : '資金無限を解除（資金 2500 から続行）');
+      });
+    }
+    if (dom.chkSettingRevealFog) {
+      dom.chkSettingRevealFog.addEventListener('change', () => {
+        sim.applyFogCheatToggle(dom.chkSettingRevealFog.checked);
+        sceneRenderer.forceTerrainRefresh();
+        syncSettingsUI();
+        uiController.showNotice(world.cheats.revealAllFog ? '世界の霧を解除（実績解除不可）' : '未探索エリアの霧を復元しました');
+      });
+    }
+
+    const openNationInfoModal = (nationId) => {
+      const n = world.foreignSettlements.find((s) => s.id === nationId);
+      if (!n || !dom.nationInfoModal) return;
+      const snap = sim.getNationInfoSnapshot(nationId);
+      const pers = FOREIGN_PERSONALITIES[n.personality] || FOREIGN_PERSONALITIES.pragmatic;
+      const nfCtx = dom.nationInfoFlagCanvas.getContext('2d');
+      nfCtx.imageSmoothingEnabled = false;
+      atlas.drawFlagArt(nfCtx, 48, 32, n.flagConfig);
+      if (dom.nationInfoPortraitCanvas) {
+        const pCtx = dom.nationInfoPortraitCanvas.getContext('2d');
+        pCtx.imageSmoothingEnabled = false;
+        pCtx.clearRect(0, 0, 40, 45);
+        atlas.drawMonarchPortrait(pCtx, 40, 45, n.leaderLook || n.id);
+      }
+      dom.nationInfoName.textContent = n.name;
+      dom.nationInfoTier.textContent = `${n.tier} · 関係値 ${n.relation} / 100`;
+      dom.nationInfoMonarchName.textContent = n.leaderName || `${n.name}王`;
+      dom.nationInfoMonarchPersonality.textContent = pers.name;
+      dom.nationInfoMonarchHint.textContent = pers.hint;
+      if (snap && snap.mode === 'live') {
+        dom.nationInfoStamp.className = 'intel-stamp live';
+        dom.nationInfoStamp.textContent = snap.dateLabel;
+        dom.nationInfoGold.textContent = `${snap.gold} 銭`;
+        dom.nationInfoNet.textContent = `${snap.netProfit >= 0 ? '+' : ''}${snap.netProfit} 銭/日`;
+        dom.nationInfoFood.textContent = `${snap.food} 石`;
+        dom.nationInfoPop.textContent = `${snap.pop} 名`;
+        dom.nationInfoSoldiers.textContent = `${snap.soldiers} 名`;
+      } else if (snap && snap.mode === 'intel') {
+        dom.nationInfoStamp.className = 'intel-stamp';
+        dom.nationInfoStamp.textContent = snap.dateLabel;
+        dom.nationInfoGold.textContent = `${snap.gold} 銭`;
+        dom.nationInfoNet.textContent = `${snap.netProfit >= 0 ? '+' : ''}${snap.netProfit} 銭/日`;
+        dom.nationInfoFood.textContent = `${snap.food} 石`;
+        dom.nationInfoPop.textContent = `${snap.pop} 名`;
+        dom.nationInfoSoldiers.textContent = `${snap.soldiers} 名`;
+      } else {
+        dom.nationInfoStamp.className = 'intel-stamp unknown';
+        dom.nationInfoStamp.textContent = '情報なし（潜伏調査で判明）';
+        dom.nationInfoGold.textContent = '???';
+        dom.nationInfoNet.textContent = '???';
+        dom.nationInfoFood.textContent = '???';
+        dom.nationInfoPop.textContent = '???';
+        dom.nationInfoSoldiers.textContent = '???';
+      }
+      dom.nationInfoModal.classList.remove('hidden');
+    };
+    if (dom.btnOpenNationInfoFromDiplo) {
+      dom.btnOpenNationInfoFromDiplo.addEventListener('click', () => {
+        audio.playClack();
+        if (uiState.selectedNationId >= 0) openNationInfoModal(uiState.selectedNationId);
+      });
+    }
+    if (dom.btnCloseNationInfo) dom.btnCloseNationInfo.addEventListener('click', () => dom.nationInfoModal.classList.add('hidden'));
+    if (dom.btnCloseNationInfoFoot) dom.btnCloseNationInfoFoot.addEventListener('click', () => dom.nationInfoModal.classList.add('hidden'));
+
+    if (dom.btnSeverRelations) {
+      dom.btnSeverRelations.addEventListener('click', () => {
+        audio.playClack();
+        const res = sim.severRelations(uiState.selectedNationId);
+        if (res.ok) {
+          renderDiplomacyModal();
+          uiController.showNotice(`${res.name} との条約を破棄（手切り）しました（関係 -30 → ${res.newRelation}）`);
+        }
+      });
+    }
+
+    const enterTerritoryBuyMode = () => {
+      uiState.territoryBuyMode = true;
+      uiState.territoryBuyShape = 'single';
+      uiState.placingId = null;
+      uiState.demolishMode = false;
+      dom.diplomacyModal.classList.add('hidden');
+      if (dom.territoryBuyBar) dom.territoryBuyBar.classList.add('visible');
+      if (dom.btnBuyModeSingle) dom.btnBuyModeSingle.classList.add('active');
+      if (dom.btnBuyModeRect) dom.btnBuyModeRect.classList.remove('active');
+      uiController.showNotice('購入領土を選択してください（1マス40銭・建物と道から3マス以内は不可）');
+    };
+    const exitTerritoryBuyMode = () => {
+      uiState.territoryBuyMode = false;
+      uiState.rectDragStart = null;
+      if (dom.territoryBuyBar) dom.territoryBuyBar.classList.remove('visible');
+      if (sceneRenderer.rectPreviewMesh) sceneRenderer.rectPreviewMesh.visible = false;
+    };
+    if (dom.btnBuyTerritory) dom.btnBuyTerritory.addEventListener('click', () => { audio.playClack(); enterTerritoryBuyMode(); });
+    if (dom.btnCancelTerritoryBuy) dom.btnCancelTerritoryBuy.addEventListener('click', () => { audio.playClack(); exitTerritoryBuyMode(); });
+    if (dom.btnBuyModeSingle) dom.btnBuyModeSingle.addEventListener('click', () => {
+      audio.playClack();
+      uiState.territoryBuyShape = 'single';
+      dom.btnBuyModeSingle.classList.add('active');
+      dom.btnBuyModeRect.classList.remove('active');
+    });
+    if (dom.btnBuyModeRect) dom.btnBuyModeRect.addEventListener('click', () => {
+      audio.playClack();
+      uiState.territoryBuyShape = 'rect';
+      dom.btnBuyModeRect.classList.add('active');
+      dom.btnBuyModeSingle.classList.remove('active');
+    });
+
+    const openSpyModal = () => {
+      if (!dom.spyModal) return;
+      const nations = world.foreignSettlements.filter((s) => s.discovered && s.reachable);
+      dom.spyTargetNation.innerHTML = '';
+      for (const n of nations) {
+        const opt = document.createElement('option');
+        opt.value = String(n.id);
+        opt.textContent = `${n.name}（関係 ${n.relation}）`;
+        dom.spyTargetNation.appendChild(opt);
+      }
+      const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && c.scoutMissionId === -1 && c.spyMissionId === undefined);
+      dom.spyAvailSoldiers.textContent = String(avail.length);
+      dom.spySoldiersInput.max = String(Math.max(1, avail.length));
+      dom.spySoldiersInput.value = '1';
+      dom.spyValidationMsg.textContent = nations.length === 0 ? '陸路で到達できる発見済みの他国がありません' : (avail.length === 0 ? '派遣可能な待機兵士がいません' : '');
+      dom.btnDispatchSpy.disabled = (nations.length === 0 || avail.length === 0);
+      dom.spyModal.classList.remove('hidden');
+    };
+    if (dom.btnOpenSpyModal) dom.btnOpenSpyModal.addEventListener('click', () => { audio.playClack(); openSpyModal(); });
+    if (dom.btnCloseSpyModal) dom.btnCloseSpyModal.addEventListener('click', () => dom.spyModal.classList.add('hidden'));
+    if (dom.btnCancelSpy) dom.btnCancelSpy.addEventListener('click', () => dom.spyModal.classList.add('hidden'));
+    if (dom.btnSpySolMinus) dom.btnSpySolMinus.addEventListener('click', () => { dom.spySoldiersInput.value = String(Math.max(1, Number(dom.spySoldiersInput.value) - 1)); });
+    if (dom.btnSpySolPlus) dom.btnSpySolPlus.addEventListener('click', () => { dom.spySoldiersInput.value = String(Math.min(Number(dom.spySoldiersInput.max || 1), Number(dom.spySoldiersInput.value) + 1)); });
+    if (dom.btnDispatchSpy) {
+      dom.btnDispatchSpy.addEventListener('click', () => {
+        const nid = Number(dom.spyTargetNation.value);
+        const cnt = Number(dom.spySoldiersInput.value || 1);
+        const res = sim.dispatchSpyMission(nid, cnt);
+        if (res.ok) {
+          audio.playComplete();
+          dom.spyModal.classList.add('hidden');
+          dom.militaryModal.classList.add('hidden');
+          uiController.showNotice(`${res.nationName} へ潜伏部隊（${res.count}名）を派遣しました`);
+        } else {
+          audio.playError();
+          dom.spyValidationMsg.textContent = res.reason;
+        }
+      });
+    }
 
     document.querySelectorAll('.dock-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -17723,8 +19090,9 @@
       if (dom.milAvailSoldiers) dom.milAvailSoldiers.textContent = `派遣可能兵：${avail.length}名`;
       if (dom.milActiveScoutsList) {
         const list = world.scoutMissions || [];
-        if (list.length === 0) {
-          dom.milActiveScoutsList.textContent = '現在派遣中の偵察部隊はありません。';
+        const spies = world.spyMissions || [];
+        if (list.length === 0 && spies.length === 0) {
+          dom.milActiveScoutsList.textContent = '現在派遣中の偵察・潜伏部隊はありません。';
         } else {
           dom.milActiveScoutsList.innerHTML = '';
           for (const m of list) {
@@ -17734,6 +19102,13 @@
               ? '帰還中'
               : (m.subState === 'COMBAT' ? '交戦中' : (m.subState === 'REGROUPING' ? '合流待機' : `経由${m.currentWpIndex + 1}/${m.waypoints.length}`));
             row.innerHTML = `<span>偵察隊#${m.id}（${m.memberIds.length}名）</span><span>兵糧 ${Math.floor(m.carriedFood)}石 · ${stText}</span>`;
+            dom.milActiveScoutsList.appendChild(row);
+          }
+          for (const sm of spies) {
+            const row = document.createElement('div');
+            row.className = 'scout-wp-row';
+            const stText = sm.state === 'RETREATING' ? (sm.spotted ? '発見・撤退中' : '調査完了・帰還中') : '潜入中';
+            row.innerHTML = `<span>潜伏隊#${sm.id}（${sm.memberIds.length}名）</span><span>${sm.nationName} · ${stText}</span>`;
             dom.milActiveScoutsList.appendChild(row);
           }
         }
