@@ -806,35 +806,6 @@
       background: linear-gradient(180deg, #986f2d 0%, #6d4f1d 100%);
     }
 
-    .title-footer-bar {
-      position: fixed;
-      left: 16px;
-      right: 16px;
-      bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      pointer-events: none;
-    }
-
-    .title-footer-group {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      background-color: rgba(14, 17, 22, 0.82);
-      border: 1px solid rgba(124, 96, 46, 0.55);
-    }
-
-    .title-input-label {
-      font-size: 11px;
-      color: var(--washi-muted);
-      letter-spacing: 0.08em;
-    }
-
     .mode-switch-group {
       display: flex;
       gap: 6px;
@@ -1659,6 +1630,13 @@
       border-color: var(--gold);
     }
 
+    .flag-palette-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
     .flag-preset-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1666,8 +1644,31 @@
       padding: 10px;
       background-color: #0e1014;
       border: 1px solid var(--border-sumi);
-      max-height: min(62vh, 460px);
+      max-height: min(60vh, 450px);
       overflow-y: auto;
+    }
+
+    .achv-placeholder {
+      padding: 28px 18px;
+      text-align: center;
+      background-color: #0e1014;
+      border: 1px solid var(--border-sumi);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .achv-placeholder-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.12em;
+    }
+
+    .achv-placeholder-desc {
+      font-size: 12px;
+      color: var(--washi-muted);
+      line-height: 1.7;
     }
 
     .flag-preset-item {
@@ -1787,19 +1788,8 @@
       <div class="title-menu-stack">
         <button type="button" class="title-menu-btn primary" id="btnStartGame">新規作成</button>
         <button type="button" class="title-menu-btn" id="btnTitleLoad">ロードする</button>
-      </div>
-    </div>
-    <div class="title-footer-bar">
-      <div class="title-footer-group">
-        <span class="title-input-label">操作方式</span>
-        <div class="mode-switch-group" role="group" aria-label="タイトル操作方式選択">
-          <button type="button" class="subcat-btn active" id="btnTitleInputMouse" data-input-mode="mouse">PC</button>
-          <button type="button" class="subcat-btn" id="btnTitleInputTouch" data-input-mode="touch">タッチ</button>
-        </div>
-      </div>
-      <div class="title-footer-group">
-        <button type="button" class="btn-sumi" id="btnTitleBGM">BGM: ON</button>
-        <button type="button" class="btn-sumi" id="btnTitleSettings">設定</button>
+        <button type="button" class="title-menu-btn" id="btnTitleSettings">設定</button>
+        <button type="button" class="title-menu-btn" id="btnTitleAchievements">実績</button>
       </div>
     </div>
   </section>
@@ -2205,10 +2195,6 @@
       </div>
       <div class="settings-section tabular">
         <div class="settings-row">
-          <span>BGM（楽奏）</span>
-          <button type="button" class="btn-sumi" id="btnSettingBGM">BGM: ON</button>
-        </div>
-        <div class="settings-row">
           <span>BGM 音量</span>
           <div class="slider-wrap">
             <input type="range" id="sliderBGMVol" min="0" max="100" value="75" aria-label="BGM音量" />
@@ -2241,19 +2227,33 @@
       </div>
       <div class="settings-section">
         <div class="settings-row">
-          <span>操作モード</span>
-          <div class="mode-switch-group" role="group" aria-label="設定操作方式選択">
-            <button type="button" class="subcat-btn active" id="btnSetInputMouse" data-input-mode="mouse">キーボード＆マウス</button>
-            <button type="button" class="subcat-btn" id="btnSetInputTouch" data-input-mode="touch">タッチパネル</button>
-          </div>
-        </div>
-        <div class="settings-row">
           <span>描画計測表示（FPS / Draw）</span>
           <button type="button" class="btn-sumi off" id="btnTogglePerf">表示: OFF</button>
+        </div>
+        <div class="settings-row">
+          <span>実績一覧</span>
+          <button type="button" class="btn-sumi" id="btnSettingAchievements">実績</button>
         </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-sumi" id="btnCloseSettingsFoot">閉じる (Z)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal (Placeholder) -->
+  <div class="modal-backdrop hidden" id="achievementsModal" role="dialog" aria-modal="true" aria-labelledby="achievementsTitle" style="z-index:70;">
+    <div class="lacquer modal-card" style="width:min(480px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="achievementsTitle">実績</h2>
+        <button type="button" class="btn-sumi" id="btnCloseAchievements">閉じる (Z)</button>
+      </div>
+      <div class="achv-placeholder">
+        <div class="achv-placeholder-title">準備中</div>
+        <div class="achv-placeholder-desc">実績の達成条件・称号・報酬内容は現在準備中です。<br />今後のアップデートにて順次解放予定です。</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCloseAchievementsFoot">閉じる (Z)</button>
       </div>
     </div>
   </div>
@@ -2399,23 +2399,22 @@
     <button type="button" class="btn-sumi" id="btnCancelScoutPin">中止</button>
   </div>
 
-  <!-- 5-Candidate Start Location Selector Overlay -->
+  <!-- 5-Candidate Slide Start Location Selector Overlay (Zoomed-Only, No World Overview, No Biome Counts) -->
   <div class="lacquer start-select-bar tabular" id="startSelectBar" role="region" aria-label="開始地点の選択">
     <div class="start-select-head">
-      <span class="start-select-title" id="startSelectTitle">開始地点の候補を選択（50×50マス · 候補以外は霧で遮蔽）</span>
-      <span style="font-size:11px;color:var(--washi-muted);" id="startSelectHint">候補をクリック／タップで選択し、拡大して地形を確認できます</span>
+      <span class="start-select-title" id="startSelectTitle">開始地点の選択（拡大スライド確認）</span>
+      <span style="font-size:11px;color:var(--washi-muted);" id="startSelectHint">候補を切り替えて拡大移動し、画面をスライド・回転して地形を確認できます</span>
     </div>
     <div class="start-cand-row" id="startCandRow"></div>
     <div class="start-select-actions">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn-sumi" id="btnStartZoomToggle">拡大して確認</button>
         <button type="button" class="btn-sumi" id="btnStartBackToTitle">タイトルへ戻る</button>
       </div>
       <button type="button" class="btn-sumi btn-gold" id="btnConfirmStartLocation" disabled>この地で始める</button>
     </div>
   </div>
 
-  <!-- Founding Customization Modal (Nation Name, 20 Flags, 16 Traditional Colors, Cheats) -->
+  <!-- Founding Customization Modal (Nation Name, 80 Flags, 16 Traditional Colors, Cheats) -->
   <div class="modal-backdrop hidden" id="foundingModal" role="dialog" aria-modal="true" aria-labelledby="foundingTitle" style="z-index:68;">
     <div class="lacquer modal-card" style="width:min(760px,100%);">
       <div class="modal-head">
@@ -2429,14 +2428,14 @@
             <input type="text" id="foundingNameInput" class="founding-input" maxlength="10" value="大皇朝" placeholder="例：大皇朝・天和国" />
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
-            <span style="font-size:12px;color:var(--gold);font-weight:700;">国旗（20種類から選択）</span>
+            <span style="font-size:12px;color:var(--gold);font-weight:700;">国旗（80種類から選択）</span>
             <div class="flag-selector-row">
-              <button type="button" class="flag-preview-box" id="btnToggleFlagPicker" title="クリックで20種類の国旗一覧を表示">
+              <button type="button" class="flag-preview-box" id="btnToggleFlagPicker" title="クリックで80種類の国旗一覧を表示">
                 <canvas id="foundingFlagPreview" width="72" height="48"></canvas>
               </button>
               <div style="display:flex;flex-direction:column;gap:4px;">
-                <span id="foundingFlagName" style="font-size:13px;font-weight:700;color:var(--washi);">藍地金輪「皇」</span>
-                <span style="font-size:11px;color:var(--washi-muted);">枠を押すと独立ポップアップで20種から選べます</span>
+                <span id="foundingFlagName" style="font-size:13px;font-weight:700;color:var(--washi);">朱金・玄鳥</span>
+                <span style="font-size:11px;color:var(--washi-muted);">枠を押すと独立ポップアップで80種（20構図×4配色）から選べます</span>
               </div>
             </div>
           </div>
@@ -2470,12 +2469,19 @@
     </div>
   </div>
 
-  <!-- Independent Flag Picker Popup Modal (layered over foundingModal) -->
+  <!-- Independent Flag Picker Popup Modal (80 Warring States Flags layered over foundingModal) -->
   <div class="modal-backdrop hidden" id="flagPickerModal" role="dialog" aria-modal="true" aria-labelledby="flagPickerTitle" style="z-index:75;">
-    <div class="lacquer modal-card" style="width:min(680px,96%);">
+    <div class="lacquer modal-card" style="width:min(740px,96%);">
       <div class="modal-head">
-        <h2 class="modal-title" id="flagPickerTitle">国旗を選択（20種類）</h2>
+        <h2 class="modal-title" id="flagPickerTitle">国旗を選択（80種類：戦国風20構図×4配色）</h2>
         <button type="button" class="btn-sumi" id="btnCloseFlagPicker">閉じる</button>
+      </div>
+      <div class="flag-palette-tabs" id="flagPaletteTabs" role="tablist" aria-label="国旗配色絞り込み">
+        <button type="button" class="subcat-btn active" data-palette="all">すべて (80)</button>
+        <button type="button" class="subcat-btn" data-palette="shukin">朱金 (20)</button>
+        <button type="button" class="subcat-btn" data-palette="aishiro">藍白 (20)</button>
+        <button type="button" class="subcat-btn" data-palette="ryokukinari">緑生成 (20)</button>
+        <button type="button" class="subcat-btn" data-palette="kuroakane">黒茜 (20)</button>
       </div>
       <div class="flag-preset-grid" id="flagPickerGrid"></div>
     </div>
@@ -2917,29 +2923,55 @@
       { id: 'shikkoku', name: '漆黒',   hex: '#262930' }
     ];
 
-    // 20 Heraldic East-Asian Flag Presets for Founding Setup
-    const NATION_FLAG_PRESETS = [
-      { name: '藍地金輪「皇」',   bg1: '#1d4d8f', bg2: '#d4af37', emblem: '#fcf5e3', pattern: 'circle',   symbol: '皇' },
-      { name: '朱地金菱「武」',   bg1: '#a82a24', bg2: '#d4af37', emblem: '#fcf5e3', pattern: 'diamond',  symbol: '武' },
-      { name: '漆黒十字「覇」',   bg1: '#23262e', bg2: '#c9a24a', emblem: '#d9483b', pattern: 'cross',    symbol: '覇' },
-      { name: '常磐横帯「和」',   bg1: '#2c5e3a', bg2: '#e2c574', emblem: '#fcf7ec', pattern: 'band',     symbol: '和' },
-      { name: '臙脂旭光「日」',   bg1: '#8c2230', bg2: '#e6b85c', emblem: '#fff2cc', pattern: 'sunburst', symbol: '日' },
-      { name: '群青双縦「龍」',   bg1: '#2a4291', bg2: '#d9b55c', emblem: '#e8f1ff', pattern: 'stripes',  symbol: '龍' },
-      { name: '山吹二重「鳳」',   bg1: '#b8821d', bg2: '#362614', emblem: '#fff3d1', pattern: 'ring',     symbol: '鳳' },
-      { name: '翡翠斜切「清」',   bg1: '#236b5c', bg2: '#d9c073', emblem: '#edf7f4', pattern: 'split',    symbol: '清' },
-      { name: '桔梗山型「雅」',   bg1: '#4c3b82', bg2: '#dfbd6a', emblem: '#f7efff', pattern: 'chevron',  symbol: '雅' },
-      { name: '浅葱金星「海」',   bg1: '#286f80', bg2: '#e0bd63', emblem: '#fcf7e8', pattern: 'star',     symbol: '海' },
-      { name: '茜地黒帯「炎」',   bg1: '#9e382e', bg2: '#231c1a', emblem: '#f0b84b', pattern: 'band',     symbol: '炎' },
-      { name: '琥珀銀菱「商」',   bg1: '#ab5e1f', bg2: '#e0dfd5', emblem: '#fff4d6', pattern: 'diamond',  symbol: '商' },
-      { name: '萌黄双輪「農」',   bg1: '#597528', bg2: '#d9be66', emblem: '#f5f2dc', pattern: 'ring',     symbol: '農' },
-      { name: '葡萄十字「栄」',   bg1: '#693159', bg2: '#d9b45f', emblem: '#faeef7', pattern: 'cross',    symbol: '栄' },
-      { name: '胡桃縦縞「岳」',   bg1: '#5e442e', bg2: '#c9a66b', emblem: '#f5ead6', pattern: 'stripes',  symbol: '岳' },
-      { name: '鉛色旭輪「鋼」',   bg1: '#434d5c', bg2: '#c4cdd9', emblem: '#e8b954', pattern: 'sunburst', symbol: '鋼' },
-      { name: '漆黒紅菱「影」',   bg1: '#1a1c22', bg2: '#a82c26', emblem: '#e3c068', pattern: 'diamond',  symbol: '影' },
-      { name: '濃藍二分割「天」', bg1: '#193b6b', bg2: '#7a2626', emblem: '#f3d794', pattern: 'split',    symbol: '天' },
-      { name: '白練朱輪「朝」',   bg1: '#dcd3be', bg2: '#b02e26', emblem: '#f5e8c8', pattern: 'circle',   symbol: '朝' },
-      { name: '深紅五星「帝」',   bg1: '#7d1b20', bg2: '#d4af37', emblem: '#fff1c4', pattern: 'star',     symbol: '帝' }
+    // 80 Warring States Flag Presets: 20 Monochrome Heraldic Motifs x 4 Traditional Palettes
+    const FLAG_PALETTES = [
+      { id: 'shukin',      name: '朱金',   bg1: '#8f2420', bg2: '#d9b155', emblem: '#fcf2d6', accent: '#4a1210' },
+      { id: 'aishiro',     name: '藍白',   bg1: '#1c3e6e', bg2: '#e6edf5', emblem: '#f7fafc', accent: '#102442' },
+      { id: 'ryokukinari', name: '緑生成', bg1: '#235238', bg2: '#dfd5b8', emblem: '#f5efe0', accent: '#122e1f' },
+      { id: 'kuroakane',   name: '黒茜',   bg1: '#1f2126', bg2: '#b83b32', emblem: '#e8c492', accent: '#0f1014' }
     ];
+
+    const FLAG_BASE_MOTIFS = [
+      { id: 'gencho',     name: '玄鳥', pattern: 'ws_gencho',     symbol: '秦' },
+      { id: 'taikou',     name: '太公', pattern: 'ws_taikou',     symbol: '斉' },
+      { id: 'houou',      name: '鳳凰', pattern: 'ws_houou',      symbol: '楚' },
+      { id: 'sougeki',    name: '双戟', pattern: 'ws_sougeki',    symbol: '趙' },
+      { id: 'houen',      name: '方円', pattern: 'ws_houen',      symbol: '魏' },
+      { id: 'sanshi',     name: '三矢', pattern: 'ws_sanshi',     symbol: '韓' },
+      { id: 'hien',       name: '飛燕', pattern: 'ws_hien',       symbol: '燕' },
+      { id: 'nichigetsu', name: '日月', pattern: 'ws_nichigetsu', symbol: '明' },
+      { id: 'taikyoku',   name: '太極', pattern: 'ws_taikyoku',   symbol: '陰' },
+      { id: 'hakke',      name: '八卦', pattern: 'ws_hakke',      symbol: '卦' },
+      { id: 'kikkou',     name: '亀甲', pattern: 'ws_kikkou',     symbol: '玄' },
+      { id: 'seigaiha',   name: '鱗波', pattern: 'ws_seigaiha',   symbol: '海' },
+      { id: 'unrai',      name: '雲雷', pattern: 'ws_unrai',      symbol: '雷' },
+      { id: 'shishin',    name: '四神', pattern: 'ws_shishin',    symbol: '神' },
+      { id: 'joukaku',    name: '城郭', pattern: 'ws_joukaku',    symbol: '城' },
+      { id: 'sharin',     name: '車輪', pattern: 'ws_sharin',     symbol: '車' },
+      { id: 'hata',       name: '双帯', pattern: 'ws_hata',       symbol: '覇' },
+      { id: 'kofu',       name: '虎符', pattern: 'ws_kofu',       symbol: '虎' },
+      { id: 'sanga',      name: '山河', pattern: 'ws_sanga',      symbol: '山' },
+      { id: 'ryuumon',    name: '龍門', pattern: 'ws_ryuumon',    symbol: '龍' }
+    ];
+
+    const NATION_FLAG_PRESETS = [];
+    for (const pal of FLAG_PALETTES) {
+      for (const motif of FLAG_BASE_MOTIFS) {
+        NATION_FLAG_PRESETS.push({
+          id: `${pal.id}_${motif.id}`,
+          name: `${pal.name}・${motif.name}`,
+          motifId: motif.id,
+          paletteId: pal.id,
+          paletteName: pal.name,
+          bg1: pal.bg1,
+          bg2: pal.bg2,
+          emblem: pal.emblem,
+          accent: pal.accent,
+          pattern: motif.pattern,
+          symbol: motif.symbol
+        });
+      }
+    }
 
     const DEFAULT_WAGES = {
       unemployed: 0,
@@ -3109,13 +3141,13 @@
       }
 
       initAll() {
-        // Terrain textures (16x16 crisp pixel art, calm deep Japanese indigo water with zero white lines)
+        // Terrain textures (16x16 crisp pixel art, bright light-blue water; diagonal flipping lines rendered in shader)
         this.textures.water = this.makeCanvasTexture(16, 16, (ctx) => {
-          ctx.fillStyle = '#193245'; ctx.fillRect(0, 0, 16, 16);
-          ctx.fillStyle = '#1c384d';
+          ctx.fillStyle = '#5ac5ef'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#6dd1f7';
           ctx.fillRect(1, 2, 3, 2); ctx.fillRect(10, 5, 4, 2);
           ctx.fillRect(4, 11, 3, 2); ctx.fillRect(12, 13, 2, 2);
-          ctx.fillStyle = '#152b3c';
+          ctx.fillStyle = '#48b2df';
           ctx.fillRect(6, 1, 3, 2); ctx.fillRect(2, 7, 4, 2);
           ctx.fillRect(9, 9, 3, 2); ctx.fillRect(0, 14, 3, 2);
         });
@@ -3397,52 +3429,181 @@
 
       drawFlagArt(ctx, w, h, flag) {
         ctx.clearRect(0, 0, w, h);
-        // Dark border + rich heraldic banner art
-        ctx.fillStyle = '#241b12';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = flag.bg1 || '#334d66';
-        ctx.fillRect(1, 1, w - 2, h - 2);
-        const bg2 = flag.bg2 || '#c8a24b';
+        const bg1 = flag.bg1 || '#1c3e6e';
+        const bg2 = flag.bg2 || '#d9b155';
         const em = flag.emblem || '#f6ecd4';
-        const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
-        ctx.fillStyle = bg2;
-        if (flag.pattern === 'band') {
-          ctx.fillRect(1, Math.floor(h * 0.36), w - 2, Math.max(2, Math.floor(h * 0.28)));
-        } else if (flag.pattern === 'cross') {
-          ctx.fillRect(Math.floor(w * 0.42), 1, Math.max(2, Math.floor(w * 0.16)), h - 2);
-          ctx.fillRect(1, Math.floor(h * 0.38), w - 2, Math.max(2, Math.floor(h * 0.24)));
-        } else if (flag.pattern === 'chevron') {
-          ctx.fillRect(1, 1, Math.floor(w * 0.42), h - 2);
-          ctx.fillStyle = em;
-          ctx.fillRect(Math.floor(w * 0.20), Math.floor(h * 0.32), Math.floor(w * 0.20), Math.floor(h * 0.36));
-        } else if (flag.pattern === 'diamond') {
-          ctx.fillRect(cx - 4, cy - 2, 8, 4);
-          ctx.fillRect(cx - 2, cy - 4, 4, 8);
-        } else if (flag.pattern === 'stripes') {
-          ctx.fillRect(Math.floor(w * 0.24), 1, Math.max(2, Math.floor(w * 0.14)), h - 2);
-          ctx.fillRect(Math.floor(w * 0.62), 1, Math.max(2, Math.floor(w * 0.14)), h - 2);
-        } else if (flag.pattern === 'split') {
-          ctx.fillRect(cx, 1, w - 1 - cx, h - 2);
-        } else if (flag.pattern === 'ring') {
-          ctx.fillRect(cx - 5, cy - 4, 10, 8);
-          ctx.fillStyle = flag.bg1 || '#334d66';
-          ctx.fillRect(cx - 3, cy - 2, 6, 4);
-        } else if (flag.pattern === 'sunburst') {
-          ctx.fillRect(cx - 1, 1, 2, h - 2);
-          ctx.fillRect(1, cy - 1, w - 2, 2);
-          ctx.fillRect(cx - 4, cy - 3, 8, 6);
-        } else if (flag.pattern === 'star') {
-          ctx.fillRect(cx - 1, cy - 4, 2, 8);
-          ctx.fillRect(cx - 5, cy - 1, 10, 2);
-          ctx.fillRect(cx - 3, cy - 3, 6, 6);
+        const acc = flag.accent || '#1e1914';
+        // Normalized 24x16 grid helper so flags stay crisp across 20x14 sprites & 72x48 previews
+        const sx = (v) => Math.round((v / 24) * w);
+        const sy = (v) => Math.round((v / 16) * h);
+        const rect = (x, y, rw, rh, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(sx(x), sy(y), Math.max(1, sx(x + rw) - sx(x)), Math.max(1, sy(y + rh) - sy(y)));
+        };
+
+        // Frame & base field
+        ctx.fillStyle = acc;
+        ctx.fillRect(0, 0, w, h);
+        rect(1, 1, 22, 14, bg1);
+
+        const p = flag.pattern || 'circle';
+        if (p === 'ws_gencho') {
+          // 玄鳥 (Swept dark bird / imperial wings)
+          rect(2, 2, 20, 1, bg2); rect(2, 13, 20, 1, bg2);
+          rect(4, 4, 6, 3, bg2); rect(14, 4, 6, 3, bg2);
+          rect(6, 7, 12, 3, bg2); rect(9, 3, 6, 9, em);
+          rect(10, 10, 4, 3, bg2); rect(11, 5, 2, 2, bg1);
+        } else if (p === 'ws_taikou') {
+          // 太公 (Double-checked banner with sun crest)
+          rect(1, 1, 11, 7, bg2); rect(12, 8, 11, 7, bg2);
+          rect(8, 5, 8, 6, acc); rect(9, 6, 6, 4, em);
+          rect(11, 7, 2, 2, bg1);
+        } else if (p === 'ws_houou') {
+          // 鳳凰 (Twin phoenix arcs + vertical spine)
+          rect(11, 2, 2, 12, em);
+          rect(4, 3, 6, 2, bg2); rect(14, 3, 6, 2, bg2);
+          rect(3, 6, 7, 2, bg2); rect(14, 6, 7, 2, bg2);
+          rect(5, 9, 5, 2, bg2); rect(14, 9, 5, 2, bg2);
+          rect(9, 5, 6, 5, bg2); rect(10, 6, 4, 3, em);
+        } else if (p === 'ws_sougeki') {
+          // 双戟 (Crossed halberds)
+          for (let i = 0; i < 12; i++) {
+            rect(5 + i, 2 + i, 2, 1, bg2);
+            rect(17 - i, 2 + i, 2, 1, bg2);
+          }
+          rect(4, 2, 4, 2, em); rect(16, 2, 4, 2, em);
+          rect(10, 6, 4, 4, em); rect(11, 7, 2, 2, bg1);
+        } else if (p === 'ws_houen') {
+          // 方円 (Coin / Heaven-round Earth-square bi disc)
+          rect(6, 2, 12, 12, bg2);
+          rect(4, 4, 16, 8, bg2);
+          rect(8, 4, 8, 8, bg1);
+          rect(9, 5, 6, 6, em);
+          rect(10, 6, 4, 4, bg1);
+        } else if (p === 'ws_sanshi') {
+          // 三矢 (Three vertical arrows)
+          for (const ax of [5, 11, 17]) {
+            rect(ax, 3, 2, 10, bg2);
+            rect(ax - 1, 4, 4, 2, em);
+            rect(ax - 1, 11, 4, 1, em);
+          }
+        } else if (p === 'ws_hien') {
+          // 飛燕 (Swallow chevron)
+          rect(1, 1, 22, 3, bg2);
+          rect(3, 4, 5, 3, bg2); rect(16, 4, 5, 3, bg2);
+          rect(6, 7, 4, 3, bg2); rect(14, 7, 4, 3, bg2);
+          rect(9, 10, 6, 3, em); rect(11, 5, 2, 4, em);
+        } else if (p === 'ws_nichigetsu') {
+          // 日月 (Sun & crescent moon)
+          rect(4, 4, 7, 8, bg2); rect(5, 3, 5, 10, bg2);
+          rect(14, 3, 6, 10, em); rect(16, 5, 5, 6, bg1);
+          rect(11, 2, 2, 12, acc);
+        } else if (p === 'ws_taikyoku') {
+          // 太極 (Yin-Yang blocky balance)
+          rect(6, 2, 12, 12, bg2);
+          rect(6, 2, 6, 12, em);
+          rect(9, 3, 5, 5, em); rect(10, 8, 5, 5, bg2);
+          rect(11, 4, 2, 2, bg1); rect(11, 10, 2, 2, em);
+        } else if (p === 'ws_hakke') {
+          // 八卦 (Trigram bars left & right + core)
+          rect(3, 3, 6, 2, bg2); rect(3, 7, 2, 2, bg2); rect(7, 7, 2, 2, bg2); rect(3, 11, 6, 2, bg2);
+          rect(15, 3, 2, 2, bg2); rect(19, 3, 2, 2, bg2); rect(15, 7, 6, 2, bg2); rect(15, 11, 2, 2, bg2); rect(19, 11, 2, 2, bg2);
+          rect(10, 5, 4, 6, em);
+        } else if (p === 'ws_kikkou') {
+          // 亀甲 (Hexagonal tortoiseshell armor)
+          rect(5, 2, 14, 12, bg2); rect(3, 5, 18, 6, bg2);
+          rect(7, 4, 10, 8, bg1); rect(5, 6, 14, 4, bg1);
+          rect(9, 6, 6, 4, em);
+        } else if (p === 'ws_seigaiha') {
+          // 鱗波 (Wave tiers)
+          rect(1, 3, 22, 2, bg2);
+          rect(1, 7, 10, 2, em); rect(13, 7, 10, 2, em);
+          rect(4, 11, 16, 2, bg2);
+          rect(9, 2, 6, 5, em);
+        } else if (p === 'ws_unrai') {
+          // 雲雷 (Bronze-age thunder meander spiral)
+          rect(3, 2, 18, 12, bg2); rect(5, 4, 14, 8, bg1);
+          rect(7, 5, 10, 6, bg2); rect(9, 7, 6, 2, bg1);
+          rect(11, 6, 2, 4, em);
+        } else if (p === 'ws_shishin') {
+          // 四神 (Quad-crest imperial cross)
+          rect(10, 1, 4, 14, bg2); rect(1, 6, 22, 4, bg2);
+          rect(4, 3, 3, 2, em); rect(17, 3, 3, 2, em);
+          rect(4, 11, 3, 2, em); rect(17, 11, 3, 2, em);
+          rect(10, 6, 4, 4, em);
+        } else if (p === 'ws_joukaku') {
+          // 城郭 (Crenellated fortress wall)
+          rect(2, 10, 20, 4, bg2);
+          rect(3, 6, 4, 4, bg2); rect(10, 4, 4, 6, em); rect(17, 6, 4, 4, bg2);
+          rect(10, 10, 4, 4, bg1);
+          rect(4, 3, 2, 2, em); rect(18, 3, 2, 2, em);
+        } else if (p === 'ws_sharin') {
+          // 車輪 (Chariot spoked wheel)
+          rect(6, 2, 12, 12, bg2); rect(8, 4, 8, 8, bg1);
+          rect(11, 2, 2, 12, bg2); rect(6, 7, 12, 2, bg2);
+          rect(8, 4, 2, 2, em); rect(14, 4, 2, 2, em);
+          rect(8, 10, 2, 2, em); rect(14, 10, 2, 2, em);
+          rect(10, 6, 4, 4, em);
+        } else if (p === 'ws_hata') {
+          // 双帯 (War banner twin bands & seal)
+          rect(1, 3, 22, 2, bg2); rect(1, 11, 22, 2, bg2);
+          rect(5, 5, 3, 6, bg2); rect(16, 5, 3, 6, bg2);
+          rect(9, 5, 6, 6, em); rect(11, 7, 2, 2, bg1);
+        } else if (p === 'ws_kofu') {
+          // 虎符 (Split tiger tally)
+          rect(1, 1, 11, 14, bg1); rect(12, 1, 11, 14, bg2);
+          rect(4, 4, 6, 8, bg2); rect(14, 4, 6, 8, bg1);
+          rect(10, 6, 4, 4, em);
+        } else if (p === 'ws_sanga') {
+          // 山河 (Three peaks over river band)
+          rect(2, 11, 20, 3, em);
+          rect(3, 7, 4, 4, bg2); rect(9, 3, 6, 8, bg2); rect(17, 6, 4, 5, bg2);
+          rect(11, 5, 2, 4, em);
+        } else if (p === 'ws_ryuumon') {
+          // 龍門 (Archway dragon gate + rising diamond)
+          rect(3, 2, 18, 2, bg2); rect(5, 4, 3, 10, bg2); rect(16, 4, 3, 10, bg2);
+          rect(8, 6, 8, 2, em); rect(10, 4, 4, 9, em); rect(11, 7, 2, 3, bg1);
         } else {
-          // circle / imperial seal
-          ctx.fillRect(cx - 4, cy - 4, 8, 8);
+          // Legacy heraldic pattern support for foreign nations / old saves
+          const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
+          ctx.fillStyle = bg2;
+          if (p === 'band') {
+            ctx.fillRect(1, Math.floor(h * 0.36), w - 2, Math.max(2, Math.floor(h * 0.28)));
+          } else if (p === 'cross') {
+            ctx.fillRect(Math.floor(w * 0.42), 1, Math.max(2, Math.floor(w * 0.16)), h - 2);
+            ctx.fillRect(1, Math.floor(h * 0.38), w - 2, Math.max(2, Math.floor(h * 0.24)));
+          } else if (p === 'chevron') {
+            ctx.fillRect(1, 1, Math.floor(w * 0.42), h - 2);
+            ctx.fillStyle = em;
+            ctx.fillRect(Math.floor(w * 0.20), Math.floor(h * 0.32), Math.floor(w * 0.20), Math.floor(h * 0.36));
+          } else if (p === 'diamond') {
+            ctx.fillRect(cx - 4, cy - 2, 8, 4);
+            ctx.fillRect(cx - 2, cy - 4, 4, 8);
+          } else if (p === 'stripes') {
+            ctx.fillRect(Math.floor(w * 0.24), 1, Math.max(2, Math.floor(w * 0.14)), h - 2);
+            ctx.fillRect(Math.floor(w * 0.62), 1, Math.max(2, Math.floor(w * 0.14)), h - 2);
+          } else if (p === 'split') {
+            ctx.fillRect(cx, 1, w - 1 - cx, h - 2);
+          } else if (p === 'ring') {
+            ctx.fillRect(cx - 5, cy - 4, 10, 8);
+            ctx.fillStyle = bg1;
+            ctx.fillRect(cx - 3, cy - 2, 6, 4);
+          } else if (p === 'sunburst') {
+            ctx.fillRect(cx - 1, 1, 2, h - 2);
+            ctx.fillRect(1, cy - 1, w - 2, 2);
+            ctx.fillRect(cx - 4, cy - 3, 8, 6);
+          } else if (p === 'star') {
+            ctx.fillRect(cx - 1, cy - 4, 2, 8);
+            ctx.fillRect(cx - 5, cy - 1, 10, 2);
+            ctx.fillRect(cx - 3, cy - 3, 6, 6);
+          } else {
+            ctx.fillRect(cx - 4, cy - 4, 8, 8);
+          }
+          ctx.fillStyle = em;
+          ctx.fillRect(cx - 2, cy - 2, 4, 4);
         }
-        // Emblem center pixel crest
-        ctx.fillStyle = em;
-        ctx.fillRect(cx - 2, cy - 2, 4, 4);
-        ctx.fillStyle = '#d4af37';
+        // Subtle gold/border trim
+        ctx.fillStyle = bg2;
         ctx.fillRect(1, 1, w - 2, 1);
         ctx.fillRect(1, h - 2, w - 2, 1);
       }
@@ -3957,8 +4118,20 @@
       }
 
       // =====================================================================
-      // STEP 2: River Generation (headwaters -> V-valleys -> meandering -> deltas)
+      // STEP 2: Dedicated Perlin-Noise River Network & Smooth Sea Connection
+      // Independent low/high-freq river Perlin fields guide meandering,
+      // biome-boundary channels, tributary branching & smooth deltas into sea (0.0).
       // =====================================================================
+      const riverNoiseSeedA = seed + 4153;
+      const riverNoiseSeedB = seed + 7919;
+      const sampleRiverRidge = (px, pz) => {
+        const low = perlin2D(px * 0.011, pz * 0.011, riverNoiseSeedA);
+        const mid = perlin2D(px * 0.029, pz * 0.029, riverNoiseSeedB);
+        const hi = perlin2D(px * 0.068, pz * 0.068, riverNoiseSeedA + 97);
+        const combined = low * 0.62 + mid * 0.28 + hi * 0.10;
+        return 1.0 - Math.min(1.0, Math.abs(combined) * 2.6);
+      };
+
       const headwaters = [];
       const candSources = [];
       for (let z = 34; z < MAP_SIZE - 34; z += 18) {
@@ -3967,16 +4140,30 @@
           const jz = z + Math.floor((hash2D(x, z, seed + 619) - 0.5) * 10);
           const h = height[jz * MAP_SIZE + jx];
           if (h >= 7.0 && h <= 17.5) {
-            candSources.push({ x: jx, z: jz, h });
+            const ridgeBoost = sampleRiverRidge(jx, jz) * 2.2;
+            candSources.push({ x: jx, z: jz, h, rank: h + ridgeBoost });
           }
         }
       }
-      candSources.sort((a, b) => b.h - a.h);
+      candSources.sort((a, b) => b.rank - a.rank);
       const targetRivers = 7;
       for (const s of candSources) {
         if (headwaters.length >= targetRivers) break;
-        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 68)) {
+        if (headwaters.every((hw) => Math.hypot(hw.x - s.x, hw.z - s.z) >= 64)) {
           headwaters.push(s);
+        }
+      }
+
+      // Secondary tributary sources along river Perlin noise zero-crossings / biome transitions
+      for (let z = 48; z < MAP_SIZE - 48 && headwaters.length < 10; z += 26) {
+        for (let x = 48; x < MAP_SIZE - 48 && headwaters.length < 10; x += 26) {
+          const h = height[z * MAP_SIZE + x];
+          if (h >= 2.5 && h <= 9.5) {
+            const ridge = sampleRiverRidge(x, z);
+            if (ridge > 0.78 && headwaters.every((hw) => Math.hypot(hw.x - x, hw.z - z) >= 48)) {
+              headwaters.push({ x, z, h, rank: ridge, isTrib: true });
+            }
+          }
         }
       }
 
@@ -4002,7 +4189,7 @@
             const targetBed = Math.max(0.0, waterLvl - depth * profile);
             if (d <= radius * 0.78) {
               if (height[idx] > targetBed) {
-                height[idx] = height[idx] * (1 - 0.85 * profile) + targetBed * (0.85 * profile);
+                height[idx] = height[idx] * (1 - 0.88 * profile) + targetBed * (0.88 * profile);
               }
               if (waterLvl > waterHeight[idx]) {
                 waterHeight[idx] = Math.max(SEA_LEVEL, waterLvl);
@@ -4010,9 +4197,9 @@
               isRiverMask[idx] = 1;
               if (riverOwner[idx] === 0) riverOwner[idx] = stamp;
             } else {
-              const bankY = waterLvl + (1 - profile) * (isUpper ? 1.5 : 0.45);
+              const bankY = waterLvl + (1 - profile) * (isUpper ? 1.45 : 0.42);
               if (height[idx] > bankY) {
-                height[idx] = height[idx] * (1 - 0.30 * profile) + bankY * (0.30 * profile);
+                height[idx] = height[idx] * (1 - 0.34 * profile) + bankY * (0.34 * profile);
               }
             }
             if (flowAmt > riverFlow[idx]) riverFlow[idx] = flowAmt;
@@ -4023,12 +4210,13 @@
       for (let ri = 0; ri < headwaters.length; ri++) {
         let cx = headwaters[ri].x;
         let cz = headwaters[ri].z;
+        const isTrib = Boolean(headwaters[ri].isTrib);
         let curWater = Math.max(SEA_LEVEL, Math.round((height[cz * MAP_SIZE + cx] - 0.25) * 2) / 2);
         let dirX = seaDx, dirZ = seaDz;
-        let flow = 0.2;
+        let flow = isTrib ? 0.14 : 0.22;
         const stamp = ri + 1;
         let stepCount = 0;
-        const maxSteps = 420;
+        const maxSteps = isTrib ? 210 : 440;
 
         while (stepCount < maxSteps) {
           stepCount++;
@@ -4039,24 +4227,25 @@
 
           const curH = height[idx];
           curWater = Math.max(SEA_LEVEL, Math.min(curWater, Math.round(curH * 2) / 2));
-          flow = Math.min(3.6, flow + 0.016);
+          flow = Math.min(3.8, flow + 0.017);
 
           const elevFactor = Math.max(0, 1 - (curH - SEA_LEVEL) / 8.0);
-          const radius = 0.95 + elevFactor * 1.4 + Math.min(1.5, flow * 0.42);
+          const radius = (isTrib ? 0.72 : 0.95) + elevFactor * (isTrib ? 0.9 : 1.45) + Math.min(1.5, flow * 0.40);
           const isUpper = curH > 4.2;
           const depth = isUpper ? 0.5 : 0.65;
 
           if (curH <= SEA_LEVEL) {
-            carveChannel(cx, cz, radius + 1.6, 0.5, SEA_LEVEL, flow, false, stamp);
+            // Smooth delta fanning out into sea (0.0 seabed / SEA_LEVEL 0.5 water)
+            carveChannel(cx, cz, radius + 1.8, 0.5, SEA_LEVEL, flow, false, stamp);
             for (const bSign of [-1, 1]) {
-              const bxAngle = Math.atan2(dirZ, dirX) + bSign * 0.55;
+              const bxAngle = Math.atan2(dirZ, dirX) + bSign * 0.52;
               let bx = cx, bz = cz;
-              for (let k = 0; k < 10; k++) {
-                bx += Math.cos(bxAngle) * 1.1;
-                bz += Math.sin(bxAngle) * 1.1;
+              for (let k = 0; k < 12; k++) {
+                bx += Math.cos(bxAngle) * 1.05;
+                bz += Math.sin(bxAngle) * 1.05;
                 const ibx = Math.round(bx), ibz = Math.round(bz);
                 if (ibx > 2 && ibz > 2 && ibx < MAP_SIZE - 2 && ibz < MAP_SIZE - 2) {
-                  carveChannel(ibx, ibz, Math.max(1.0, 2.0 - k * 0.1), 0.5, SEA_LEVEL, flow * 0.6, false, stamp);
+                  carveChannel(ibx, ibz, Math.max(1.0, 2.2 - k * 0.1), 0.5, SEA_LEVEL, flow * 0.62, false, stamp);
                 }
               }
             }
@@ -4066,21 +4255,29 @@
           carveChannel(cx, cz, radius, depth, curWater, flow, isUpper, stamp);
 
           let bestX = -1, bestZ = -1, bestScore = -Infinity;
-          const meanderPhase = Math.sin(stepCount * 0.14 + ri * 2.1);
+          const curRidge = sampleRiverRidge(cx, cz);
+          const meanderPhase = perlin2D(cx * 0.045, cz * 0.045, riverNoiseSeedB + ri * 31) * 0.95;
           const perpX = -dirZ, perpZ = dirX;
+
+          // Estimate local biome transition band (elevation crossing around 1.5, 5.0, 9.0)
+          const nearTransition = (Math.abs(curH - 1.5) < 0.8 || Math.abs(curH - 5.0) < 1.1 || Math.abs(curH - 9.0) < 1.2) ? 1.0 : 0.0;
+
           for (const [dx, dz, stepLen] of dirs8) {
             const nx = cx + dx, nz = cz + dz;
             if (nx < 2 || nz < 2 || nx >= MAP_SIZE - 2 || nz >= MAP_SIZE - 2) continue;
             const nIdx = nz * MAP_SIZE + nx;
             if (visited[nIdx] === stamp) continue;
-            const drop = (curH - height[nIdx]) / stepLen;
+            const nH = height[nIdx];
+            const drop = (curH - nH) / stepLen;
             const mom = (dx * dirX + dz * dirZ) / stepLen;
             const seaPull = (dx * seaDx + dz * seaDz) / stepLen;
-            const meanderBoost = curH < 3.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.20 : 0;
+            const nRidge = sampleRiverRidge(nx, nz);
+            const noiseFollow = (nRidge - curRidge) * 1.65 + (nearTransition * nRidge * 0.35);
+            const meanderBoost = curH < 5.5 ? ((dx * perpX + dz * perpZ) / stepLen) * meanderPhase * 0.32 : 0;
             const isOtherRiver = riverOwner[nIdx] > 0 && riverOwner[nIdx] !== stamp;
-            const joinBoost = (isOtherRiver && height[nIdx] <= curH + 0.15) ? 0.65 : 0;
-            const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.45 : 0;
-            const score = drop * 1.9 + mom * 0.42 + seaPull * 0.36 + meanderBoost + joinBoost + selfBankPen;
+            const joinBoost = (isOtherRiver && nH <= curH + 0.25) ? 0.92 : 0;
+            const selfBankPen = (riverOwner[nIdx] === stamp && stepCount > 3) ? -0.52 : 0;
+            const score = drop * 1.85 + noiseFollow + mom * 0.38 + seaPull * 0.34 + meanderBoost + joinBoost + selfBankPen;
             if (score > bestScore) {
               bestScore = score;
               bestX = nx;
@@ -4089,15 +4286,45 @@
           }
           if (bestX < 0) break;
           const nextIdx = bestZ * MAP_SIZE + bestX;
-          if (stepCount > 8 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp) {
+          if (stepCount > 6 && riverOwner[nextIdx] > 0 && riverOwner[nextIdx] !== stamp) {
             riverFlow[nextIdx] = Math.min(4.0, riverFlow[nextIdx] + flow * 0.55);
             break;
           }
-          dirX = dirX * 0.55 + (bestX - cx) * 0.45;
-          dirZ = dirZ * 0.55 + (bestZ - cz) * 0.45;
+          dirX = dirX * 0.52 + (bestX - cx) * 0.48;
+          dirZ = dirZ * 0.52 + (bestZ - cz) * 0.48;
           const dLen = Math.hypot(dirX, dirZ) || 1;
           dirX /= dLen; dirZ /= dLen;
           cx = bestX; cz = bestZ;
+        }
+      }
+
+      // Smooth sea-level connection relaxation: ensure river waterHeight slopes smoothly toward sea (0.5 / seabed 0.0)
+      for (let pass = 0; pass < 10; pass++) {
+        for (let z = 1; z < MAP_SIZE - 1; z++) {
+          const row = z * MAP_SIZE;
+          for (let x = 1; x < MAP_SIZE - 1; x++) {
+            const idx = row + x;
+            if (isRiverMask[idx] !== 1) continue;
+            let minAdjW = waterHeight[idx];
+            let touchesSea = false;
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const ni = idx + dz * MAP_SIZE + dx;
+              if (isRiverMask[ni] === 0 && height[ni] <= 0.05) {
+                touchesSea = true;
+                minAdjW = SEA_LEVEL;
+              } else if (isRiverMask[ni] === 1 && waterHeight[ni] < minAdjW) {
+                minAdjW = waterHeight[ni];
+              }
+            }
+            if (touchesSea) {
+              waterHeight[idx] = Math.min(waterHeight[idx], SEA_LEVEL + 0.5);
+              if (pass >= 2) waterHeight[idx] = SEA_LEVEL;
+              height[idx] = Math.min(height[idx], Math.max(0.0, waterHeight[idx] - 0.5));
+            } else if (waterHeight[idx] - minAdjW > 1.0) {
+              waterHeight[idx] = minAdjW + 0.5;
+              height[idx] = Math.min(height[idx], Math.max(0.0, waterHeight[idx] - 0.5));
+            }
+          }
         }
       }
 
@@ -4126,6 +4353,28 @@
             height[i] = Math.max(0.5, Math.min(MAX_ELEVATION, Math.round((0.5 + (height[i] - 0.5) * sc) * 2) / 2));
           }
         }
+      }
+
+      // Enforce hard elevation step limit (<= 10.0) across all orthogonal neighbors (e.g., deep river gorges)
+      for (let pass = 0; pass < 6; pass++) {
+        let changed = false;
+        for (let z = 0; z < MAP_SIZE; z++) {
+          const row = z * MAP_SIZE;
+          for (let x = 0; x < MAP_SIZE; x++) {
+            const idx = row + x;
+            if (isRiverMask[idx] === 1 || height[idx] <= 0.0) continue;
+            let minAdj = height[idx];
+            if (x > 0 && height[idx - 1] < minAdj) minAdj = height[idx - 1];
+            if (x < MAP_SIZE - 1 && height[idx + 1] < minAdj) minAdj = height[idx + 1];
+            if (z > 0 && height[idx - MAP_SIZE] < minAdj) minAdj = height[idx - MAP_SIZE];
+            if (z < MAP_SIZE - 1 && height[idx + MAP_SIZE] < minAdj) minAdj = height[idx + MAP_SIZE];
+            if (height[idx] - minAdj > 10.0) {
+              height[idx] = Math.round((minAdj + 10.0) * 2) / 2;
+              changed = true;
+            }
+          }
+        }
+        if (!changed) break;
       }
 
       // =====================================================================
@@ -4437,6 +4686,9 @@
         waterAptitude[i] = waterDist[i] <= 5 ? 1 : 0;
       }
 
+      // Compute per-tile 3-tile slope gradient water animation speed & flow direction
+      const { waterSpeed, waterDirX, waterDirZ } = computeWaterFlowData(height, waterHeight, biome, riverFlow);
+
       const bestZone = startCandidates[0];
       return {
         seed,
@@ -4445,6 +4697,9 @@
         height,
         waterHeight,
         riverFlow,
+        waterSpeed,
+        waterDirX,
+        waterDirZ,
         slope,
         buildable,
         waterAptitude,
@@ -4455,6 +4710,74 @@
         seaLevel: SEA_LEVEL,
         maxElevation: MAX_ELEVATION
       };
+    }
+
+    function computeWaterFlowData(height, waterHeight, biome, riverFlow) {
+      const total = MAP_SIZE * MAP_SIZE;
+      const waterSpeed = new Float32Array(total);
+      const waterDirX = new Float32Array(total);
+      const waterDirZ = new Float32Array(total);
+      const sampleSurf = (idx) => {
+        const wh = waterHeight && waterHeight[idx] > SEA_LEVEL ? waterHeight[idx] : SEA_LEVEL;
+        return Math.max(height[idx], wh);
+      };
+      for (let z = 0; z < MAP_SIZE; z++) {
+        const row = z * MAP_SIZE;
+        for (let x = 0; x < MAP_SIZE; x++) {
+          const idx = row + x;
+          if (biome[idx] !== BIOME.WATER) continue;
+          const h0 = sampleSurf(idx);
+          const isRiver = Boolean(waterHeight && waterHeight[idx] > SEA_LEVEL) || height[idx] > 0.0 || (riverFlow && riverFlow[idx] > 0.05);
+          if (!isRiver) {
+            // Sea: very gentle slow animation (user-confirmed)
+            waterSpeed[idx] = 0.65;
+            waterDirX[idx] = 1.0;
+            waterDirZ[idx] = 0.0;
+            continue;
+          }
+          // Evaluate 3-tile elevation drop (vertical delta / 3 horizontal tiles)
+          let maxSlope3 = 0;
+          let bestDx = 1, bestDz = 0;
+          const dirs = [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3], [3, -3], [-3, -3]];
+          for (const [dx, dz] of dirs) {
+            const nx = Math.max(0, Math.min(MAP_SIZE - 1, x + dx));
+            const nz = Math.max(0, Math.min(MAP_SIZE - 1, z + dz));
+            const ni = nz * MAP_SIZE + nx;
+            if (biome[ni] !== BIOME.WATER && height[ni] > h0) continue;
+            const drop = Math.abs(h0 - sampleSurf(ni));
+            const dist = Math.hypot(nx - x, nz - z) || 3;
+            const slopePer3 = (drop / dist) * 3.0;
+            if (slopePer3 > maxSlope3) {
+              maxSlope3 = slopePer3;
+              const sgn = h0 >= sampleSurf(ni) ? 1 : -1;
+              bestDx = (nx - x) * sgn;
+              bestDz = (nz - z) * sgn;
+            }
+          }
+          // Also check immediate 1-tile drop in case of crisp step cascade
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = Math.max(0, Math.min(MAP_SIZE - 1, x + dx));
+            const nz = Math.max(0, Math.min(MAP_SIZE - 1, z + dz));
+            const ni = nz * MAP_SIZE + nx;
+            if (biome[ni] !== BIOME.WATER) continue;
+            const drop = Math.abs(h0 - sampleSurf(ni));
+            if (drop > maxSlope3) {
+              maxSlope3 = drop;
+              const sgn = h0 >= sampleSurf(ni) ? 1 : -1;
+              bestDx = dx * sgn;
+              bestDz = dz * sgn;
+            }
+          }
+          const dl = Math.hypot(bestDx, bestDz) || 1;
+          waterDirX[idx] = bestDx / dl;
+          waterDirZ[idx] = bestDz / dl;
+          // Map 3-tile slope gradient to Famicom flip frequency (flips/sec):
+          // flat river (~0) -> ~1.0/s, moderate -> ~2.5-4.0/s, steep gorge -> ~5.5-8.5/s
+          const gradient3 = maxSlope3 / 3.0;
+          waterSpeed[idx] = Math.min(8.5, 0.95 + gradient3 * 4.4);
+        }
+      }
+      return { waterSpeed, waterDirX, waterDirZ };
     }
 
     function applyStartLocationToWorld(w, candidate, options = {}) {
@@ -4529,7 +4852,7 @@
         : (Math.floor(Math.random() * 80000) + 13);
 
       const terrain = generateTerrainFromSeed(seed);
-      const { biome, surface, height, waterHeight, riverFlow, slope, buildable, waterAptitude, biomeCounts, startCandidates, initialZone, campAnchor } = terrain;
+      const { biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, biomeCounts, startCandidates, initialZone, campAnchor } = terrain;
       const infra = new Uint8Array(total); // 0=none, 1=road, 2=wall
       const buildingGrid = new Int32Array(total).fill(-1);
 
@@ -4649,11 +4972,11 @@
 
       return {
         seed,
-        terrainVersion: 4,
+        terrainVersion: 5,
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
-        biome, surface, height, waterHeight, riverFlow, slope, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
+        biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
         buildings,
         citizens,
         foreignSettlements,
@@ -10017,8 +10340,11 @@
         this.fogUniforms = {
           uFogTex: { value: this.fogTexture },
           uMapWorldSize: { value: MAP_SIZE * TILE_SIZE },
-          uTime: this.waterUniforms.uTime
+          uTime: this.waterUniforms.uTime,
+          uEnvTint: { value: new THREE.Color(1, 1, 1) }
         };
+        this._envTintTmp = new THREE.Color(1, 1, 1);
+        this._envNeutralDay = new THREE.Color(0xffffff);
 
         this.geoCache = new Map();
         this.flagMatCache = new Map();
@@ -10130,6 +10456,7 @@
         mat.onBeforeCompile = (shader) => {
           shader.uniforms.uFogTex = fogU.uFogTex;
           shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
+          shader.uniforms.uEnvTint = fogU.uEnvTint;
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
@@ -10152,17 +10479,19 @@
               `#include <common>
                uniform sampler2D uFogTex;
                uniform float uMapWorldSize;
+               uniform vec3 uEnvTint;
                varying vec2 vFogWorldXZ;`
             )
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
+               diffuseColor.rgb *= uEnvTint;
                float fRaw = texture2D(uFogTex, clamp(vFogWorldXZ / uMapWorldSize, 0.0, 1.0)).r;
                float fAmt = smoothstep(0.05, 0.85, fRaw);
                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
             );
         };
-        mat.customProgramCacheKey = () => `fog-${keySuffix}-v2`;
+        mat.customProgramCacheKey = () => `fog-${keySuffix}-env4x-v3`;
       }
 
       sampleTerrainHeight(wx, wz) {
@@ -10201,9 +10530,9 @@
             let r = 0.44, g = 0.54, b = 0.30;
             if (bio === BIOME.WATER || surf === SURFACE.WATER) {
               if (h <= 0.0) {
-                r = 0.14; g = 0.35; b = 0.48;
+                r = 0.28; g = 0.72; b = 0.90; // Bright light-blue sea
               } else {
-                r = 0.20; g = 0.48; b = 0.62; // River
+                r = 0.36; g = 0.80; b = 0.96; // Bright light-blue river
               }
             } else if (surf === SURFACE.SNOW || h >= 17.0) {
               r = 0.90; g = 0.94; b = 0.98;
@@ -10254,27 +10583,36 @@
       createWaterMaterial(cacheKey) {
         const waterMat = new THREE.MeshStandardMaterial({
           map: this.atlas.textures.water,
-          color: 0x357494,
-          roughness: 0.62,
-          metalness: 0.02,
+          color: 0x67cff7,
+          roughness: 0.74,
+          metalness: 0.0,
           flatShading: true,
           transparent: true,
-          opacity: 0.88,
-          envMapIntensity: 0.12
+          opacity: 0.90,
+          envMapIntensity: 0.06
         });
         const fogU = this.fogUniforms;
         waterMat.onBeforeCompile = (shader) => {
           shader.uniforms.uFogTex = fogU.uFogTex;
           shader.uniforms.uMapWorldSize = fogU.uMapWorldSize;
+          shader.uniforms.uTime = fogU.uTime;
+          shader.uniforms.uEnvTint = fogU.uEnvTint;
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
               `#include <common>
-               varying vec3 vWaterWorldPos;`
+               attribute vec4 aWaterFlow;
+               varying vec3 vWaterWorldPos;
+               varying vec2 vWaterUv;
+               varying vec3 vWaterLocalNormal;
+               varying vec4 vWaterFlow;`
             )
             .replace(
               '#include <begin_vertex>',
               `#include <begin_vertex>
+               vWaterUv = uv;
+               vWaterLocalNormal = normal;
+               vWaterFlow = aWaterFlow;
                vec4 wPos = vec4(transformed, 1.0);
                #ifdef USE_INSTANCING
                  wPos = instanceMatrix * wPos;
@@ -10288,17 +10626,43 @@
               `#include <common>
                uniform sampler2D uFogTex;
                uniform float uMapWorldSize;
-               varying vec3 vWaterWorldPos;`
+               uniform float uTime;
+               uniform vec3 uEnvTint;
+               varying vec3 vWaterWorldPos;
+               varying vec2 vWaterUv;
+               varying vec3 vWaterLocalNormal;
+               varying vec4 vWaterFlow;`
             )
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
+               // Famicom-style 8x8 pixel diagonal-line flip animation scaled by 3-tile slope gradient
+               if (vWaterLocalNormal.y > 0.5) {
+                 float flowRate = max(0.55, vWaterFlow.x);
+                 float phase = floor(uTime * flowRate + vWaterFlow.w * 7.3);
+                 float flipX = mod(phase, 2.0);
+                 float flipY = mod(floor(phase * 0.5), 2.0);
+                 float shift = mod(phase, 4.0);
+                 vec2 px = floor(clamp(vWaterUv, 0.0, 0.999) * 8.0);
+                 // Align diagonal tilt weakly with horizontal flow direction
+                 float dirSign = (vWaterFlow.y + vWaterFlow.z) >= 0.0 ? 1.0 : -1.0;
+                 float fx = mix(px.x, 7.0 - px.x, flipX);
+                 float fy = mix(px.y, 7.0 - px.y, flipY);
+                 float diagA = step(abs(mod(fx + fy * dirSign + shift, 4.0)), 0.5);
+                 float diagB = step(abs(mod(fx - fy * dirSign + shift + 2.0, 6.0)), 0.5);
+                 float lineHi = max(diagA, diagB * 0.65);
+                 // Crisp bright cyan-white Famicom flow dashes on light-blue water (no specular glint)
+                 vec3 deepWater = diffuseColor.rgb * 0.84;
+                 vec3 crestWater = mix(diffuseColor.rgb, vec3(0.84, 0.97, 1.0), 0.72);
+                 diffuseColor.rgb = mix(deepWater, crestWater, lineHi);
+               }
+               diffuseColor.rgb *= uEnvTint;
                float fRaw = texture2D(uFogTex, clamp(vWaterWorldPos.xz / uMapWorldSize, 0.0, 1.0)).r;
                float fAmt = smoothstep(0.05, 0.85, fRaw);
                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.022, 0.032), fAmt);`
             );
         };
-        waterMat.customProgramCacheKey = () => `${cacheKey}-flat-clean-v2`;
+        waterMat.customProgramCacheKey = () => `${cacheKey}-fc-flip-env4x-v3`;
         return waterMat;
       }
 
@@ -10354,9 +10718,13 @@
           this.biomeMeshes.push(mesh);
         }
 
-        // 3. Instanced Calm Dot-Art Water Blocks (flat sea at SEA_LEVEL=0.5 -> Y 0.75, stepped rivers at elevToWorldY)
+        // 3. Instanced Bright Light-Blue Water Blocks with Famicom Tile-Flip Animation (3-tile slope speed)
         const waterBlockGeo = new THREE.BoxGeometry(TILE_SIZE, 0.5 * ELEV_Y_SCALE, TILE_SIZE);
-        this.waterBlockMat = this.createWaterMaterial('water-block-dotart-v2');
+        this.waterFlowArray = new Float32Array(tileCap * 4);
+        this.waterFlowAttr = new THREE.InstancedBufferAttribute(this.waterFlowArray, 4);
+        this.waterFlowAttr.setUsage(THREE.DynamicDrawUsage);
+        waterBlockGeo.setAttribute('aWaterFlow', this.waterFlowAttr);
+        this.waterBlockMat = this.createWaterMaterial('water-block-dotart-fc-v3');
         this.waterBlockMesh = new THREE.InstancedMesh(waterBlockGeo, this.waterBlockMat, tileCap);
         this.waterBlockMesh.frustumCulled = false;
         this.waterBlockMesh.count = 0;
@@ -11171,7 +11539,7 @@
       }
 
       syncVisibleChunks(uiState) {
-        const isOverview = this.frustumSize > 175 || Boolean(uiState?.startSelect?.active && !uiState.startSelect.zoomed);
+        const isOverview = !Boolean(uiState?.startSelect?.active) && this.frustumSize > 175;
         const bounds = this.computeVisibleTileBounds();
         this.visibleBounds = bounds;
         this.world.visibleBounds = bounds;
@@ -11255,7 +11623,7 @@
                 bedMesh.setColorAt(counts.seabed, col);
                 counts.seabed++;
               }
-              // Calm dot-art water block at SEA_LEVEL=0.5 (Y 0.75) or stepped river waterHeight
+              // Light-blue dot-art water block with Famicom flip animation scaled by 3-tile slope gradient
               if (waterCount < this.waterBlockMesh.instanceMatrix.count) {
                 const wh = (world.waterHeight && world.waterHeight[idx] > SEA_LEVEL) ? world.waterHeight[idx] : SEA_LEVEL;
                 const whY = elevToWorldY(wh);
@@ -11263,7 +11631,16 @@
                 this.dummy.scale.set(1, 1, 1);
                 this.dummy.rotation.set(0, 0, 0);
                 this.dummy.updateMatrix();
-                this.waterBlockMesh.setMatrixAt(waterCount++, this.dummy.matrix);
+                this.waterBlockMesh.setMatrixAt(waterCount, this.dummy.matrix);
+                if (this.waterFlowArray) {
+                  const fo = waterCount * 4;
+                  const spd = (world.waterSpeed && world.waterSpeed[idx] > 0) ? world.waterSpeed[idx] : (wh > SEA_LEVEL ? 1.2 : 0.65);
+                  this.waterFlowArray[fo]     = spd;
+                  this.waterFlowArray[fo + 1] = world.waterDirX ? world.waterDirX[idx] : 1.0;
+                  this.waterFlowArray[fo + 2] = world.waterDirZ ? world.waterDirZ[idx] : 0.0;
+                  this.waterFlowArray[fo + 3] = hash2D(x, z, 37);
+                }
+                waterCount++;
               }
               continue;
             }
@@ -11351,6 +11728,7 @@
         }
         this.waterBlockMesh.count = waterCount;
         this.waterBlockMesh.instanceMatrix.needsUpdate = true;
+        if (this.waterFlowAttr) this.waterFlowAttr.needsUpdate = true;
         this.treeTrunkMesh.count = treeCount;
         this.treeTrunkMesh.instanceMatrix.needsUpdate = true;
         this.treeTopMesh.count = treeCount;
@@ -11859,18 +12237,18 @@
         );
         this.sunLight.target.position.copy(this.camTarget);
 
-        // Full-world 24h keyframe interpolation synced to DirectionalLight, AmbientLight, HemisphereLight, Fog & Sky
+        // Full-world 24h keyframe interpolation with 4x intensified sky/color influence while preserving night readability
         const skyFrames = [
-          { h: 0.0,  sky: 0x091024, sun: 0x6788c4, sunInt: 0.34, amb: 0x263554, ambInt: 0.24, hemiSky: 0x2c4066, hemiGnd: 0x0f1420, hemiInt: 0.32, night: 1.0 },
-          { h: 4.5,  sky: 0x13203b, sun: 0x7a96cc, sunInt: 0.42, amb: 0x35466b, ambInt: 0.28, hemiSky: 0x415680, hemiGnd: 0x161b26, hemiInt: 0.38, night: 0.90 },
-          { h: 5.8,  sky: 0x85504f, sun: 0xff9a62, sunInt: 0.92, amb: 0x7a5753, ambInt: 0.36, hemiSky: 0xc28a8c, hemiGnd: 0x3d2e26, hemiInt: 0.56, night: 0.42 },
-          { h: 7.4,  sky: 0x7eb0d9, sun: 0xffd79e, sunInt: 1.28, amb: 0x8faac2, ambInt: 0.40, hemiSky: 0xc4e0f5, hemiGnd: 0x454035, hemiInt: 0.66, night: 0.10 },
-          { h: 12.0, sky: 0x7db4e0, sun: 0xfff8eb, sunInt: 1.56, amb: 0x9ab5cc, ambInt: 0.44, hemiSky: 0xd4eafc, hemiGnd: 0x4d483c, hemiInt: 0.72, night: 0.0 },
-          { h: 16.0, sky: 0x75a4cc, sun: 0xffe8bd, sunInt: 1.32, amb: 0x8fa3b8, ambInt: 0.40, hemiSky: 0xc2d8ed, hemiGnd: 0x474134, hemiInt: 0.66, night: 0.05 },
-          { h: 17.8, sky: 0x944835, sun: 0xff7836, sunInt: 1.04, amb: 0x824c3e, ambInt: 0.34, hemiSky: 0xc97856, hemiGnd: 0x3d271e, hemiInt: 0.54, night: 0.38 },
-          { h: 19.3, sky: 0x262344, sun: 0x8e79b8, sunInt: 0.48, amb: 0x3b355c, ambInt: 0.28, hemiSky: 0x4f4d78, hemiGnd: 0x1c1926, hemiInt: 0.40, night: 0.84 },
-          { h: 21.0, sky: 0x0d152b, sun: 0x6a89c4, sunInt: 0.36, amb: 0x293859, ambInt: 0.25, hemiSky: 0x33476b, hemiGnd: 0x131722, hemiInt: 0.34, night: 0.98 },
-          { h: 24.0, sky: 0x091024, sun: 0x6788c4, sunInt: 0.34, amb: 0x263554, ambInt: 0.24, hemiSky: 0x2c4066, hemiGnd: 0x0f1420, hemiInt: 0.32, night: 1.0 }
+          { h: 0.0,  sky: 0x10214a, sun: 0x5c8ef0, sunInt: 0.42, amb: 0x3b5c9e, ambInt: 0.44, hemiSky: 0x4573cc, hemiGnd: 0x1d2c52, hemiInt: 0.56, tint: 0x6b8fd6, night: 1.0 },
+          { h: 4.5,  sky: 0x1b3066, sun: 0x7aa0e8, sunInt: 0.48, amb: 0x4b639c, ambInt: 0.46, hemiSky: 0x5a78bd, hemiGnd: 0x262e4d, hemiInt: 0.60, tint: 0x7a96d1, night: 0.90 },
+          { h: 5.8,  sky: 0xc96052, sun: 0xff8442, sunInt: 1.24, amb: 0xc46b5c, ambInt: 0.56, hemiSky: 0xff9d85, hemiGnd: 0x6b3a2e, hemiInt: 0.78, tint: 0xffb399, night: 0.40 },
+          { h: 7.4,  sky: 0x7cc4f5, sun: 0xffe09c, sunInt: 1.48, amb: 0x99d0f2, ambInt: 0.52, hemiSky: 0xc2ebff, hemiGnd: 0x5c5340, hemiInt: 0.76, tint: 0xebf6ff, night: 0.08 },
+          { h: 12.0, sky: 0x5eb8ff, sun: 0xfffaf0, sunInt: 1.72, amb: 0xa6d8fa, ambInt: 0.56, hemiSky: 0xcfedff, hemiGnd: 0x5e5848, hemiInt: 0.80, tint: 0xffffff, night: 0.0 },
+          { h: 16.0, sky: 0x70aee0, sun: 0xffd28c, sunInt: 1.48, amb: 0xb0c2d6, ambInt: 0.52, hemiSky: 0xd4e2f2, hemiGnd: 0x594a36, hemiInt: 0.74, tint: 0xffefd4, night: 0.06 },
+          { h: 17.8, sky: 0xd4522a, sun: 0xff621a, sunInt: 1.32, amb: 0xc25b38, ambInt: 0.52, hemiSky: 0xff824d, hemiGnd: 0x5e2817, hemiInt: 0.74, tint: 0xff9e75, night: 0.36 },
+          { h: 19.3, sky: 0x3b2d70, sun: 0x9a75de, sunInt: 0.62, amb: 0x5a4a99, ambInt: 0.46, hemiSky: 0x7462bd, hemiGnd: 0x2a2342, hemiInt: 0.62, tint: 0x9182d1, night: 0.84 },
+          { h: 21.0, sky: 0x162959, sun: 0x628ee6, sunInt: 0.46, amb: 0x4161a3, ambInt: 0.44, hemiSky: 0x4c74c4, hemiGnd: 0x202f52, hemiInt: 0.58, tint: 0x7094d9, night: 0.98 },
+          { h: 24.0, sky: 0x10214a, sun: 0x5c8ef0, sunInt: 0.42, amb: 0x3b5c9e, ambInt: 0.44, hemiSky: 0x4573cc, hemiGnd: 0x1d2c52, hemiInt: 0.56, tint: 0x6b8fd6, night: 1.0 }
         ];
 
         let f0 = skyFrames[0], f1 = skyFrames[skyFrames.length - 1];
@@ -11889,15 +12267,16 @@
         this._skyColorNext.setHex(f1.sky);
         this._skyColorTmp.lerp(this._skyColorNext, smoothT);
 
+        // Season & weather blend gently so 4x time-of-day sky shift remains unmistakably dominant
         this._skyColorNext.setHex(season.fogCol);
         const dayWeight = (1.0 - (f0.night + (f1.night - f0.night) * smoothT));
-        this._skyColorTmp.lerp(this._skyColorNext, dayWeight * 0.24);
+        this._skyColorTmp.lerp(this._skyColorNext, dayWeight * 0.14);
         if (weather.id === 'rain') {
-          this._skyColorNext.setHex(0x28323d);
-          this._skyColorTmp.lerp(this._skyColorNext, 0.35);
+          this._skyColorNext.setHex(0x283647);
+          this._skyColorTmp.lerp(this._skyColorNext, 0.28);
         } else if (weather.id === 'fog') {
-          this._skyColorNext.setHex(0x4c545c);
-          this._skyColorTmp.lerp(this._skyColorNext, 0.32);
+          this._skyColorNext.setHex(0x52606e);
+          this._skyColorTmp.lerp(this._skyColorNext, 0.26);
         }
 
         this._sunColorTmp.setHex(f0.sun);
@@ -11921,24 +12300,39 @@
         const hemiInt = f0.hemiInt + (f1.hemiInt - f0.hemiInt) * smoothT;
         const nightFactor = f0.night + (f1.night - f0.night) * smoothT;
 
+        // 4x amplified sky-color influence on terrain, water, trees, roads, walls & buildings
+        this._envTintTmp.setHex(f0.tint);
+        this._skyColorNext.setHex(f1.tint);
+        this._envTintTmp.lerp(this._skyColorNext, smoothT);
+        // Push hue separation strongly from neutral white (4x scaled blend) while clamping floor for night legibility
+        const envShiftR = 1.0 + (this._envTintTmp.r - 1.0) * 1.45;
+        const envShiftG = 1.0 + (this._envTintTmp.g - 1.0) * 1.45;
+        const envShiftB = 1.0 + (this._envTintTmp.b - 1.0) * 1.45;
+        const tintMin = 0.42 + (1.0 - nightFactor) * 0.25;
+        this.fogUniforms.uEnvTint.value.setRGB(
+          Math.max(tintMin, Math.min(1.25, envShiftR)),
+          Math.max(tintMin, Math.min(1.22, envShiftG)),
+          Math.max(tintMin, Math.min(1.30, envShiftB))
+        );
+
         const zoomScale = Math.max(1.0, this.frustumSize / 56);
-        this.sunLight.color.copy(this._sunColorTmp);
-        this.sunLight.intensity = weather.id === 'rain' ? sunInt * 0.72 : (weather.id === 'fog' ? sunInt * 0.85 : sunInt);
+        this.sunLight.color.copy(this._sunColorTmp).lerp(this._skyColorTmp, 0.34);
+        this.sunLight.intensity = weather.id === 'rain' ? sunInt * 0.78 : (weather.id === 'fog' ? sunInt * 0.88 : sunInt);
         if (this.ambientLight) {
-          this.ambientLight.color.copy(this._ambColorTmp);
-          this.ambientLight.intensity = weather.id === 'rain' ? ambInt * 0.84 : ambInt;
+          this.ambientLight.color.copy(this._ambColorTmp).lerp(this._skyColorTmp, 0.48);
+          this.ambientLight.intensity = Math.max(0.36, weather.id === 'rain' ? ambInt * 0.88 : ambInt);
         }
-        this.hemiLight.color.copy(this._hemiSkyTmp);
+        this.hemiLight.color.copy(this._hemiSkyTmp).lerp(this._skyColorTmp, 0.52);
         this.hemiLight.groundColor.copy(this._hemiGroundTmp);
-        this.hemiLight.intensity = weather.id === 'rain' ? hemiInt * 0.86 : hemiInt;
+        this.hemiLight.intensity = Math.max(0.46, weather.id === 'rain' ? hemiInt * 0.88 : hemiInt);
 
         this.scene.background.copy(this._skyColorTmp);
         this.scene.fog.color.copy(this._skyColorTmp);
-        this.scene.fog.near = weather.fogNear * zoomScale + 40;
-        this.scene.fog.far = weather.fogFar * zoomScale + 180;
+        this.scene.fog.near = weather.fogNear * zoomScale + 22;
+        this.scene.fog.far = weather.fogFar * zoomScale + 120;
 
         for (const m of this.nightLights) {
-          m.emissiveIntensity = nightFactor * 0.85;
+          m.emissiveIntensity = nightFactor * 1.18;
         }
 
         this.rainPoints.visible = weather.rainIntensity > 0;
@@ -12657,12 +13051,10 @@
 
     const dom = {
       titleScreen: document.getElementById('titleScreen'),
-      btnTitleInputMouse: document.getElementById('btnTitleInputMouse'),
-      btnTitleInputTouch: document.getElementById('btnTitleInputTouch'),
       btnStartGame: document.getElementById('btnStartGame'),
       btnTitleLoad: document.getElementById('btnTitleLoad'),
-      btnTitleBGM: document.getElementById('btnTitleBGM'),
       btnTitleSettings: document.getElementById('btnTitleSettings'),
+      btnTitleAchievements: document.getElementById('btnTitleAchievements'),
       gameHudLayer: document.getElementById('gameHudLayer'),
       hudCalendar: document.getElementById('hudCalendar'),
       hudAutoPauseTag: document.getElementById('hudAutoPauseTag'),
@@ -12699,15 +13091,16 @@
       settingsModal: document.getElementById('settingsModal'),
       btnCloseSettings: document.getElementById('btnCloseSettings'),
       btnCloseSettingsFoot: document.getElementById('btnCloseSettingsFoot'),
-      btnSettingBGM: document.getElementById('btnSettingBGM'),
       sliderBGMVol: document.getElementById('sliderBGMVol'),
       valBGMVol: document.getElementById('valBGMVol'),
       btnSettingSE: document.getElementById('btnSettingSE'),
       sliderSEVol: document.getElementById('sliderSEVol'),
       valSEVol: document.getElementById('valSEVol'),
       currentTrackLabel: document.getElementById('currentTrackLabel'),
-      btnSetInputMouse: document.getElementById('btnSetInputMouse'),
-      btnSetInputTouch: document.getElementById('btnSetInputTouch'),
+      btnSettingAchievements: document.getElementById('btnSettingAchievements'),
+      achievementsModal: document.getElementById('achievementsModal'),
+      btnCloseAchievements: document.getElementById('btnCloseAchievements'),
+      btnCloseAchievementsFoot: document.getElementById('btnCloseAchievementsFoot'),
       demolishModal: document.getElementById('demolishModal'),
       demolishTargetName: document.getElementById('demolishTargetName'),
       demolishRefundInfo: document.getElementById('demolishRefundInfo'),
@@ -12795,7 +13188,6 @@
       btnMenuReturnTitle: document.getElementById('btnMenuReturnTitle'),
       startSelectBar: document.getElementById('startSelectBar'),
       startCandRow: document.getElementById('startCandRow'),
-      btnStartZoomToggle: document.getElementById('btnStartZoomToggle'),
       btnStartBackToTitle: document.getElementById('btnStartBackToTitle'),
       btnConfirmStartLocation: document.getElementById('btnConfirmStartLocation'),
       foundingModal: document.getElementById('foundingModal'),
@@ -12805,6 +13197,7 @@
       foundingFlagName: document.getElementById('foundingFlagName'),
       flagPickerModal: document.getElementById('flagPickerModal'),
       btnCloseFlagPicker: document.getElementById('btnCloseFlagPicker'),
+      flagPaletteTabs: document.getElementById('flagPaletteTabs'),
       flagPickerGrid: document.getElementById('flagPickerGrid'),
       foundingColorName: document.getElementById('foundingColorName'),
       foundingColorGrid: document.getElementById('foundingColorGrid'),
@@ -12992,7 +13385,8 @@
       scoutPinMode: false,
       scoutDraft: { soldiers: 1, food: 40, waypoints: [] },
       hasUnsavedProgress: false,
-      startSelect: { active: false, candidates: [], selectedIndex: 0, zoomed: false },
+      startSelect: { active: false, candidates: [], selectedIndex: 0, zoomed: true },
+      flagPaletteFilter: 'all',
       foundingDraft: { nationName: '大皇朝', flagIndex: 0, colorHex: '#1d4d8f', infiniteGold: false, revealAllFog: false }
     };
 
@@ -13089,6 +13483,7 @@
         (dom.scoutModal && !dom.scoutModal.classList.contains('hidden')) ||
         (dom.foundingModal && !dom.foundingModal.classList.contains('hidden')) ||
         (dom.flagPickerModal && !dom.flagPickerModal.classList.contains('hidden')) ||
+        (dom.achievementsModal && !dom.achievementsModal.classList.contains('hidden')) ||
         uiState.startSelect.active ||
         uiState.scoutPinMode
       );
@@ -13122,10 +13517,6 @@
       const isTouch = uiState.inputMode === 'touch';
       document.body.classList.toggle('touch-mode', isTouch);
       sceneRenderer.setTouchMode(isTouch);
-      dom.btnTitleInputMouse.classList.toggle('active', !isTouch);
-      dom.btnTitleInputTouch.classList.toggle('active', isTouch);
-      dom.btnSetInputMouse.classList.toggle('active', !isTouch);
-      dom.btnSetInputTouch.classList.toggle('active', isTouch);
       if (!uiState.hoverTile) {
         dom.hoverTileInfo.textContent = isTouch
           ? 'タッチ操作：1本指ドラッグ移動 / ピンチ拡大縮小 / 2本指回転 / タップ選択'
@@ -13158,6 +13549,7 @@
       if (dom.scoutModal) dom.scoutModal.classList.add('hidden');
       if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
       if (dom.flagPickerModal) dom.flagPickerModal.classList.add('hidden');
+      if (dom.achievementsModal) dom.achievementsModal.classList.add('hidden');
       if (dom.startSelectBar) dom.startSelectBar.classList.remove('visible');
       if (dom.scoutPinBar) dom.scoutPinBar.classList.remove('visible');
       dom.jobPopup.classList.remove('visible');
@@ -13744,12 +14136,6 @@
     }
 
     function syncSettingsUI() {
-      dom.btnSettingBGM.textContent = audio.bgmOn ? 'BGM: ON' : 'BGM: OFF';
-      dom.btnSettingBGM.classList.toggle('off', !audio.bgmOn);
-      if (dom.btnTitleBGM) {
-        dom.btnTitleBGM.textContent = audio.bgmOn ? 'BGM: ON' : 'BGM: OFF';
-        dom.btnTitleBGM.classList.toggle('off', !audio.bgmOn);
-      }
       dom.btnSettingSE.textContent = audio.seOn ? 'SE: ON' : 'SE: OFF';
       dom.btnSettingSE.classList.toggle('off', !audio.seOn);
       dom.sliderBGMVol.value = Math.round(audio.bgmVolume * 100);
@@ -13761,8 +14147,6 @@
       document.querySelectorAll('.track-tabs .subcat-btn[data-track]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.track === audio.trackMode);
       });
-      dom.btnSetInputMouse.classList.toggle('active', uiState.inputMode === 'mouse');
-      dom.btnSetInputTouch.classList.toggle('active', uiState.inputMode === 'touch');
     }
 
     function openDemolishConfirm(res) {
@@ -14395,7 +14779,8 @@
         sceneRenderer.camYaw += dYaw;
       },
       zoomByFactor(mult) {
-        const maxFrust = uiState.startSelect?.active ? 900 : 145;
+        // Keep start-location selection strictly zoomed-in (never reveal full 500x500 overview)
+        const maxFrust = uiState.startSelect?.active ? 115 : 145;
         sceneRenderer.frustumSize = Math.max(16, Math.min(maxFrust, sceneRenderer.frustumSize * mult));
         sceneRenderer.resize();
       },
@@ -14751,7 +15136,7 @@
           scoutMissions: clonePlain(w.scoutMissions || []),
           nextScoutMissionId: w.nextScoutMissionId || 1,
           relocateCount: w.relocateCount || 0,
-          terrainVersion: 4,
+          terrainVersion: 5,
           nationName: w.nationName || '大皇朝',
           playerColor: w.playerColor || '#1d4d8f',
           cheats: clonePlain(w.cheats || { infiniteGold: false, revealAllFog: false }),
@@ -14819,13 +15204,16 @@
 
       return {
         seed: st.seed,
-        terrainVersion: st.terrainVersion || 4,
+        terrainVersion: st.terrainVersion || 5,
         initialZone: st.initialZone || terrain.initialZone,
         biome: terrain.biome,
         surface: terrain.surface,
         height: terrain.height,
         waterHeight: terrain.waterHeight,
         riverFlow: terrain.riverFlow,
+        waterSpeed: terrain.waterSpeed,
+        waterDirX: terrain.waterDirX,
+        waterDirZ: terrain.waterDirZ,
         slope: terrain.slope,
         buildable: terrain.buildable,
         waterAptitude: terrain.waterAptitude,
@@ -15120,33 +15508,30 @@
       renderSaveSlotList();
     }
 
-    // Title Screen Input Mode, BGM, Settings, Load & Start Transition
+    // Title Screen Settings, Achievements, Load & Start Transition
     setInputMode(uiState.inputMode);
     syncSettingsUI();
-    dom.btnTitleInputMouse.addEventListener('click', () => { audio.unlockAndStart(); audio.playClack(); setInputMode('mouse'); });
-    dom.btnTitleInputTouch.addEventListener('click', () => { audio.unlockAndStart(); audio.playClack(); setInputMode('touch'); });
-    dom.btnSetInputMouse.addEventListener('click', () => { audio.unlockAndStart(); audio.playClack(); setInputMode('mouse'); });
-    dom.btnSetInputTouch.addEventListener('click', () => { audio.unlockAndStart(); audio.playClack(); setInputMode('touch'); });
-
-    dom.btnTitleBGM.addEventListener('click', () => {
-      audio.unlockAndStart();
-      audio.setBgmOn(!audio.bgmOn);
-      audio.playClack();
-      syncSettingsUI();
-    });
     dom.btnTitleSettings.addEventListener('click', () => {
       audio.unlockAndStart();
       audio.playClack();
       syncSettingsUI();
       dom.settingsModal.classList.remove('hidden');
     });
+    if (dom.btnTitleAchievements) {
+      dom.btnTitleAchievements.addEventListener('click', () => {
+        audio.unlockAndStart();
+        audio.playClack();
+        if (dom.achievementsModal) dom.achievementsModal.classList.remove('hidden');
+        refreshPauseBadge();
+      });
+    }
     dom.btnTitleLoad.addEventListener('click', () => {
       audio.unlockAndStart();
       audio.playClack();
       openSaveLoadModal('load');
     });
 
-    // ---- 5-Candidate Start Selection & Founding Setup Flows ----
+    // ---- 5-Candidate Zoomed Slide-Only Start Selection & Founding Setup Flows ----
     function renderStartCandidateBar() {
       if (!dom.startCandRow) return;
       dom.startCandRow.innerHTML = '';
@@ -15155,32 +15540,20 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `btn-sumi${uiState.startSelect.selectedIndex === idx ? ' active' : ''}`;
-        btn.style.minWidth = '132px';
-        btn.style.textAlign = 'left';
-        btn.style.padding = '6px 10px';
-        btn.innerHTML = `<div style="font-family:var(--font-display);font-size:13px;font-weight:700;">候補 ${idx + 1}</div><div style="font-size:10px;opacity:0.85;">平:${c.plains} / 森:${c.forest}</div>`;
+        btn.style.minWidth = '106px';
+        btn.style.textAlign = 'center';
+        btn.style.padding = '7px 12px';
+        // Biome tile counts (plains/forest) intentionally removed per No.16 specification
+        btn.textContent = `候補 ${idx + 1}`;
         btn.addEventListener('click', () => {
           audio.playClack();
-          selectStartCandidateIndex(idx, uiState.startSelect.zoomed);
+          selectStartCandidateIndex(idx, true);
         });
         dom.startCandRow.appendChild(btn);
       });
-      if (dom.btnStartZoomToggle) {
-        dom.btnStartZoomToggle.textContent = uiState.startSelect.zoomed ? '全体表示に戻る' : '拡大して確認';
-      }
       if (dom.btnConfirmStartLocation) {
         dom.btnConfirmStartLocation.disabled = uiState.startSelect.selectedIndex < 0 || uiState.startSelect.selectedIndex >= cands.length;
       }
-    }
-
-    function moveCameraToOverview() {
-      uiState.startSelect.zoomed = false;
-      sceneRenderer.camTarget.set(MAP_SIZE * TILE_SIZE * 0.5, 1.0, MAP_SIZE * TILE_SIZE * 0.5);
-      sceneRenderer.camYaw = Math.PI * 0.25;
-      sceneRenderer.camPitch = 0.72;
-      sceneRenderer.frustumSize = 680;
-      sceneRenderer.resize();
-      sceneRenderer.forceTerrainRefresh();
     }
 
     function moveCameraToCandidate(c) {
@@ -15193,11 +15566,14 @@
       sceneRenderer.forceTerrainRefresh();
     }
 
-    function selectStartCandidateIndex(idx, zoomIntoIt = false) {
+    function selectStartCandidateIndex(idx, zoomIntoIt = true) {
       const cands = uiState.startSelect.candidates || [];
       if (idx < 0 || idx >= cands.length) return;
       uiState.startSelect.selectedIndex = idx;
+      applyStartLocationToWorld(world, cands[idx], { revealAllCandidates: false });
+      sceneRenderer.updateInitialZoneOutline();
       if (zoomIntoIt) moveCameraToCandidate(cands[idx]);
+      else sceneRenderer.forceTerrainRefresh();
       renderStartCandidateBar();
     }
 
@@ -15208,37 +15584,46 @@
       sim.replaceWorld(freshWorld);
       const cands = freshWorld.startCandidates || [];
       if (cands.length > 0) {
-        applyStartLocationToWorld(freshWorld, cands[0], { revealAllCandidates: true });
+        // Reveal ONLY the active candidate (no full-world spoilers)
+        applyStartLocationToWorld(freshWorld, cands[0], { revealAllCandidates: false });
       }
       sceneRenderer.rebuildFromWorld(freshWorld);
       sceneRenderer.refreshCapitalNameplates(sim);
 
-      uiState.startSelect = { active: true, candidates: cands, selectedIndex: 0, zoomed: false };
+      uiState.startSelect = { active: true, candidates: cands, selectedIndex: 0, zoomed: true };
       uiState.hasUnsavedProgress = false;
       cancelAllModesAndModals();
       // Re-enable startSelectBar right after cancelAllModesAndModals clears it
       uiState.startSelect.active = true;
+      uiState.startSelect.zoomed = true;
       if (dom.startSelectBar) dom.startSelectBar.classList.add('visible');
       dom.titleScreen.classList.add('hidden');
       dom.titleScreen.style.display = 'none';
       dom.gameHudLayer.classList.add('hud-hidden');
       renderStartCandidateBar();
-      moveCameraToOverview();
+      if (cands[0]) moveCameraToCandidate(cands[0]);
       updateHUD();
     }
 
     function renderFlagPickerGrid() {
       if (!dom.flagPickerGrid) return;
       const draft = uiState.foundingDraft;
+      const filterPal = uiState.flagPaletteFilter || 'all';
+      if (dom.flagPaletteTabs) {
+        dom.flagPaletteTabs.querySelectorAll('button[data-palette]').forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.palette === filterPal);
+        });
+      }
       dom.flagPickerGrid.innerHTML = '';
       NATION_FLAG_PRESETS.forEach((fp, i) => {
+        if (filterPal !== 'all' && fp.paletteId !== filterPal) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `flag-preset-item${i === draft.flagIndex ? ' active' : ''}`;
         btn.title = fp.name;
         const cv = document.createElement('canvas');
-        cv.width = 64; cv.height = 44;
-        atlas.drawFlagArt(cv.getContext('2d'), 64, 44, fp);
+        cv.width = 72; cv.height = 48;
+        atlas.drawFlagArt(cv.getContext('2d'), 72, 48, fp);
         const lbl = document.createElement('span');
         lbl.className = 'flag-preset-label';
         lbl.textContent = fp.name || `国旗${i + 1}`;
@@ -15339,19 +15724,6 @@
       beginStartLocationSelection();
     });
 
-    if (dom.btnStartZoomToggle) {
-      dom.btnStartZoomToggle.addEventListener('click', () => {
-        audio.playClack();
-        const cands = uiState.startSelect.candidates || [];
-        const chosen = cands[uiState.startSelect.selectedIndex] || cands[0];
-        if (uiState.startSelect.zoomed) {
-          moveCameraToOverview();
-        } else {
-          moveCameraToCandidate(chosen);
-        }
-        renderStartCandidateBar();
-      });
-    }
     if (dom.btnStartBackToTitle) {
       dom.btnStartBackToTitle.addEventListener('click', () => {
         audio.playClack();
@@ -15383,6 +15755,15 @@
         closeFlagPickerModal();
       });
     }
+    if (dom.flagPaletteTabs) {
+      dom.flagPaletteTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('button[data-palette]');
+        if (!tab) return;
+        audio.playClack();
+        uiState.flagPaletteFilter = tab.dataset.palette || 'all';
+        renderFlagPickerGrid();
+      });
+    }
     if (dom.flagPickerModal) {
       dom.flagPickerModal.addEventListener('click', (e) => {
         if (e.target === dom.flagPickerModal) {
@@ -15406,13 +15787,15 @@
         audio.playClack();
         if (dom.foundingModal) dom.foundingModal.classList.add('hidden');
         const cands = uiState.startSelect.candidates || [];
-        if (cands[uiState.startSelect.selectedIndex]) {
-          applyStartLocationToWorld(world, cands[uiState.startSelect.selectedIndex], { revealAllCandidates: true });
+        const chosen = cands[uiState.startSelect.selectedIndex] || cands[0];
+        if (chosen) {
+          applyStartLocationToWorld(world, chosen, { revealAllCandidates: false });
         }
         uiState.startSelect.active = true;
+        uiState.startSelect.zoomed = true;
         if (dom.startSelectBar) dom.startSelectBar.classList.add('visible');
         renderStartCandidateBar();
-        moveCameraToOverview();
+        if (chosen) moveCameraToCandidate(chosen);
       });
     }
     if (dom.btnFoundingCancel) {
@@ -15759,6 +16142,16 @@
           return;
         }
         if (!world.gameStarted) {
+          if (dom.flagPickerModal && !dom.flagPickerModal.classList.contains('hidden')) {
+            closeFlagPickerModal();
+            audio.playClack();
+            return;
+          }
+          if (dom.achievementsModal && !dom.achievementsModal.classList.contains('hidden')) {
+            dom.achievementsModal.classList.add('hidden');
+            audio.playClack();
+            return;
+          }
           if (!dom.saveLoadModal.classList.contains('hidden') || !dom.settingsModal.classList.contains('hidden')) {
             dom.saveLoadModal.classList.add('hidden');
             dom.settingsModal.classList.add('hidden');
@@ -15836,12 +16229,25 @@
     });
     dom.btnCloseSettings.addEventListener('click', () => dom.settingsModal.classList.add('hidden'));
     dom.btnCloseSettingsFoot.addEventListener('click', () => dom.settingsModal.classList.add('hidden'));
-    dom.btnSettingBGM.addEventListener('click', () => {
-      audio.unlockAndStart();
-      audio.setBgmOn(!audio.bgmOn);
-      audio.playClack();
-      syncSettingsUI();
-    });
+    if (dom.btnSettingAchievements) {
+      dom.btnSettingAchievements.addEventListener('click', () => {
+        audio.unlockAndStart();
+        audio.playClack();
+        if (dom.achievementsModal) dom.achievementsModal.classList.remove('hidden');
+        refreshPauseBadge();
+      });
+    }
+    const closeAchievements = () => {
+      if (dom.achievementsModal) dom.achievementsModal.classList.add('hidden');
+      refreshPauseBadge();
+    };
+    if (dom.btnCloseAchievements) dom.btnCloseAchievements.addEventListener('click', () => { audio.playClack(); closeAchievements(); });
+    if (dom.btnCloseAchievementsFoot) dom.btnCloseAchievementsFoot.addEventListener('click', () => { audio.playClack(); closeAchievements(); });
+    if (dom.achievementsModal) {
+      dom.achievementsModal.addEventListener('click', (e) => {
+        if (e.target === dom.achievementsModal) { audio.playClack(); closeAchievements(); }
+      });
+    }
     dom.btnSettingSE.addEventListener('click', () => {
       audio.unlockAndStart();
       audio.setSeOn(!audio.seOn);
