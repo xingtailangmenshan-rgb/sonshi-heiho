@@ -12234,10 +12234,10 @@
                 const ti = world.infra[tz * MAP_SIZE + tx];
                 return ti === 1 || ti === 3;
               };
-              const mask = (isConn(gx, gz - 1) ? 1 : 0)
-                | (isConn(gx + 1, gz) ? 2 : 0)
-                | (isConn(gx, gz + 1) ? 4 : 0)
-                | (isConn(gx - 1, gz) ? 8 : 0);
+              const mask = (isConn(x, z - 1) ? 1 : 0)
+                | (isConn(x + 1, z) ? 2 : 0)
+                | (isConn(x, z + 1) ? 4 : 0)
+                | (isConn(x - 1, z) ? 8 : 0);
               let shape = 'iso', rotY = 0;
               switch (mask) {
                 case 0:  shape = 'iso';      rotY = 0; break;
