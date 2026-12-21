@@ -4804,20 +4804,38 @@
         ctx.fillRect(18, 3, 4, 4);
       }
 
-      makeCapitalNameplateTexture(name, flag, textColor) {
+      makeCapitalNameplateTexture(name, flag, textColor, opts = {}) {
+        const isCapital = opts.isCapital !== false;
+        const frameColor = isCapital ? '#d4af37' : (opts.frameColor || textColor || '#14161a');
+        const subLabel = opts.subLabel || '';
+
         const canvas = document.createElement('canvas');
         canvas.width = 256;
-        canvas.height = 96;
+        canvas.height = isCapital ? 104 : 98;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
 
-        // Top Flag + Wooden Mast Finial
-        const fw = 60, fh = 38;
-        const fx = Math.floor((256 - fw) / 2), fy = 6;
+        // Top Flag + Wooden/Gold Mast Finial
+        const fw = isCapital ? 64 : 52;
+        const fh = isCapital ? 40 : 34;
+        const fx = Math.floor((256 - fw) / 2);
+        const fy = isCapital ? 8 : 10;
+
+        if (isCapital) {
+          // Gold-rimmed crest halo around the HQ flag
+          ctx.fillStyle = '#5a3e10';
+          ctx.fillRect(fx - 3, fy - 3, fw + 6, fh + 6);
+          ctx.fillStyle = '#d4af37';
+          ctx.fillRect(fx - 2, fy - 2, fw + 4, fh + 4);
+        } else {
+          ctx.fillStyle = frameColor;
+          ctx.fillRect(fx - 2, fy - 2, fw + 4, fh + 4);
+        }
+
         ctx.fillStyle = '#3b2b1d';
-        ctx.fillRect(fx - 3, fy - 2, 3, fh + 14);
-        ctx.fillStyle = '#d4af37';
-        ctx.fillRect(fx - 4, fy - 5, 5, 4);
+        ctx.fillRect(fx - 4, fy - 2, 3, fh + 14);
+        ctx.fillStyle = isCapital ? '#fce38a' : '#d4af37';
+        ctx.fillRect(fx - 5, fy - 5, 5, 4);
 
         const flagCanvas = document.createElement('canvas');
         flagCanvas.width = 20;
@@ -4827,31 +4845,65 @@
         this.drawFlagArt(fctx, 20, 14, flag);
         ctx.drawImage(flagCanvas, fx, fy, fw, fh);
 
-        // Nameplate Plaque (warm translucent parchment tag so Black, Blue, Red, Green, Yellow all pop crisply)
-        ctx.font = 'bold 26px "Noto Serif JP", "Yu Mincho", serif';
+        // Nameplate Plaque (warm parchment backing for legibility)
+        const displayName = subLabel ? `${name}` : name;
+        ctx.font = isCapital
+          ? 'bold 26px "Noto Serif JP", "Yu Mincho", serif'
+          : 'bold 22px "Noto Serif JP", "Yu Mincho", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const metrics = ctx.measureText(name);
-        const boxW = Math.min(242, Math.max(106, Math.ceil(metrics.width) + 28));
+        const metrics = ctx.measureText(displayName);
+        const minW = isCapital ? 120 : 102;
+        const boxW = Math.min(242, Math.max(minW, Math.ceil(metrics.width) + (isCapital ? 34 : 26)));
         const bx = Math.floor((256 - boxW) / 2);
-        const by = 52;
-        const bh = 36;
+        const by = isCapital ? 55 : 51;
+        const bh = isCapital ? 40 : (subLabel ? 38 : 34);
 
-        ctx.fillStyle = 'rgba(242, 232, 208, 0.90)';
+        ctx.fillStyle = isCapital ? 'rgba(248, 240, 218, 0.94)' : 'rgba(242, 232, 208, 0.90)';
         ctx.fillRect(bx, by, boxW, bh);
-        ctx.strokeStyle = '#382a1e';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(bx + 1.5, by + 1.5, boxW - 3, bh - 3);
 
-        // Crisp requested text color (Blue / Red / Green / Yellow / Black)
+        if (isCapital) {
+          // Ornate metallic GOLD double frame for Imperial Capital (皇城)
+          ctx.strokeStyle = '#5a3e10';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(bx + 1, by + 1, boxW - 2, bh - 2);
+          ctx.strokeStyle = '#d4af37';
+          ctx.lineWidth = 3.5;
+          ctx.strokeRect(bx + 1.5, by + 1.5, boxW - 3, bh - 3);
+          ctx.strokeStyle = '#fce38a';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(bx + 3.5, by + 3.5, boxW - 7, bh - 7);
+          // Corner gold studs
+          ctx.fillStyle = '#fce38a';
+          ctx.fillRect(bx - 1, by - 1, 5, 5);
+          ctx.fillRect(bx + boxW - 4, by - 1, 5, 5);
+          ctx.fillRect(bx - 1, by + bh - 4, 5, 5);
+          ctx.fillRect(bx + boxW - 4, by + bh - 4, 5, 5);
+        } else {
+          // Crisp relation-colored frame for satellite offices (役所・郡衙)
+          ctx.strokeStyle = '#1f1a14';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(bx + 1, by + 1, boxW - 2, bh - 2);
+          ctx.strokeStyle = frameColor;
+          ctx.lineWidth = 2.8;
+          ctx.strokeRect(bx + 1.5, by + 1.5, boxW - 3, bh - 3);
+        }
+
+        // Crisp text color (Blue / Red / Green / Yellow / Black)
+        const textY = subLabel ? by + bh * 0.40 : by + bh / 2 + 1;
         if (textColor === '#f2cb38' || textColor === '#d9a416') {
-          // Subtle dark outline so yellow stays legible on parchment
           ctx.lineWidth = 4;
           ctx.strokeStyle = '#2d2312';
-          ctx.strokeText(name, 128, by + bh / 2 + 1);
+          ctx.strokeText(displayName, 128, textY);
         }
         ctx.fillStyle = textColor;
-        ctx.fillText(name, 128, by + bh / 2 + 1);
+        ctx.fillText(displayName, 128, textY);
+
+        if (subLabel) {
+          ctx.font = 'bold 11px "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+          ctx.fillStyle = '#4a3d2d';
+          ctx.fillText(subLabel, 128, by + bh - 8);
+        }
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -6440,6 +6492,9 @@
         banditHintShared: false,
         foreignEnvoys: [],
         nextForeignEnvoyId: 1,
+        foreignExpeditions: [],
+        nextForeignExpeditionId: 1,
+        foreignDiplomacyDay: 0,
         economy: {
           residentTaxRate: 5,
           commercialTaxRate: 5,
@@ -6697,7 +6752,7 @@
           nationId,
           nationName,
           tierName,
-          flagConfig: type === 'capital' ? flagConfig : null,
+          flagConfig: (type === 'capital' || type === 'kanga') ? flagConfig : null,
           meshGroup: null
         };
         buildings.push(b);
@@ -6952,6 +7007,34 @@
           roadReach: tmpl.roadReach || 12,
           buildCooldownDays: 0.25 + (ni % 3) * 0.18,
           nextEnvoyDay: 3 + (ni % 4),
+          cities: [
+            {
+              id: 1,
+              name: `${tmpl.name}・本城`,
+              hubBuildingId: capBuilding.id,
+              cx, cz,
+              isCapital: true,
+              radius: 22,
+              wallPlanned: Boolean(tmpl.walled),
+              wallPlan: null,
+              wallProgressIdx: 0
+            }
+          ],
+          nextCitySeq: 2,
+          ai: {
+            stance: 'prosper',
+            lastEvalDay: 0,
+            lastWallDay: 0,
+            lastExpandDay: 0,
+            scores: { survival: 0.2, economy: 0.4, defense: 0.2, expansion: 0.1, military: 0.1 },
+            budgets: { econ: 0.42, def: 0.22, mil: 0.18, exp: 0.18 },
+            threatLevel: 0,
+            targetNationId: -1
+          },
+          relations: {},
+          allies: [],
+          wars: [],
+          defeated: false,
           resources: {
             gold: startGold,
             food: 360 + localBuildings.length * 18,
@@ -6962,6 +7045,21 @@
             commercialTaxRate: 5
           }
         });
+      }
+      // Initialize foreign-to-foreign diplomacy matrix based on distance & personality
+      for (let i = 0; i < settlements.length; i++) {
+        const a = settlements[i];
+        a.relations = {};
+        for (let j = 0; j < settlements.length; j++) {
+          if (i === j) continue;
+          const b = settlements[j];
+          const dist = Math.hypot(a.cx - b.cx, a.cz - b.cz);
+          let rel = 50 + Math.floor((hash2D(a.id * 17, b.id * 31, seed) - 0.5) * 26);
+          if (dist < 110) rel -= 8;
+          if (a.personality === 'benevolent' && b.personality === 'benevolent') rel += 12;
+          if (a.personality === 'martial' && b.personality === 'hegemon') rel -= 10;
+          a.relations[b.id] = Math.max(15, Math.min(85, rel));
+        }
       }
 
       return settlements;
@@ -7547,8 +7645,9 @@
         for (const b of (world.buildings || [])) {
           if (!b.isForeign && b.type === 'kanga' && b.state === 'ACTIVE') kangaCount++;
         }
-        const rad = 25 + kangaCount * 15;
-        world.territoryRadius = rad;
+        // Keep base capital radius = 25; satellite kanga hubs now create independent 18-tile city circles
+        const rad = 25;
+        world.territoryRadius = 25 + kangaCount * 18;
         return rad;
       }
 
@@ -7682,21 +7781,33 @@
           }
         };
 
-        // Player governable range: radius 25 around capital + 15 per active kanga
+        // Multi-city Hub Governable Ranges: Capital (radius 25) + each ACTIVE Kanga office (radius 18)
         if (world.capitalPos) {
-          const pRad = this.getGovernableRadius();
-          markDisc(world.capitalPos.x, world.capitalPos.z, pRad, 1);
+          markDisc(world.capitalPos.x, world.capitalPos.z, 25, 1);
+        }
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign && b.type === 'kanga' && b.state === 'ACTIVE') {
+            markDisc(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 18, 1);
+          }
         }
 
-        // Foreign governable ranges: radius 25 + 15 per active kanga (overlapping supported via bitmask)
+        // Foreign Multi-city Governable Ranges: Capital hub (radius 25) + each ACTIVE Kanga city hub (radius 18)
         const nations = world.foreignSettlements || [];
         for (let ni = 0; ni < nations.length && ni < 30; ni++) {
           const n = nations[ni];
-          let fkCount = 0;
-          for (const b of (world.buildings || [])) {
-            if (b.isForeign && b.nationId === n.id && b.type === 'kanga' && b.state === 'ACTIVE') fkCount++;
+          if (n.defeated) continue;
+          const bit = 1 << (ni + 1);
+          const capB = world.buildings[n.capitalBuildingId];
+          if (capB && capB.state === 'ACTIVE' && capB.isForeign && capB.nationId === n.id) {
+            markDisc(capB.gx + capB.w * 0.5, capB.gz + capB.h * 0.5, 25, bit);
+          } else {
+            markDisc(n.cx + 0.5, n.cz + 0.5, 22, bit);
           }
-          markDisc(n.cx + 0.5, n.cz + 0.5, 25 + fkCount * 15, 1 << (ni + 1));
+          for (const b of (world.buildings || [])) {
+            if (b.isForeign && b.nationId === n.id && b.type === 'kanga' && b.state === 'ACTIVE') {
+              markDisc(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 18, bit);
+            }
+          }
         }
         world.territoryBordersDirty = true;
       }
@@ -7710,7 +7821,7 @@
         }
         const masks = world.territoryOwners;
 
-        // Helper: claim radius-10 around a center tile without crossing unbridged water/river or overwriting existing nations
+        // Helper: claim radius around a center tile without crossing unbridged water/river or overwriting existing nations
         const floodClaim = (cx, cz, ownerBit, maxR, allowOverwriteBit = 0) => {
           const minX = Math.max(0, Math.floor(cx - maxR));
           const maxX = Math.min(MAP_SIZE - 1, Math.ceil(cx + maxR));
@@ -7728,7 +7839,6 @@
             if (d > maxR) continue;
             const idx = gz * MAP_SIZE + gx;
             const existing = masks[idx];
-            // Strictly never overwrite another nation's already-decided territory
             if (existing === 0) {
               masks[idx] = ownerBit;
             } else if (existing === ownerBit) {
@@ -7758,22 +7868,25 @@
           const pi = pt.gz * MAP_SIZE + pt.gx;
           if (pi >= 0 && pi < total) masks[pi] = 1;
         }
-        // Foreign nations claim unowned tiles around their centers/buildings
+        // Foreign nations claim unowned tiles around their active hubs (capital/kanga) and buildings
         const nations = world.foreignSettlements || [];
         for (let ni = 0; ni < nations.length && ni < 30; ni++) {
           const n = nations[ni];
+          if (n.defeated) continue;
           const bit = 1 << (ni + 1);
-          floodClaim(n.cx + 0.5, n.cz + 0.5, bit, 10, 0);
+          floodClaim(n.cx + 0.5, n.cz + 0.5, bit, 12, 0);
           for (const b of (world.buildings || [])) {
             if (b.isForeign && b.nationId === n.id && b.state !== 'DEMOLISHED') {
-              floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, bit, 10, 0);
+              const claimR = b.type === 'capital' ? 14 : (b.type === 'kanga' ? 13 : 10);
+              floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, bit, claimR, 0);
             }
           }
         }
-        // Player buildings & bridges claim unowned tiles radius 10 / 4
+        // Player buildings & bridges claim unowned tiles radius 10/13/14 / 4
         for (const b of (world.buildings || [])) {
           if (b.isForeign || b.state === 'DEMOLISHED') continue;
-          floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 1, 10, 0);
+          const claimR = b.type === 'capital' ? 14 : (b.type === 'kanga' ? 13 : 10);
+          floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 1, claimR, 0);
         }
         for (const br of (world.bridges || [])) {
           for (const t of (br.tiles || [])) {
@@ -10622,8 +10735,837 @@
         }
       }
 
+      ensureForeignNationAIStructure() {
+        const world = this.world;
+        if (!Array.isArray(world.foreignExpeditions)) world.foreignExpeditions = [];
+        if (!world.nextForeignExpeditionId) world.nextForeignExpeditionId = 1;
+        if (world.foreignDiplomacyDay === undefined) world.foreignDiplomacyDay = 0;
+
+        const nations = world.foreignSettlements || [];
+        for (const s of nations) {
+          if (!Array.isArray(s.citizenIds)) s.citizenIds = [];
+          if (!Array.isArray(s.buildingIds)) s.buildingIds = [];
+          if (!Array.isArray(s.marketIds)) s.marketIds = [];
+          if (!Array.isArray(s.homeIds)) s.homeIds = [];
+          if (!Array.isArray(s.workIds)) s.workIds = [];
+          if (!s.resources) s.resources = { gold: 400, food: 300, foodCap: 1000, popCap: 20, morale: 78, residentTaxRate: 5, commercialTaxRate: 5 };
+          if (s.defeated === undefined) s.defeated = false;
+          if (!Array.isArray(s.allies)) s.allies = [];
+          if (!Array.isArray(s.wars)) s.wars = [];
+          if (!s.relations || typeof s.relations !== 'object') s.relations = {};
+          if (!s.nextCitySeq) s.nextCitySeq = 2;
+          if (!s.ai || typeof s.ai !== 'object') {
+            s.ai = {
+              stance: 'prosper',
+              lastEvalDay: 0,
+              lastWallDay: 0,
+              lastExpandDay: 0,
+              scores: { survival: 0.2, economy: 0.4, defense: 0.2, expansion: 0.1, military: 0.1 },
+              budgets: { econ: 0.42, def: 0.22, mil: 0.18, exp: 0.18 },
+              threatLevel: 0,
+              targetNationId: -1
+            };
+          }
+          this.syncNationCities(s);
+        }
+        // Fill missing pairs in foreign-to-foreign relation matrix
+        for (const a of nations) {
+          if (a.defeated) continue;
+          for (const b of nations) {
+            if (a.id === b.id || b.defeated) continue;
+            if (a.relations[b.id] === undefined) {
+              const dist = Math.hypot(a.cx - b.cx, a.cz - b.cz);
+              let rel = 50;
+              if (dist < 110) rel -= 8;
+              if (a.personality === 'benevolent' && b.personality === 'benevolent') rel += 12;
+              if (a.personality === 'martial' && b.personality === 'hegemon') rel -= 10;
+              a.relations[b.id] = Math.max(15, Math.min(85, rel));
+            }
+          }
+        }
+      }
+
+      syncNationCities(nation) {
+        const world = this.world;
+        const existingByHub = new Map();
+        for (const c of (nation.cities || [])) {
+          if (c && c.hubBuildingId !== undefined) existingByHub.set(c.hubBuildingId, c);
+        }
+        const nextCities = [];
+        let kSeq = 2;
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign || b.nationId !== nation.id || b.state === 'DEMOLISHED') continue;
+          if (b.type !== 'capital' && b.type !== 'kanga') continue;
+          const isCap = b.type === 'capital';
+          const prev = existingByHub.get(b.id);
+          const cx = Math.floor(b.gx + b.w * 0.5);
+          const cz = Math.floor(b.gz + b.h * 0.5);
+          if (!isCap && !b.cityLabel) {
+            b.cityLabel = `第${kSeq}都市・郡衙`;
+            kSeq++;
+          } else if (!isCap) {
+            kSeq++;
+          }
+          if (prev) {
+            prev.cx = cx;
+            prev.cz = cz;
+            prev.isCapital = isCap;
+            prev.radius = isCap ? 25 : 18;
+            nextCities.push(prev);
+          } else {
+            nextCities.push({
+              id: nation.nextCitySeq++,
+              name: isCap ? `${nation.name}・本城` : `${nation.name}・${b.cityLabel || '支庁'}`,
+              hubBuildingId: b.id,
+              cx, cz,
+              isCapital: isCap,
+              radius: isCap ? 25 : 18,
+              wallPlanned: false,
+              wallPlan: null,
+              wallProgressIdx: 0
+            });
+          }
+        }
+        if (nextCities.length === 0 && !nation.defeated) {
+          nextCities.push({
+            id: 1,
+            name: `${nation.name}・本城`,
+            hubBuildingId: nation.capitalBuildingId,
+            cx: nation.cx,
+            cz: nation.cz,
+            isCapital: true,
+            radius: 22,
+            wallPlanned: false,
+            wallPlan: null,
+            wallProgressIdx: 0
+          });
+        }
+        nation.cities = nextCities;
+      }
+
+      getNationBitById(nationId) {
+        const idx = (this.world.foreignSettlements || []).findIndex((n) => n.id === nationId);
+        return idx >= 0 && idx < 30 ? (1 << (idx + 1)) : 0;
+      }
+
+      getNationMilitaryStrength(nation) {
+        const world = this.world;
+        let soldiers = 0;
+        let heisha = 0;
+        let yagura = 0;
+        let walls = 0;
+        for (const c of (world.citizens || [])) {
+          if (c.isForeign && c.nationId === nation.id && c.prof === 'soldier' && !c.incapacitated) soldiers++;
+        }
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign || b.nationId !== nation.id || b.state !== 'ACTIVE') continue;
+          if (b.type === 'heisha') heisha++;
+          else if (b.type === 'yagura') yagura++;
+        }
+        const cityCount = (nation.cities || []).length || 1;
+        for (const city of (nation.cities || [])) {
+          if (city.wallPlan && city.wallProgressIdx > 0) walls += city.wallProgressIdx;
+        }
+        return soldiers * 12 + heisha * 26 + yagura * 18 + Math.min(80, walls * 1.2) + cityCount * 15;
+      }
+
+      computeForeignNationEconomy(nation) {
+        const world = this.world;
+        const popCount = (nation.citizenIds || []).length;
+        const taxR = (nation.resources?.residentTaxRate || 5) / 5;
+        const commR = (nation.resources?.commercialTaxRate || 5) / 5;
+
+        let goldIn = popCount * 0.9 * taxR;
+        let goldOut = 0;
+        let foodIn = 0;
+        let foodOut = popCount * 0.72;
+        let foodCap = 450;
+        let popCap = 12;
+        let markets = 0;
+        let farms = 0;
+        let barracks = 0;
+        let towers = 0;
+        let activeBuildings = 0;
+
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign || b.nationId !== nation.id || b.state !== 'ACTIVE') continue;
+          const def = BUILDINGS[b.type];
+          if (!def) continue;
+          activeBuildings++;
+          if (def.goldDay > 0) {
+            goldIn += def.goldDay * (b.type === 'ichiba' ? commR : 1.0);
+          } else if (def.goldDay < 0) {
+            goldOut += Math.abs(def.goldDay);
+          }
+          if (def.foodDay > 0) foodIn += def.foodDay;
+          else if (def.foodDay < 0) foodOut += Math.abs(def.foodDay);
+          if (def.foodCap) foodCap += def.foodCap;
+          if (def.popCap) popCap += def.popCap;
+          if (b.type === 'ichiba') markets++;
+          else if (b.type === 'suiden') farms++;
+          else if (b.type === 'heisha') barracks++;
+          else if (b.type === 'yagura') towers++;
+        }
+
+        // Trade pact bonus with player or allied foreign nations
+        if (nation.tradeActive) goldIn += 22;
+        const allyBonus = (nation.allies || []).length * 10;
+        goldIn += allyBonus;
+
+        return {
+          goldNet: goldIn - goldOut,
+          foodNet: foodIn - foodOut,
+          goldIn, goldOut, foodIn, foodOut,
+          foodCap, popCap, markets, farms, barracks, towers, activeBuildings, popCount
+        };
+      }
+
+      evaluateNationUtilityAI(nation, econ) {
+        const res = nation.resources;
+        const pers = nation.personality || 'pragmatic';
+        const cities = nation.cities || [];
+        const bCount = econ.activeBuildings;
+        const activeWars = (nation.wars || []).length;
+
+        const foodDays = econ.foodOut > 0 ? (res.food / econ.foodOut) : 99;
+        const foodUrgency = Math.max(0, Math.min(1, (14 - foodDays) / 14)) + (econ.foodNet < 0 ? 0.35 : 0);
+        const housingUrgency = econ.popCount >= econ.popCap - 3 ? 0.72 : 0.15;
+
+        const survival = Math.min(1.0, foodUrgency * 0.85 + (res.morale < 55 ? 0.35 : 0));
+        const economy = Math.min(1.0,
+          (res.gold < 260 ? 0.75 : (res.gold < 600 ? 0.45 : 0.22))
+          + (econ.markets < cities.length ? 0.28 : 0)
+          + (pers === 'pragmatic' ? 0.18 : 0)
+          + housingUrgency * 0.35
+        );
+
+        let unWalledCities = 0;
+        for (const c of cities) {
+          if (!c.wallPlan || c.wallProgressIdx < (c.wallPlan?.length || 1)) unWalledCities++;
+        }
+        const threat = activeWars > 0 ? 0.75 : (econ.towers < cities.length ? 0.25 : 0.08);
+        const defense = Math.min(1.0,
+          threat
+          + (unWalledCities > 0 && bCount >= 8 ? 0.32 : 0)
+          + (pers === 'cautious' ? 0.22 : 0)
+          + (pers === 'martial' ? 0.12 : 0)
+        );
+
+        const cityCapacity = cities.length * 16;
+        const expansion = Math.min(1.0,
+          (bCount >= cityCapacity - 3 && cities.length < 5 ? 0.72 : 0.12)
+          + (res.gold > 550 && res.food > 260 && cities.length < 5 ? 0.36 : 0)
+          + (pers === 'hegemon' ? 0.15 : 0)
+          + (pers === 'benevolent' ? 0.08 : 0)
+          - (activeWars > 0 ? 0.25 : 0)
+        );
+
+        const military = Math.min(1.0,
+          (activeWars > 0 ? 0.78 : 0.14)
+          + (econ.barracks < cities.length ? 0.22 : 0)
+          + (pers === 'martial' || pers === 'hegemon' ? 0.26 : 0)
+          - (res.food < 160 ? 0.25 : 0)
+        );
+
+        const scores = { survival, economy, defense, expansion, military };
+        let stance = 'prosper';
+        let top = -1;
+        for (const [k, v] of Object.entries(scores)) {
+          if (v > top) { top = v; stance = k; }
+        }
+        const stanceMap = {
+          survival: 'recover',
+          economy: 'prosper',
+          defense: 'fortify',
+          expansion: 'expand',
+          military: 'conquest'
+        };
+        const stanceName = stanceMap[stance] || 'prosper';
+        const sumS = Math.max(0.01, economy + defense + military + expansion + survival);
+        nation.ai = nation.ai || {};
+        nation.ai.stance = stanceName;
+        nation.ai.scores = scores;
+        nation.ai.threatLevel = threat;
+        nation.ai.budgets = {
+          econ: (economy + survival * 0.6) / (sumS + survival * 0.6),
+          def: defense / sumS,
+          mil: military / sumS,
+          exp: expansion / sumS
+        };
+        nation.ai.lastEvalDay = this.world.time.totalDays;
+        return nation.ai;
+      }
+
+      laySimpleRoadLine(x0, z0, x1, z1, maxTiles = 60) {
+        const world = this.world;
+        let cx = Math.floor(x0), cz = Math.floor(z0);
+        const tx = Math.floor(x1), tz = Math.floor(z1);
+        let placed = 0;
+        for (let step = 0; step < maxTiles * 2 && (cx !== tx || cz !== tz); step++) {
+          const dx = tx - cx, dz = tz - cz;
+          if (Math.abs(dx) >= Math.abs(dz)) cx += Math.sign(dx);
+          else cz += Math.sign(dz);
+          if (cx < 3 || cz < 3 || cx >= MAP_SIZE - 3 || cz >= MAP_SIZE - 3) break;
+          const idx = cz * MAP_SIZE + cx;
+          if (world.biome[idx] === BIOME.WATER || world.biome[idx] === BIOME.MOUNTAIN) continue;
+          if (world.buildingGrid[idx] !== -1) continue;
+          if (world.infra[idx] === 0 && world.buildable[idx] === 1) {
+            world.infra[idx] = 1;
+            if (world.biome[idx] === BIOME.FOREST) world.biome[idx] = BIOME.PLAINS;
+            placed++;
+            if (placed >= maxTiles) break;
+          }
+        }
+        if (placed > 0) world.terrainDirty = true;
+        return placed;
+      }
+
+      findZoneBuildSite(nation, city, buildType, myBit) {
+        const world = this.world;
+        const def = BUILDINGS[buildType];
+        if (!def) return null;
+        const cx = city.cx, cz = city.cz;
+
+        let minR = 5, maxR = 16;
+        if (buildType === 'ichiba' || buildType === 'kyakukan' || buildType === 'toshokan' || buildType === 'kanga') {
+          minR = 4; maxR = 12;
+        } else if (buildType === 'suiden' || buildType === 'heisha' || buildType === 'yagura') {
+          minR = 9; maxR = 23;
+        } else {
+          minR = 5; maxR = 18;
+        }
+
+        let best = null;
+        let bestScore = -9999;
+        for (let attempt = 0; attempt < 36; attempt++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = minR + Math.random() * (maxR - minR);
+          const gx = Math.max(4, Math.min(MAP_SIZE - def.w - 4, Math.floor(cx + Math.cos(ang) * r)));
+          const gz = Math.max(4, Math.min(MAP_SIZE - def.h - 4, Math.floor(cz + Math.sin(ang) * r)));
+          if (world.capitalPos && Math.hypot(gx - world.capitalPos.x, gz - world.capitalPos.z) < 48) continue;
+
+          let baseH = -1;
+          let ok = true;
+          for (let dz = 0; dz < def.h && ok; dz++) {
+            for (let dx = 0; dx < def.w && ok; dx++) {
+              const tx = gx + dx, tz = gz + dz;
+              const idx = tz * MAP_SIZE + tx;
+              if (world.buildable[idx] === 0 || world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
+                ok = false; break;
+              }
+              if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
+                ok = false; break;
+              }
+              if (baseH < 0) baseH = world.height[idx];
+              else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
+            }
+          }
+          if (!ok) continue;
+
+          // Score by road adjacency & desired zone distance
+          let adjRoad = 0;
+          for (let dz = -1; dz <= def.h; dz++) {
+            for (let dx = -1; dx <= def.w; dx++) {
+              if (dx >= 0 && dx < def.w && dz >= 0 && dz < def.h) continue;
+              const rx = gx + dx, rz = gz + dz;
+              if (rx > 0 && rz > 0 && rx < MAP_SIZE && rz < MAP_SIZE) {
+                if (world.infra[rz * MAP_SIZE + rx] === 1) adjRoad++;
+              }
+            }
+          }
+          const dist = Math.hypot(gx + def.w * 0.5 - cx, gz + def.h * 0.5 - cz);
+          const targetMid = (minR + maxR) * 0.5;
+          const score = adjRoad * 4 - Math.abs(dist - targetMid) * 0.6;
+          if (score > bestScore) {
+            bestScore = score;
+            best = { gx, gz, baseH };
+          }
+        }
+        return best;
+      }
+
+      spawnForeignBuildingRecord(nation, type, gx, gz, baseH, rot = 0, extra = {}) {
+        const world = this.world;
+        const def = BUILDINGS[type];
+        if (!def) return null;
+        for (let dz = 0; dz < def.h; dz++) {
+          for (let dx = 0; dx < def.w; dx++) {
+            const idx = (gz + dz) * MAP_SIZE + (gx + dx);
+            if (world.biome[idx] === BIOME.FOREST) world.biome[idx] = BIOME.PLAINS;
+          }
+        }
+        const bid = world.buildings.length;
+        const reqDays = Math.max(0.8, def.days || 1.8);
+        const fb = {
+          id: bid,
+          type,
+          gx, gz, w: (rot % 2 === 1 ? def.h : def.w), h: (rot % 2 === 1 ? def.w : def.h),
+          rot,
+          baseY: elevToWorldY(baseH),
+          waterBonus: false,
+          state: extra.state || 'BUILDING',
+          progressDays: extra.state === 'ACTIVE' ? reqDays : 0,
+          requiredDays: reqDays,
+          reqBuilders: def.builders || 2,
+          assignedBuilders: 1,
+          hp: def.maxHp,
+          maxHp: def.maxHp,
+          assignedWorkers: def.jobSlots || 0,
+          isForeign: true,
+          nationId: nation.id,
+          nationName: nation.name,
+          tierName: nation.tier,
+          flagConfig: (type === 'capital' || type === 'kanga') ? nation.flagConfig : null,
+          cityLabel: extra.cityLabel || null,
+          meshGroup: null
+        };
+        world.buildings.push(fb);
+        if (!nation.buildingIds) nation.buildingIds = [];
+        nation.buildingIds.push(bid);
+        nation.buildingCount = nation.buildingIds.length;
+        for (let dz = 0; dz < fb.h; dz++) {
+          for (let dx = 0; dx < fb.w; dx++) {
+            world.buildingGrid[(gz + dz) * MAP_SIZE + (gx + dx)] = bid;
+          }
+        }
+        return fb;
+      }
+
+      tryFoundNewKangaCity(nation, myBit) {
+        const world = this.world;
+        const def = BUILDINGS.kanga;
+        if (!def) return false;
+        if (nation.resources.gold < def.cost + 80) return false;
+        if ((nation.cities || []).length >= 5) return false;
+
+        const baseCity = nation.cities[Math.floor(Math.random() * nation.cities.length)];
+        if (!baseCity) return false;
+
+        for (let attempt = 0; attempt < 42; attempt++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 24 + Math.random() * 22;
+          const gx = Math.max(8, Math.min(MAP_SIZE - def.w - 8, Math.floor(baseCity.cx + Math.cos(ang) * r)));
+          const gz = Math.max(8, Math.min(MAP_SIZE - def.h - 8, Math.floor(baseCity.cz + Math.sin(ang) * r)));
+          if (world.capitalPos && Math.hypot(gx - world.capitalPos.x, gz - world.capitalPos.z) < 52) continue;
+
+          // Keep sufficient spacing from existing city hubs of this nation & other nations
+          let tooClose = false;
+          for (const oc of (nation.cities || [])) {
+            if (Math.hypot(gx - oc.cx, gz - oc.cz) < 21) { tooClose = true; break; }
+          }
+          if (tooClose) continue;
+          for (const on of (world.foreignSettlements || [])) {
+            if (on.id === nation.id || on.defeated) continue;
+            for (const oc of (on.cities || [])) {
+              if (Math.hypot(gx - oc.cx, gz - oc.cz) < 24) { tooClose = true; break; }
+            }
+            if (tooClose) break;
+          }
+          if (tooClose) continue;
+
+          let baseH = -1;
+          let ok = true;
+          for (let dz = 0; dz < def.h && ok; dz++) {
+            for (let dx = 0; dx < def.w && ok; dx++) {
+              const tx = gx + dx, tz = gz + dz;
+              const idx = tz * MAP_SIZE + tx;
+              if (world.buildable[idx] === 0 || world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
+                ok = false; break;
+              }
+              if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
+                ok = false; break;
+              }
+              if (baseH < 0) baseH = world.height[idx];
+              else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
+            }
+          }
+          if (!ok) continue;
+
+          nation.resources.gold -= def.cost;
+          const cityNum = (nation.cities || []).length + 1;
+          const cityLabel = `第${cityNum}都市・郡衙`;
+          const kb = this.spawnForeignBuildingRecord(nation, 'kanga', gx, gz, baseH, 0, {
+            cityLabel,
+            state: 'BUILDING'
+          });
+          if (!kb) return false;
+          const ncx = Math.floor(gx + def.w * 0.5);
+          const ncz = Math.floor(gz + def.h * 0.5);
+          nation.cities.push({
+            id: nation.nextCitySeq++,
+            name: `${nation.name}・${cityLabel}`,
+            hubBuildingId: kb.id,
+            cx: ncx,
+            cz: ncz,
+            isCapital: false,
+            radius: 18,
+            wallPlanned: false,
+            wallPlan: null,
+            wallProgressIdx: 0
+          });
+          // Connect the new city office back to its parent city hub with a stone road
+          this.laySimpleRoadLine(ncx, ncz, baseCity.cx, baseCity.cz, 52);
+          nation.ai.lastExpandDay = world.time.totalDays;
+          world.territoryDirty = true;
+          world._nameplatesDirty = true;
+          if (nation.discovered) {
+            this.ui?.showNotice?.(`【他国開拓】${nation.name}が新たな役所（${cityLabel}）を建設し、多都市拡張を開始しました！`);
+          }
+          return true;
+        }
+        return false;
+      }
+
+      planAndBuildCityPerimeterWall(nation, city, myBit) {
+        const world = this.world;
+        const cx = city.cx, cz = city.cz;
+
+        // Generate perimeter wall blueprint enclosing core buildings (excluding suiden)
+        if (!city.wallPlan) {
+          const core = (world.buildings || []).filter((b) =>
+            b.isForeign && b.nationId === nation.id && b.state !== 'DEMOLISHED' && b.type !== 'suiden'
+            && Math.hypot(b.gx + b.w * 0.5 - cx, b.gz + b.h * 0.5 - cz) <= (city.isCapital ? 22 : 16)
+          );
+          if (core.length < 5) return false;
+          let minBx = cx - 8, maxBx = cx + 8, minBz = cz - 8, maxBz = cz + 8;
+          for (const b of core) {
+            minBx = Math.min(minBx, b.gx - 2);
+            maxBx = Math.max(maxBx, b.gx + b.w + 1);
+            minBz = Math.min(minBz, b.gz - 2);
+            maxBz = Math.max(maxBz, b.gz + b.h + 1);
+          }
+          minBx = Math.max(5, minBx); maxBx = Math.min(MAP_SIZE - 6, maxBx);
+          minBz = Math.max(5, minBz); maxBz = Math.min(MAP_SIZE - 6, maxBz);
+
+          const plan = [];
+          for (let wx = minBx; wx <= maxBx; wx++) {
+            plan.push({ x: wx, z: minBz, horiz: true });
+            plan.push({ x: wx, z: maxBz, horiz: true });
+          }
+          for (let wz = minBz + 1; wz < maxBz; wz++) {
+            plan.push({ x: minBx, z: wz, horiz: false });
+            plan.push({ x: maxBx, z: wz, horiz: false });
+          }
+          city.wallPlan = plan;
+          city.wallProgressIdx = 0;
+          city.wallPlanned = true;
+        }
+
+        // Incrementally construct 3 wall tiles per day (auto-converting road crossings into gates!)
+        let built = 0;
+        const plan = city.wallPlan;
+        while (city.wallProgressIdx < plan.length && built < 3) {
+          if (nation.resources.gold < 12) break;
+          const step = plan[city.wallProgressIdx++];
+          const wx = step.x, wz = step.z;
+          const idx = wz * MAP_SIZE + wx;
+          if (world.biome[idx] === BIOME.WATER || world.biome[idx] === BIOME.MOUNTAIN) continue;
+          if (world.buildingGrid[idx] !== -1) continue;
+          if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) continue;
+
+          if (world.infra[idx] === 1) {
+            // Road intersects perimeter -> automatically place a gate (large gate if flat 2-tile clear, else gate_s)
+            const gRot = step.horiz ? 0 : 1;
+            const gw = gRot === 0 ? 2 : 1;
+            const gh = gRot === 0 ? 1 : 2;
+            let canLarge = true;
+            const gh0 = world.height[idx];
+            for (let dz = 0; dz < gh; dz++) {
+              for (let dx = 0; dx < gw; dx++) {
+                const gi = (wz + dz) * MAP_SIZE + (wx + dx);
+                if (world.buildable[gi] !== 1 || world.buildingGrid[gi] !== -1 || Math.abs(world.height[gi] - gh0) > 0.001) {
+                  canLarge = false;
+                }
+              }
+            }
+            if (canLarge) {
+              for (let dz = 0; dz < gh; dz++) {
+                for (let dx = 0; dx < gw; dx++) world.infra[(wz + dz) * MAP_SIZE + (wx + dx)] = 0;
+              }
+              this.spawnForeignBuildingRecord(nation, 'gate', wx, wz, gh0, gRot, { state: 'ACTIVE' });
+              nation.resources.gold -= 30;
+              built++;
+            } else if (BUILDINGS.gate_s) {
+              world.infra[idx] = 0;
+              this.spawnForeignBuildingRecord(nation, 'gate_s', wx, wz, gh0, gRot, { state: 'ACTIVE' });
+              nation.resources.gold -= 18;
+              built++;
+            }
+          } else if (world.buildable[idx] === 1 && world.infra[idx] === 0) {
+            world.infra[idx] = 2;
+            if (world.biome[idx] === BIOME.FOREST) world.biome[idx] = BIOME.PLAINS;
+            nation.resources.gold -= 10;
+            world.terrainDirty = true;
+            built++;
+          }
+        }
+        return built > 0;
+      }
+
+      captureForeignCity(winner, loser, hubBuilding) {
+        const world = this.world;
+        const hx = hubBuilding.gx + hubBuilding.w * 0.5;
+        const hz = hubBuilding.gz + hubBuilding.h * 0.5;
+        const captureR = hubBuilding.type === 'capital' ? 22 : 18;
+        const wasCapital = hubBuilding.type === 'capital';
+        const winBit = this.getNationBitById(winner.id);
+        const loseBit = this.getNationBitById(loser.id);
+
+        // Transfer hub & nearby buildings belonging to loser inside capture radius
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign || b.nationId !== loser.id || b.state === 'DEMOLISHED') continue;
+          const bx = b.gx + b.w * 0.5, bz = b.gz + b.h * 0.5;
+          if (Math.hypot(bx - hx, bz - hz) <= captureR || b.id === hubBuilding.id) {
+            b.nationId = winner.id;
+            b.nationName = winner.name;
+            b.tierName = winner.tier;
+            if (b.type === 'capital' || b.type === 'kanga') {
+              b.flagConfig = winner.flagConfig;
+              b.hp = Math.max(Math.floor(b.maxHp * 0.55), 120);
+            }
+            if (b.id === hubBuilding.id && wasCapital) {
+              // Captured capital becomes a satellite kanga office under the winner!
+              b.type = 'kanga';
+              b.cityLabel = `接収領・郡衙`;
+              b._labelKey = '__force_refresh__';
+            }
+            b._labelKey = '__force_refresh__';
+            if (!winner.buildingIds.includes(b.id)) winner.buildingIds.push(b.id);
+            loser.buildingIds = (loser.buildingIds || []).filter((id) => id !== b.id);
+          }
+        }
+
+        // Transfer territory tiles inside capture radius directly from loserBit to winBit
+        if (world.territoryOwners && winBit && loseBit) {
+          const minX = Math.max(0, Math.floor(hx - captureR));
+          const maxX = Math.min(MAP_SIZE - 1, Math.ceil(hx + captureR));
+          const minZ = Math.max(0, Math.floor(hz - captureR));
+          const maxZ = Math.min(MAP_SIZE - 1, Math.ceil(hz + captureR));
+          for (let z = minZ; z <= maxZ; z++) {
+            for (let x = minX; x <= maxX; x++) {
+              if (Math.hypot(x + 0.5 - hx, z + 0.5 - hz) <= captureR) {
+                const ti = z * MAP_SIZE + x;
+                if (world.territoryOwners[ti] === loseBit) {
+                  world.territoryOwners[ti] = winBit;
+                }
+              }
+            }
+          }
+        }
+
+        // Transfer citizens anchored inside capture radius
+        for (const c of (world.citizens || [])) {
+          if (!c.isForeign || c.nationId !== loser.id) continue;
+          if (Math.hypot(c.x - hx, c.z - hz) <= captureR + 4) {
+            c.nationId = winner.id;
+            c.nationName = winner.name;
+            if (!winner.citizenIds.includes(c.id)) winner.citizenIds.push(c.id);
+            loser.citizenIds = (loser.citizenIds || []).filter((id) => id !== c.id);
+          }
+        }
+
+        // If loser lost its capital: relocate capital (遷都) to another kanga (GOLD frame promotion!) or defeat/annex
+        const remainingHubs = (world.buildings || []).filter((b) =>
+          b.isForeign && b.nationId === loser.id && b.state !== 'DEMOLISHED' && (b.type === 'capital' || b.type === 'kanga')
+        );
+        if (remainingHubs.length === 0) {
+          loser.defeated = true;
+          loser.wars = [];
+          loser.allies = [];
+          for (const n of (world.foreignSettlements || [])) {
+            n.wars = (n.wars || []).filter((id) => id !== loser.id);
+            n.allies = (n.allies || []).filter((id) => id !== loser.id);
+          }
+          // Annex any straggler buildings
+          for (const b of (world.buildings || [])) {
+            if (b.isForeign && b.nationId === loser.id && b.state !== 'DEMOLISHED') {
+              b.nationId = winner.id;
+              b.nationName = winner.name;
+              b._labelKey = '__force_refresh__';
+            }
+          }
+          if (winner.discovered || loser.discovered) {
+            this.ui?.showNotice?.(`【国家滅亡・併合】${winner.name}が${loser.name}の最終拠点を陥落させ、全土を併合しました！`);
+          }
+        } else if (wasCapital) {
+          const newCap = remainingHubs[0];
+          newCap.type = 'capital';
+          newCap.cityLabel = null;
+          newCap.flagConfig = loser.flagConfig;
+          newCap._labelKey = '__force_refresh__';
+          loser.capitalBuildingId = newCap.id;
+          loser.cx = Math.floor(newCap.gx + newCap.w * 0.5);
+          loser.cz = Math.floor(newCap.gz + newCap.h * 0.5);
+          if (winner.discovered || loser.discovered) {
+            this.ui?.showNotice?.(`【皇城陥落・遷都】${winner.name}が${loser.name}の皇城を奪取！${loser.name}は残存役所へ遷都しました。`);
+          }
+        } else {
+          if (winner.discovered || loser.discovered) {
+            this.ui?.showNotice?.(`【都市陥落】${winner.name}が${loser.name}の役所都市を奪取し、領土を拡大しました！`);
+          }
+        }
+
+        // End war after successful capture if weakened, reset relations slightly
+        winner.wars = (winner.wars || []).filter((id) => id !== loser.id);
+        loser.wars = (loser.wars || []).filter((id) => id !== winner.id);
+        winner.relations[loser.id] = 35;
+        loser.relations[winner.id] = 30;
+        winner.population = winner.citizenIds.length;
+        loser.population = loser.citizenIds.length;
+
+        this.syncNationCities(winner);
+        this.syncNationCities(loser);
+        world.territoryDirty = true;
+        world._nameplatesDirty = true;
+        this.recomputeTerritories();
+      }
+
+      updateForeignDiplomacyAndWars(dayNum) {
+        const world = this.world;
+        if (world.foreignDiplomacyDay >= dayNum) return;
+        world.foreignDiplomacyDay = dayNum;
+        if (dayNum < 25) return; // Time-axis: allow early settlement growth before AI-vs-AI wars erupt
+
+        const alive = (world.foreignSettlements || []).filter((n) => !n.defeated);
+        for (let i = 0; i < alive.length; i++) {
+          const a = alive[i];
+          const strA = this.getNationMilitaryStrength(a);
+          for (let j = i + 1; j < alive.length; j++) {
+            const b = alive[j];
+            const dist = Math.hypot(a.cx - b.cx, a.cz - b.cz);
+            let rel = a.relations[b.id] ?? 50;
+
+            // Border friction when close vs natural drift
+            if (dist < 105) rel -= 0.7;
+            else rel += 0.25;
+            if (a.personality === 'benevolent' || b.personality === 'benevolent') rel += 0.35;
+            if ((a.personality === 'martial' || a.personality === 'hegemon') && dist < 130) rel -= 0.45;
+            rel = Math.max(0, Math.min(100, rel));
+            a.relations[b.id] = rel;
+            b.relations[a.id] = rel;
+
+            const isAllied = a.allies.includes(b.id);
+            const atWar = a.wars.includes(b.id);
+
+            if (!atWar && !isAllied && rel >= 76 && a.allies.length < 2 && b.allies.length < 2) {
+              a.allies.push(b.id);
+              b.allies.push(a.id);
+              if (a.discovered || b.discovered) {
+                this.ui?.showNotice?.(`【他国同盟】${a.name}と${b.name}が同盟を締結しました。`);
+              }
+            } else if (isAllied && rel < 52) {
+              a.allies = a.allies.filter((id) => id !== b.id);
+              b.allies = b.allies.filter((id) => id !== a.id);
+            } else if (!atWar && !isAllied && rel <= 26 && a.wars.length === 0 && b.wars.length === 0 && dayNum >= 35) {
+              const strB = this.getNationMilitaryStrength(b);
+              if (strA >= strB * 0.92 || strB >= strA * 0.92) {
+                a.wars.push(b.id);
+                b.wars.push(a.id);
+                if (a.discovered || b.discovered) {
+                  this.ui?.showNotice?.(`【他国開戦】${a.name}と${b.name}が交戦状態に入りました！`);
+                }
+              }
+            }
+          }
+
+          // Dispatch expedition army if at war and no active army already marching
+          if (a.wars.length > 0 && a.resources.gold >= 90) {
+            const targetId = a.wars[0];
+            const targetNation = alive.find((n) => n.id === targetId);
+            if (!targetNation) {
+              a.wars = a.wars.filter((id) => id !== targetId);
+              continue;
+            }
+            const hasActiveExp = (world.foreignExpeditions || []).some((e) => e.attackerId === a.id && e.defenderId === targetId);
+            if (!hasActiveExp && (a.cities || []).length > 0 && (targetNation.cities || []).length > 0) {
+              // Pick nearest enemy hub (kanga or capital)
+              const startCity = a.cities[0];
+              let targetCity = targetNation.cities[0];
+              let bestD = Infinity;
+              for (const tc of targetNation.cities) {
+                const d = Math.hypot(tc.cx - startCity.cx, tc.cz - startCity.cz);
+                if (d < bestD) { bestD = d; targetCity = tc; }
+              }
+              const armyPower = Math.max(40, Math.floor(strA * 0.55));
+              world.foreignExpeditions.push({
+                id: world.nextForeignExpeditionId++,
+                attackerId: a.id,
+                defenderId: targetNation.id,
+                targetBuildingId: targetCity.hubBuildingId,
+                color: a.flagConfig?.bg1 || '#8c3127',
+                x: startCity.cx + 0.5,
+                z: startCity.cz + 0.5,
+                targetX: targetCity.cx + 0.5,
+                targetZ: targetCity.cz + 0.5,
+                hp: armyPower,
+                maxHp: armyPower,
+                attackTimer: 0,
+                facingYaw: 0,
+                _isMoving: true
+              });
+              a.resources.gold -= 60;
+              if (a.discovered || targetNation.discovered) {
+                this.ui?.showNotice?.(`【遠征進軍】${a.name}の軍勢が${targetNation.name}の都市へ進軍を開始しました！`);
+              }
+            }
+          }
+        }
+      }
+
+      updateForeignExpeditions(simDt) {
+        const world = this.world;
+        const exps = world.foreignExpeditions || [];
+        if (exps.length === 0) return;
+
+        for (let i = exps.length - 1; i >= 0; i--) {
+          const ex = exps[i];
+          const attacker = (world.foreignSettlements || []).find((n) => n.id === ex.attackerId && !n.defeated);
+          const defender = (world.foreignSettlements || []).find((n) => n.id === ex.defenderId && !n.defeated);
+          const targetB = world.buildings[ex.targetBuildingId];
+          if (!attacker || !defender || !targetB || targetB.state === 'DEMOLISHED' || targetB.nationId !== defender.id) {
+            exps.splice(i, 1);
+            continue;
+          }
+          const tx = targetB.gx + targetB.w * 0.5;
+          const tz = targetB.gz + targetB.h * 0.5;
+          const dx = tx - ex.x, dz = tz - ex.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 3.2) {
+            const speed = 1.65;
+            const step = Math.min(dist, speed * simDt);
+            ex.x += (dx / dist) * step;
+            ex.z += (dz / dist) * step;
+            ex.facingYaw = Math.atan2(dx, dz);
+            ex._isMoving = true;
+          } else {
+            ex._isMoving = false;
+            ex.attackTimer = (ex.attackTimer || 0) + simDt;
+            if (ex.attackTimer >= 1.2) {
+              ex.attackTimer = 0;
+              // Siege damage vs garrison defense counter-damage
+              const siegeDmg = Math.max(12, Math.floor(ex.hp * 0.28));
+              targetB.hp = (targetB.hp ?? targetB.maxHp) - siegeDmg;
+              const defStr = this.getNationMilitaryStrength(defender);
+              const defDmg = Math.max(8, Math.floor(defStr * 0.08));
+              ex.hp -= defDmg;
+              if (targetB.hp <= 0) {
+                this.captureForeignCity(attacker, defender, targetB);
+                exps.splice(i, 1);
+              } else if (ex.hp <= 0) {
+                if (attacker.discovered || defender.discovered) {
+                  this.ui?.showNotice?.(`【防衛成功】${defender.name}が${attacker.name}の遠征軍を撃退しました！`);
+                }
+                exps.splice(i, 1);
+              }
+            }
+          }
+        }
+      }
+
       stepForeignNations(gameDaysDelta) {
         const world = this.world;
+        this.ensureForeignNationAIStructure();
+
         // Advance construction duration for foreign buildings currently under construction
         for (const fb of world.buildings) {
           if (!fb.isForeign || fb.state !== 'BUILDING') continue;
@@ -10635,185 +11577,160 @@
             const def = BUILDINGS[fb.type];
             if (n && def) {
               n.resources.popCap = (n.resources.popCap || 20) + (def.popCap || 0);
-              if (fb.type === 'ichiba' && n.marketIds) n.marketIds.push(fb.id);
+              if (fb.type === 'ichiba' && n.marketIds && !n.marketIds.includes(fb.id)) n.marketIds.push(fb.id);
+              if (fb.type === 'kanga') {
+                this.syncNationCities(n);
+                world._nameplatesDirty = true;
+              }
               n.buildingCount = (n.buildingIds || []).length;
             }
             world.territoryDirty = true;
             this.recomputeTerritories();
           }
         }
+
+        // Daily AI-to-AI diplomacy & expedition war dispatch
+        this.updateForeignDiplomacyAndWars(world.time.totalDays);
+
         for (let sIdx = 0; sIdx < world.foreignSettlements.length; sIdx++) {
           const s = world.foreignSettlements[sIdx];
+          if (s.defeated) continue;
           const myBit = 1 << (sIdx + 1);
-          if (!s.citizenIds) s.citizenIds = [];
-          if (!s.buildingIds) s.buildingIds = [];
-          if (!s.marketIds) s.marketIds = [];
-          if (!s.resources) s.resources = { gold: 400, food: 300, foodCap: 1000, popCap: 20, morale: 78 };
-          // Rapid autonomous economic accumulation & city growth
-          const popCount = s.citizenIds.length;
-          const netGoldRate = Math.max(16, popCount * 2.2 + (s.marketIds.length || 1) * 18);
-          s.resources.gold += netGoldRate * gameDaysDelta;
+
+          // Real economic production & upkeep (replaces old flat passive gold drip!)
+          const econ = this.computeForeignNationEconomy(s);
+          s.resources.gold = Math.max(-200, (s.resources.gold || 0) + econ.goldNet * gameDaysDelta);
+          s.resources.food = Math.max(0, Math.min(econ.foodCap, (s.resources.food || 0) + econ.foodNet * gameDaysDelta));
+          s.resources.foodCap = econ.foodCap;
+          s.resources.popCap = econ.popCap;
+          s.population = econ.popCount;
+
+          // Daily Utility AI re-evaluation (staggered per nation)
+          if (s.ai.lastEvalDay < world.time.totalDays) {
+            this.evaluateNationUtilityAI(s, econ);
+            // Perimeter wall blueprint & incremental wall/gate construction
+            if (world.time.totalDays >= 10 && s.ai.lastWallDay < world.time.totalDays) {
+              s.ai.lastWallDay = world.time.totalDays;
+              for (const city of (s.cities || [])) {
+                if (econ.activeBuildings >= 7 || s.ai.scores.defense >= 0.42) {
+                  this.planAndBuildCityPerimeterWall(s, city, myBit);
+                }
+              }
+            }
+          }
+
           s.buildCooldownDays -= gameDaysDelta;
           if (s.buildCooldownDays > 0) continue;
-          s.buildCooldownDays = 1.15 + Math.random() * 0.9;
+          s.buildCooldownDays = 1.1 + Math.random() * 0.9;
 
-          const bCount = s.buildingIds.length;
-          if (bCount >= (s.maxBuildings || 85) || s.resources.gold < 90) continue;
+          const bCount = (s.buildingIds || []).length;
+          if (bCount >= (s.maxBuildings || 110) || s.resources.gold < 75) continue;
 
-          // Prioritize missing or needed expansion buildings
-          const types = ['machiya', 'suiden', 'machiya', 'komegura', 'ichiba', 'heisha', 'kajiba', 'yagura', 'machiya', 'suiden'];
-          const pickType = popCount >= s.resources.popCap - 2
-            ? 'machiya'
-            : types[bCount % types.length];
-          const def = BUILDINGS[pickType];
-          if (!def || s.resources.gold < def.cost + 40) continue;
-
-          // Find flat buildable lot near nation center strictly NOT inside another nation's territory
-          let placed = false;
-          for (let attempt = 0; attempt < 24 && !placed; attempt++) {
-            const ang = Math.random() * Math.PI * 2;
-            const r = 7 + Math.random() * 22;
-            const gx = Math.max(3, Math.min(MAP_SIZE - def.w - 3, Math.floor(s.cx + Math.cos(ang) * r)));
-            const gz = Math.max(3, Math.min(MAP_SIZE - def.h - 3, Math.floor(s.cz + Math.sin(ang) * r)));
-            // Keep outside player's immediate capital radius
-            if (world.capitalPos && Math.hypot(gx - world.capitalPos.x, gz - world.capitalPos.z) < 48) continue;
-
-            let baseH = -1;
-            let ok = true;
-            for (let dz = 0; dz < def.h && ok; dz++) {
-              for (let dx = 0; dx < def.w && ok; dx++) {
-                const tx = gx + dx, tz = gz + dz;
-                const idx = tz * MAP_SIZE + tx;
-                if (world.buildable[idx] === 0 || world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
-                  ok = false;
-                  break;
-                }
-                if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
-                  ok = false;
-                  break;
-                }
-                if (baseH < 0) baseH = world.height[idx];
-                else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
-              }
+          // Multi-city founding: expand with a brand new Kanga office when Utility AI favors expansion!
+          if (s.ai.stance === 'expand' && (s.cities || []).length < 5
+            && world.time.totalDays >= (s.ai.lastExpandDay || 0) + 6
+            && s.resources.gold >= (BUILDINGS.kanga?.cost || 250) + 80) {
+            if (this.tryFoundNewKangaCity(s, myBit)) {
+              this.recomputeTerritories();
+              continue;
             }
-            if (!ok) continue;
-
-            s.resources.gold -= def.cost;
-            for (let dz = 0; dz < def.h; dz++) {
-              for (let dx = 0; dx < def.w; dx++) {
-                const idx = (gz + dz) * MAP_SIZE + (gx + dx);
-                if (world.biome[idx] === BIOME.FOREST) world.biome[idx] = BIOME.PLAINS;
-              }
-            }
-            const bid = world.buildings.length;
-            const reqDays = Math.max(1.0, def.days || 2.0);
-            const fb = {
-              id: bid,
-              type: pickType,
-              gx, gz, w: def.w, h: def.h, rot: 0, baseY: elevToWorldY(baseH),
-              waterBonus: false,
-              state: 'BUILDING',
-              progressDays: 0,
-              requiredDays: reqDays,
-              reqBuilders: def.builders || 2,
-              assignedBuilders: 1,
-              hp: def.maxHp,
-              maxHp: def.maxHp,
-              assignedWorkers: def.jobSlots || 0,
-              isForeign: true,
-              nationId: s.id,
-              nationName: s.name,
-              tierName: s.tier,
-              meshGroup: null
-            };
-            world.buildings.push(fb);
-            s.buildingIds.push(bid);
-            s.buildingCount = s.buildingIds.length;
-            for (let dz = 0; dz < def.h; dz++) {
-              for (let dx = 0; dx < def.w; dx++) {
-                world.buildingGrid[(gz + dz) * MAP_SIZE + (gx + dx)] = bid;
-              }
-            }
-
-            // Connect short street stub toward center
-            const stepX = gx < s.cx ? 1 : -1;
-            const stepZ = gz < s.cz ? 1 : -1;
-            for (let sLen = 1; sLen <= 5; sLen++) {
-              const rx = gx + stepX * sLen;
-              const rz = gz + (sLen > 2 ? stepZ : 0);
-              if (rx > 1 && rz > 1 && rx < MAP_SIZE - 1 && rz < MAP_SIZE - 1) {
-                const rIdx = rz * MAP_SIZE + rx;
-                if (world.buildable[rIdx] === 1 && world.buildingGrid[rIdx] === -1 && world.infra[rIdx] === 0) {
-                  world.infra[rIdx] = 1;
-                }
-              }
-            }
-            world.terrainDirty = true;
-
-            // Spawn foreign workers / residents for new machiya or workplace
-            if ((pickType === 'machiya' || def.jobSlots > 0) && s.citizenIds.length < s.resources.popCap) {
-              const addN = pickType === 'machiya' ? 2 : 1;
-              for (let k = 0; k < addN; k++) {
-                const pos = findNearestPassableLand(world, gx + 0.5, gz + def.h + 1, 10);
-                const cid = world.citizens.length;
-                const prof = def.jobType || (k === 0 ? 'farmer' : 'merchant');
-                const fHp = rollCitizenHp();
-                world.citizens.push({
-                  id: cid,
-                  name: generateEuropeanName(),
-                  prof,
-                  noWorkplaceDays: 0,
-                  isCongested: false,
-                  isRioter: false,
-                  incapacitated: false,
-                  incapDays: 0,
-                  leanWall: false,
-                  isForeign: true,
-                  nationId: s.id,
-                  nationName: s.name,
-                  nationTier: s.tier,
-                  anchorX: s.cx,
-                  anchorZ: s.cz,
-                  x: pos.x,
-                  z: pos.z,
-                  targetBuildingId: -1,
-                  homeBuildingId: pickType === 'machiya' ? bid : (s.homeIds?.[0] ?? -1),
-                  workBuildingId: def.jobSlots > 0 ? bid : (s.workIds?.[0] ?? -1),
-                  insideHome: false,
-                  hp: fHp,
-                  maxHp: fHp,
-                  homeHealAccumMins: 0,
-                  money: 40,
-                  shoppedToday: false,
-                  state: 'IDLE',
-                  waitTimer: Math.random() * 2,
-                  speed: 1.05,
-                  destLabel: s.name,
-                  path: [],
-                  pathGoalKey: '',
-                  stuckTimer: 0,
-                  lastCheckX: pos.x,
-                  lastCheckZ: pos.z,
-                  tempOrder: null,
-                  combatState: 'NONE',
-                  fleeing: false,
-                  combat: prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1, fHp) : null
-                });
-                s.citizenIds.push(cid);
-                s.population = s.citizenIds.length;
-                if (pickType === 'machiya') {
-                  if (!s.homeIds) s.homeIds = [];
-                  s.homeIds.push(bid);
-                }
-                if (def.jobSlots > 0) {
-                  if (!s.workIds) s.workIds = [];
-                  s.workIds.push(bid);
-                }
-              }
-            }
-            this.recomputeTerritories();
-            placed = true;
           }
+
+          // Choose building type strictly from Utility AI stance & real needs (NO fixed rotation!)
+          let pickType = 'machiya';
+          if (s.ai.stance === 'recover' || econ.foodNet < 2) {
+            pickType = (s.resources.food >= econ.foodCap - 120) ? 'komegura' : 'suiden';
+          } else if (econ.popCount >= econ.popCap - 3) {
+            pickType = (s.resources.gold >= 260 && BUILDINGS.machiya_m) ? 'machiya_m' : 'machiya';
+          } else if (s.ai.stance === 'fortify') {
+            pickType = econ.towers < (s.cities || []).length * 2 ? 'yagura' : 'heisha';
+          } else if (s.ai.stance === 'conquest') {
+            pickType = econ.barracks < (s.cities || []).length + 1 ? 'heisha' : (Math.random() < 0.5 ? 'kajiba' : 'yagura');
+          } else {
+            // Prosper / economy focus
+            if (econ.markets < (s.cities || []).length) pickType = 'ichiba';
+            else if (econ.farms < econ.markets * 2 + 2) pickType = 'suiden';
+            else if (s.resources.food >= econ.foodCap - 150) pickType = 'komegura';
+            else pickType = Math.random() < 0.45 ? 'machiya' : (Math.random() < 0.65 ? 'kajiba' : 'kyakukan');
+          }
+          const def = BUILDINGS[pickType];
+          if (!def || s.resources.gold < def.cost + 35) continue;
+
+          // Pick least crowded city hub in this nation for zoned placement
+          const city = (s.cities || [])[Math.floor(Math.random() * Math.max(1, (s.cities || []).length))]
+            || { cx: s.cx, cz: s.cz };
+          const site = this.findZoneBuildSite(s, city, pickType, myBit);
+          if (!site) {
+            // Local lot saturated -> fallback attempt to found a new satellite kanga city!
+            if ((s.cities || []).length < 5 && s.resources.gold >= (BUILDINGS.kanga?.cost || 250) + 80) {
+              this.tryFoundNewKangaCity(s, myBit);
+              this.recomputeTerritories();
+            }
+            continue;
+          }
+
+          s.resources.gold -= def.cost;
+          const fb = this.spawnForeignBuildingRecord(s, pickType, site.gx, site.gz, site.baseH, 0, { state: 'BUILDING' });
+          if (!fb) continue;
+          const bid = fb.id;
+          this.laySimpleRoadLine(site.gx + def.w * 0.5, site.gz + def.h * 0.5, city.cx, city.cz, 6);
+
+          // Spawn foreign workers / residents for new housing or workplace
+          if ((pickType === 'machiya' || pickType === 'machiya_m' || def.jobSlots > 0) && s.citizenIds.length < s.resources.popCap) {
+            const addN = (pickType === 'machiya' || pickType === 'machiya_m') ? 2 : 1;
+            for (let k = 0; k < addN; k++) {
+              const pos = findNearestPassableLand(world, site.gx + 0.5, site.gz + def.h + 1, 10);
+              const cid = world.citizens.length;
+              const prof = def.jobType || (k === 0 ? 'farmer' : 'merchant');
+              const fHp = rollCitizenHp();
+              world.citizens.push({
+                id: cid,
+                name: generateEuropeanName(),
+                prof,
+                noWorkplaceDays: 0,
+                isCongested: false,
+                isRioter: false,
+                incapacitated: false,
+                incapDays: 0,
+                leanWall: false,
+                isForeign: true,
+                nationId: s.id,
+                nationName: s.name,
+                nationTier: s.tier,
+                anchorX: city.cx,
+                anchorZ: city.cz,
+                x: pos.x,
+                z: pos.z,
+                targetBuildingId: -1,
+                homeBuildingId: (pickType === 'machiya' || pickType === 'machiya_m') ? bid : (s.homeIds?.[0] ?? -1),
+                workBuildingId: def.jobSlots > 0 ? bid : (s.workIds?.[0] ?? -1),
+                insideHome: false,
+                hp: fHp,
+                maxHp: fHp,
+                homeHealAccumMins: 0,
+                money: 40,
+                shoppedToday: false,
+                state: 'IDLE',
+                waitTimer: Math.random() * 2,
+                speed: 1.05,
+                destLabel: s.name,
+                path: [],
+                pathGoalKey: '',
+                stuckTimer: 0,
+                lastCheckX: pos.x,
+                lastCheckZ: pos.z,
+                tempOrder: null,
+                combatState: 'NONE',
+                fleeing: false,
+                combat: prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1, fHp) : null
+              });
+              s.citizenIds.push(cid);
+              s.population = s.citizenIds.length;
+              if (pickType === 'machiya' || pickType === 'machiya_m') s.homeIds.push(bid);
+              if (def.jobSlots > 0) s.workIds.push(bid);
+            }
+          }
+          this.recomputeTerritories();
         }
       }
 
@@ -10911,8 +11828,14 @@
                   capJustFinished = true;
                 }
                 if (b.type === 'kanga') {
-                  world.territoryRadius = this.getGovernableRadius();
-                  this.ui.showNotice(`役所の竣工により統治可能範囲が半径 ${world.territoryRadius} マスへ拡大しました`);
+                  const pKangaNum = world.buildings.filter((kb) => !kb.isForeign && kb.type === 'kanga' && kb.state === 'ACTIVE').length + 1;
+                  if (!b.cityLabel) b.cityLabel = `第${pKangaNum}都市・郡衙`;
+                  b._labelKey = '__force_refresh__';
+                  world._nameplatesDirty = true;
+                  world.territoryDirty = true;
+                  this.getGovernableRadius();
+                  this.recomputeTerritories();
+                  this.ui.showNotice(`役所の竣工により新都市拠点「${b.cityLabel}」（周囲半径18マスの統治圏）が開設されました！`);
                 }
                 if (b.type === 'yagura') {
                   // No.31: Halved base watchtower vision (19->10), scales +2/3 at Lv2/Lv3
@@ -10992,6 +11915,7 @@
           this.pathsComputedThisFrame = 0;
           this.updateDiplomaticMissions(simDt);
           this.updateForeignEnvoys(simDt, gameDaysDelta);
+          this.updateForeignExpeditions(simDt);
           this.updateRevolts(simDt, gameDaysDelta);
           if (world.gameOver) return;
           this.updateBandits(simDt);
@@ -15301,6 +16225,7 @@
         this.banditSprites = [];
         this.rebelSprites = [];
         this.foreignEnvoySprites = [];
+        this.foreignExpeditionSprites = [];
 
         this.migrantGroup = new THREE.Group();
         this.scene.add(this.migrantGroup);
@@ -16487,23 +17412,24 @@
           );
           flagBanner.position.set(wSpan * 0.36 + 0.75, 4.65, dSpan * 0.36);
           finGroup.add(flagBanner);
+          group.userData.flagBannerMesh = flagBanner;
 
-          // Overhead Billboard Flag + Relation-Colored Nameplate Sprite
+          // Overhead Billboard Flag + GOLD-Framed Large Nameplate Sprite (皇城 = 本拠地)
           const initColor = !b.isForeign ? '#2f7de1' : (b.relation !== undefined && b.relation <= 30 ? '#d93829' : '#14161a');
           const initName = b.isForeign ? (b.nationName || '他国') : (this.world.nationName || b.nationName || '大皇朝');
-          const plateTex = this.atlas.makeCapitalNameplateTexture(initName, flagCfg, initColor);
+          const plateTex = this.atlas.makeCapitalNameplateTexture(initName, flagCfg, initColor, { isCapital: true, frameColor: '#d4af37' });
           const plateMat = new THREE.SpriteMaterial({
             map: plateTex,
             transparent: true,
             depthTest: false
           });
           const plateSprite = new THREE.Sprite(plateMat);
-          plateSprite.position.set(0, 8.8, 0);
-          plateSprite.scale.set(10.4, 3.9, 1);
-          plateSprite.renderOrder = 10;
+          plateSprite.position.set(0, 9.0, 0);
+          plateSprite.scale.set(11.0, 4.45, 1);
+          plateSprite.renderOrder = 11;
           group.add(plateSprite);
           group.userData.capitalLabelSprite = plateSprite;
-          b._labelKey = `${initName}_${initColor}_${flagCfg?.pattern || ''}_${flagCfg?.bg1 || ''}_${flagCfg?.symbol || ''}`;
+          b._labelKey = `CAP_${initName}_${initColor}_${flagCfg?.pattern || ''}_${flagCfg?.bg1 || ''}_${flagCfg?.symbol || ''}`;
         } else if (b.type === 'machiya') {
           // Small townhouse: dark timber base wainscot, plaster upper wall, noren curtain, overhanging gable & lattice
           const wainscot = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 0.65, dSpan * 0.76), timberMat);
@@ -16562,12 +17488,38 @@
           gatePorch.position.set(0, 1.98, dSpan * 0.42); finGroup.add(gatePorch);
           const crest = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.42, 0.14), goldMat);
           crest.position.set(0, 2.18, dSpan * 0.36); finGroup.add(crest);
-          if (b.isForeign) {
-            const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.07, 0.07, 3.8, 5), stoneMat);
-            pole.position.set(wSpan * 0.35, 2.3, dSpan * 0.35); finGroup.add(pole);
-            const flag = new THREE.Mesh(this.getCachedBoxGeo(0.85, 1.15, 0.1), m.foreignKangaFlag);
-            flag.position.set(wSpan * 0.35 + 0.42, 3.45, dSpan * 0.35); finGroup.add(flag);
-          }
+          // Roof Flagpole + 3D Flag Banner for every Kanga (役所・衛星都市拠点)
+          const kFlagCfg = b.flagConfig || this.world.playerFlag || { bg1: '#1d4d8f', bg2: '#d4af37', emblem: '#fcf7ec', pattern: 'circle' };
+          const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.07, 0.07, 3.6, 5), stoneMat);
+          pole.position.set(wSpan * 0.35, 2.2, dSpan * 0.35); finGroup.add(pole);
+          const flagBanner = new THREE.Mesh(
+            this.getCachedBoxGeo(1.05, 0.72, 0.08),
+            this.getCachedFlagBannerMat(kFlagCfg)
+          );
+          flagBanner.position.set(wSpan * 0.35 + 0.52, 3.65, dSpan * 0.35); finGroup.add(flagBanner);
+          group.userData.flagBannerMesh = flagBanner;
+
+          // Overhead Billboard Flag + Relation-Colored Frame Nameplate Sprite on every Kanga
+          const kColor = !b.isForeign ? '#2f7de1' : (b.relation !== undefined && b.relation <= 30 ? '#d93829' : '#14161a');
+          const kName = b.isForeign ? (b.nationName || '他国') : (this.world.nationName || b.nationName || '大皇朝');
+          const kSub = b.cityLabel || '郡衙・支庁';
+          const kPlateTex = this.atlas.makeCapitalNameplateTexture(kName, kFlagCfg, kColor, {
+            isCapital: false,
+            frameColor: kColor,
+            subLabel: kSub
+          });
+          const kPlateMat = new THREE.SpriteMaterial({
+            map: kPlateTex,
+            transparent: true,
+            depthTest: false
+          });
+          const kPlateSprite = new THREE.Sprite(kPlateMat);
+          kPlateSprite.position.set(0, 6.8, 0);
+          kPlateSprite.scale.set(8.6, 3.25, 1);
+          kPlateSprite.renderOrder = 10;
+          group.add(kPlateSprite);
+          group.userData.capitalLabelSprite = kPlateSprite;
+          b._labelKey = `KANGA_${kName}_${kColor}_${kSub}_${kFlagCfg?.pattern || ''}_${kFlagCfg?.bg1 || ''}_${kFlagCfg?.symbol || ''}`;
         } else if (b.type === 'kanjosho') {
           // Treasury Office: reinforced stone baseband, plaster upper walls, slate hip roof, gold ledger plaque
           const baseBand = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 0.68, dSpan * 0.76), stoneMat);
@@ -17980,6 +18932,39 @@
           }
         }
 
+        // Foreign Expedition Armies (AI-to-AI wars marching across the map)
+        const fExps = world.foreignExpeditions || [];
+        if (!this.foreignExpeditionSprites) this.foreignExpeditionSprites = [];
+        while (this.foreignExpeditionSprites.length < fExps.length) {
+          const army = this.createHumanoidModel('#9e2a2b', true);
+          this.banditGroup.add(army);
+          this.foreignExpeditionSprites.push(army);
+        }
+        for (let i = 0; i < this.foreignExpeditionSprites.length; i++) {
+          const hm = this.foreignExpeditionSprites[i];
+          if (i >= fExps.length) { hm.visible = false; continue; }
+          const ex = fExps[i];
+          const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ex.x)));
+          const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ex.z)));
+          const inFog = world.fogOfWar[gz * MAP_SIZE + gx] === 1;
+          if (ex.x < bnd.minX - 2 || ex.x > bnd.maxX + 2 || ex.z < bnd.minZ - 2 || ex.z > bnd.maxZ + 2 || inFog) {
+            hm.visible = false;
+            continue;
+          }
+          const gy = this.getActorGroundY(gx, gz);
+          const swing = ex._isMoving ? Math.sin(nowMs * 0.013 + i) * 0.45 : 0;
+          hm.visible = true;
+          hm.position.set(ex.x * TILE_SIZE, gy, ex.z * TILE_SIZE);
+          hm.rotation.y = ex.facingYaw || 0;
+          hm.scale.set(1.25, 1.25, 1.25);
+          if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
+          if (hm.userData.armL) { hm.userData.armL.rotation.x = -swing * 0.8; hm.userData.armR.rotation.x = swing * 0.8; }
+        }
+        if (world._nameplatesDirty && typeof sim !== 'undefined' && sim) {
+          world._nameplatesDirty = false;
+          this.refreshCapitalNameplates(sim);
+        }
+
         if (!selCitizenVisible) {
           this.citizenSelBox.visible = false;
           if (this.visionConeMesh) this.visionConeMesh.visible = false;
@@ -18174,11 +19159,12 @@
       refreshCapitalNameplates(sim) {
         const world = this.world;
         for (const b of world.buildings) {
-          if (b.state === 'DEMOLISHED' || b.type !== 'capital') continue;
+          if (b.state === 'DEMOLISHED' || (b.type !== 'capital' && b.type !== 'kanga')) continue;
           if (!b.meshGroup) this.createBuildingGroup(b);
           const sprite = b.meshGroup?.userData?.capitalLabelSprite;
           if (!sprite) continue;
 
+          const isCap = b.type === 'capital';
           let nation = 'SELF';
           let name = b.isForeign ? (b.nationName || '他国') : (world.nationName || b.nationName || '大皇朝');
           let flagCfg = b.isForeign ? (b.flagConfig || world.playerFlag) : (world.playerFlag || b.flagConfig);
@@ -18190,13 +19176,24 @@
             }
           }
           const colorHex = sim.getCapitalDisplayColor(nation);
-          const key = `${name}_${colorHex}_${flagCfg?.pattern || ''}_${flagCfg?.bg1 || ''}_${flagCfg?.symbol || ''}`;
+          const subLabel = isCap ? '' : (b.cityLabel || '郡衙・支庁');
+          const key = `${isCap ? 'CAP' : 'KANGA'}_${name}_${colorHex}_${subLabel}_${flagCfg?.pattern || ''}_${flagCfg?.bg1 || ''}_${flagCfg?.symbol || ''}`;
           if (b._labelKey !== key) {
             b._labelKey = key;
             const oldTex = sprite.material.map;
-            sprite.material.map = this.atlas.makeCapitalNameplateTexture(name, flagCfg, colorHex);
+            sprite.material.map = this.atlas.makeCapitalNameplateTexture(name, flagCfg, colorHex, {
+              isCapital: isCap,
+              frameColor: isCap ? '#d4af37' : colorHex,
+              subLabel
+            });
             sprite.material.needsUpdate = true;
             if (oldTex && oldTex.dispose) oldTex.dispose();
+            // Also keep the physical 3D flag banner synced after annexation/ownership transfer
+            if (b.meshGroup?.userData?.flagBannerMesh && flagCfg) {
+              b.meshGroup.userData.flagBannerMesh.material = this.getCachedFlagBannerMat(flagCfg);
+            }
+            sprite.scale.set(isCap ? 11.0 : 8.6, isCap ? 4.45 : 3.25, 1);
+            sprite.position.y = isCap ? 9.0 : 6.8;
           }
         }
       }
@@ -18239,6 +19236,7 @@
         clearPool(this.banditGroup, this.banditSprites);
         clearPool(this.banditGroup, this.rebelSprites);
         clearPool(this.banditGroup, this.foreignEnvoySprites);
+        clearPool(this.banditGroup, this.foreignExpeditionSprites || []);
         clearPool(this.migrantGroup, this.migrantSprites);
         clearPool(this.migrantGroup, this.alertSprites);
         clearPool(this.floatGroup, this.floatSprites);
@@ -22321,6 +23319,9 @@
           resources: clonePlain(w.resources),
           time: clonePlain(w.time),
           foreignSettlements: clonePlain(w.foreignSettlements),
+          foreignExpeditions: clonePlain(w.foreignExpeditions || []),
+          nextForeignExpeditionId: w.nextForeignExpeditionId || 1,
+          foreignDiplomacyDay: w.foreignDiplomacyDay || 0,
           buildings: cleanBuildings,
           citizens: clonePlain(w.citizens),
           infra: new Uint8Array(w.infra),
@@ -22422,6 +23423,9 @@
         buildings,
         citizens,
         foreignSettlements: clonePlain(st.foreignSettlements || []),
+        foreignExpeditions: clonePlain(st.foreignExpeditions || []),
+        nextForeignExpeditionId: st.nextForeignExpeditionId || 1,
+        foreignDiplomacyDay: st.foreignDiplomacyDay || 0,
         reachabilityDist: new Int32Array(total).fill(-1),
         fogReachabilityDist: new Int32Array(total).fill(-1),
         migrantGroups: clonePlain(st.migrantGroups || []),
