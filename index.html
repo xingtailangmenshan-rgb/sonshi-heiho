@@ -3040,6 +3040,7 @@
             <div id="diploActiveMissionWrap" style="display:none;flex-direction:column;gap:6px;border-top:1px solid var(--border-sumi);padding-top:8px;">
               <div class="report-row"><span>派遣中の使者</span><span id="diploActiveMissionText" style="color:var(--gold);">-</span></div>
               <button type="button" class="btn-sumi btn-gold" id="btnOpenActiveNeg" style="display:none;">到着済み：交渉を開始する</button>
+              <button type="button" class="btn-sumi btn-cinnabar" id="btnAbortDiplomacyMission" style="display:none;">中止（役人を派遣）</button>
             </div>
           </div>
         </div>
@@ -3373,10 +3374,10 @@
         suntzu: '「凡そ絶澗・天井・天牢…必ずこれを去れ」— 堅固なる橋梁こそが分断された地勢を結ぶ要となる。'
       },
       ichiba: {
-        id: 'ichiba', name: '市場（座）', category: 'commerce', w: 3, h: 3,
+        id: 'ichiba', name: '市場（座）', category: 'commerce', w: 4, h: 4,
         cost: 110, days: 2.7, builders: 3, jobType: 'merchant', jobSlots: 5,
         goldDay: 36, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 160,
-        desc: '商人が勤務し同時に10人まで住民が買い物に訪れる交易の要所。外交相手国への米輸出や商業税収も生む。',
+        desc: '4×4区画に色鮮やかな屋台が軒を連ねる交易の要所。商人が勤務し同時に10人まで住民が買い物に訪れる。外交相手国への米輸出や商業税収も生む。',
         suntzu: '「国に貧しきは遠輸を以てなり」— 自領内の活発な商業と計画的な交易が兵站を支える。'
       },
       komegura: {
@@ -3831,6 +3832,21 @@
         };
         this.textures.road = this.textures.roadAuto.cross;
 
+        // Matching stone step texture for auto-stairs (uses exact roadAuto stone palette)
+        this.textures.roadStair = this.makeCanvasTexture(16, 16, (ctx) => {
+          ctx.fillStyle = '#857e70'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#928b7c';
+          ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 2, 6, 5);
+          ctx.fillRect(2, 9, 5, 6); ctx.fillRect(9, 9, 6, 5);
+          ctx.fillStyle = '#7a7466';
+          ctx.fillRect(0, 7, 16, 2); ctx.fillRect(7, 0, 2, 16);
+          ctx.fillStyle = '#b4ab98';
+          ctx.fillRect(0, 0, 16, 1); ctx.fillRect(0, 15, 16, 1);
+          ctx.fillStyle = '#9e9788';
+          ctx.fillRect(2, 2, 3, 2); ctx.fillRect(10, 3, 3, 2);
+          ctx.fillRect(3, 10, 2, 2); ctx.fillRect(11, 10, 3, 2);
+        });
+
         // Bridge weathered cedar & stone deck texture
         this.textures.bridgeDeck = this.makeCanvasTexture(16, 16, (ctx) => {
           ctx.fillStyle = '#6f553b'; ctx.fillRect(0, 0, 16, 16);
@@ -3900,6 +3916,56 @@
           ctx.fillStyle = '#36543a'; ctx.fillRect(3, 2, 10, 9);
           ctx.fillStyle = '#4a6e4c'; ctx.fillRect(5, 1, 6, 5);
         });
+
+        // Market (4x4) Pixel-Art Plaza, Wooden Stall Goods & Striped Canopy Textures
+        this.textures.marketSquare = this.makeCanvasTexture(16, 16, (ctx) => {
+          ctx.fillStyle = '#8b7f6b'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#9c8f79';
+          ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 1, 6, 6);
+          ctx.fillRect(1, 9, 6, 6); ctx.fillRect(9, 9, 6, 6);
+          ctx.fillStyle = '#756a58';
+          ctx.fillRect(0, 7, 16, 2); ctx.fillRect(7, 0, 2, 16);
+          ctx.fillStyle = '#aba08b';
+          ctx.fillRect(2, 2, 3, 2); ctx.fillRect(10, 10, 3, 2);
+        }, 2, 2);
+
+        this.textures.marketProduce = this.makeCanvasTexture(16, 16, (ctx) => {
+          // Timber counter base + warm front apron + colorful produce/wares trays on top
+          ctx.fillStyle = '#6c4d32'; ctx.fillRect(0, 0, 16, 16);
+          ctx.fillStyle = '#876240'; ctx.fillRect(1, 6, 14, 9);
+          ctx.fillStyle = '#523823';
+          ctx.fillRect(0, 6, 16, 1); ctx.fillRect(0, 14, 16, 2);
+          ctx.fillRect(5, 7, 1, 7); ctx.fillRect(10, 7, 1, 7);
+          // Top half: produce & goods baskets (rice, citrus, jade herbs, pottery, silk bolts)
+          ctx.fillStyle = '#f2e8cc'; ctx.fillRect(1, 1, 4, 4); // rice sack
+          ctx.fillStyle = '#d96b27'; ctx.fillRect(6, 1, 4, 4); // persimmons/spices
+          ctx.fillStyle = '#4e8a4a'; ctx.fillRect(11, 1, 4, 4); // tea/greens
+          ctx.fillStyle = '#d4af37'; ctx.fillRect(2, 2, 2, 2);
+          ctx.fillStyle = '#e89d42'; ctx.fillRect(7, 2, 2, 2);
+          ctx.fillStyle = '#72b068'; ctx.fillRect(12, 2, 2, 2);
+          // Front cloth banner accent
+          ctx.fillStyle = '#d8cbb0'; ctx.fillRect(2, 8, 12, 4);
+          ctx.fillStyle = '#9c3a2e'; ctx.fillRect(3, 9, 3, 2); ctx.fillRect(10, 9, 3, 2);
+        });
+
+        const awningPalettes = [
+          ['#9c3a2e', '#f2e5cb', '#6e231b'], // Crimson & Cream
+          ['#2c5578', '#edf2f7', '#1b3852'], // Indigo & Ivory
+          ['#c78d32', '#f7ebd0', '#8f6019'], // Ochre Gold & Linen
+          ['#3a6e4c', '#eef3e3', '#234730']  // Jade & Cream
+        ];
+        this.textures.marketAwnings = awningPalettes.map(([c1, c2, trim]) =>
+          this.makeCanvasTexture(16, 16, (ctx) => {
+            ctx.fillStyle = c1; ctx.fillRect(0, 0, 16, 16);
+            ctx.fillStyle = c2;
+            ctx.fillRect(3, 0, 3, 16);
+            ctx.fillRect(9, 0, 3, 16);
+            ctx.fillStyle = trim;
+            ctx.fillRect(0, 13, 16, 3);
+            ctx.fillStyle = '#fff9ec';
+            ctx.fillRect(0, 0, 16, 1);
+          })
+        );
 
         // 5 Profession Pixel-Art Character Sprites (16x24 transparent PNG-like CanvasTextures)
         this.textures.citizens = {};
@@ -7220,7 +7286,7 @@
         const nation = world.foreignSettlements.find((s) => s.id === nationId && s.discovered);
         if (!nation) return { ok: false, reason: '発見済みの対象国を選択してください' };
         if (!nation.reachable) return { ok: false, reason: '陸路で到達できない国には潜伏できません' };
-        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && c.scoutMissionId === -1 && c.spyMissionId === undefined);
+        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.scoutMissionId === -1 && c.spyMissionId === undefined);
         const take = Math.max(1, Math.min(avail.length, Math.floor(count || 1)));
         if (avail.length === 0) return { ok: false, reason: '派遣可能な待機兵士がいません' };
 
@@ -8327,7 +8393,7 @@
 
         const playerCitizens = world.citizens.filter((c) => !c.isForeign);
 
-        // Assign strictly up to building popCap per active machiya; rest are unhoused (-1)
+        // Pass 0: Keep currently housed citizens up to popCap; assign unhoused citizens AFTER Pass 2 so job wages are current
         const homeOccupancy = new Map();
         for (const h of homes) homeOccupancy.set(h.id, 0);
         for (const c of playerCitizens) {
@@ -8341,20 +8407,6 @@
               c.insideHome = false;
             }
           }
-        }
-        for (const c of playerCitizens) {
-          if (c.homeBuildingId === -1 && (!c.evictedUntilDay || world.time.totalDays >= c.evictedUntilDay)) {
-            for (const h of homes) {
-              const occ = homeOccupancy.get(h.id);
-              const cap = homeCapMap.get(h.id) || 5;
-              if (occ < cap) {
-                c.homeBuildingId = h.id;
-                homeOccupancy.set(h.id, occ + 1);
-                break;
-              }
-            }
-          }
-          if (c.homeBuildingId === -1) c.insideHome = false;
         }
 
         const workPool = [];
@@ -8376,7 +8428,7 @@
         for (let i = 0; i < playerCitizens.length; i++) {
           const c = playerCitizens[i];
 
-          if (c.missionId) {
+          if (c.missionId || c.abortCourier || (c.scoutMissionId && c.scoutMissionId !== -1) || c.spyMissionId !== undefined) {
             if (c.workBuildingId !== -1) {
               const kept = removeWorkSlotFor(c.workBuildingId, c.prof);
               if (kept) kept.assignedWorkers++;
@@ -8491,6 +8543,32 @@
             c.targetBuildingId = -1;
             if (!c.tempOrder && (c.state === 'TO_BUILD' || c.state === 'BUILDING')) c.state = 'IDLE';
           }
+        }
+
+        // Pass 4: Assign vacant machiya housing ONLY if citizen can afford 3 consecutive days of rent
+        // Pattern A: savings + 3 days of income >= 3 * rent; Pattern B: daily wage >= daily rent
+        const dailyRent = this.getResidentTaxPerPerson();
+        const canAffordRent3Days = (cit) => {
+          if (dailyRent <= 0) return true;
+          const dailyIncome = Math.max(0, Math.round((world.economy.wages && world.economy.wages[cit.prof]) || 0));
+          if (dailyIncome >= dailyRent) return true;
+          return (cit.money || 0) + dailyIncome * 3 >= dailyRent * 3;
+        };
+        for (const c of playerCitizens) {
+          if (c.homeBuildingId === -1 && (!c.evictedUntilDay || world.time.totalDays >= c.evictedUntilDay)) {
+            if (canAffordRent3Days(c)) {
+              for (const h of homes) {
+                const occ = homeOccupancy.get(h.id);
+                const cap = homeCapMap.get(h.id) || 5;
+                if (occ < cap) {
+                  c.homeBuildingId = h.id;
+                  homeOccupancy.set(h.id, occ + 1);
+                  break;
+                }
+              }
+            }
+          }
+          if (c.homeBuildingId === -1) c.insideHome = false;
         }
       }
 
@@ -8875,6 +8953,21 @@
         if (causeLabel && !dead.isForeign) {
           this.spawnFloatingText(dead.x, dead.z, causeLabel, '#ff5c5c');
         }
+        if (dead.abortCourier) {
+          const { kind, missionId } = dead.abortCourier;
+          const m = kind === 'diplomacy'
+            ? (this.world.diplomacy?.missions || []).find((ms) => ms.id === missionId)
+            : kind === 'scout'
+            ? (this.world.scoutMissions || []).find((ms) => ms.id === missionId)
+            : (this.world.spyMissions || []).find((ms) => ms.id === missionId);
+          if (m && m.abortCourierId === dead.id) {
+            m.abortCourierId = null;
+          }
+          if (this.ui?.showNotice) {
+            this.ui.showNotice(`【伝令失敗】中止命令を運んでいた役人が${causeLabel ? `（${causeLabel}）` : '途上で'}倒れました（再度中止を命じられます）`);
+          }
+          if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
+        }
         return true;
       }
 
@@ -9248,7 +9341,7 @@
 
       getAvailableScoutSoldiers() {
         return this.world.citizens.filter(
-          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && (!c.scoutMissionId || c.scoutMissionId === -1) && c.hp > 0
+          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.spyMissionId === undefined && (!c.scoutMissionId || c.scoutMissionId === -1) && c.hp > 0
         );
       }
 
@@ -10099,6 +10192,7 @@
           this.updateBandits(simDt);
           this.updateScoutMissions(simDt, gameDaysDelta);
           this.updateSpyMissions(simDt);
+          this.updateAbortCouriers(simDt);
           this.updateCitizens(simDt);
           this.updateMigrants(simDt);
           this.updateForestStealthAndWatchtowers(simDt);
@@ -10517,6 +10611,7 @@
       updateMigrants(simDt) {
         const world = this.world;
         for (const g of world.migrantGroups) {
+          g._isMoving = false;
           if (g.state === 'DONE') continue;
           if (g.state === 'APPROACHING') {
             const dist = Math.hypot(g.targetX - g.x, g.targetZ - g.z);
@@ -10700,8 +10795,8 @@
       }
 
       getAvailableEnvoyPersonnel() {
-        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.tempOrder);
-        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.tempOrder);
+        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined);
+        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined);
         return { officials, soldiers };
       }
 
@@ -10849,6 +10944,225 @@
               this.ui.showNotice(`【外交】${nation ? nation.name : '相手国'}への使者団が帰還しました`);
             }
           }
+        }
+      }
+
+      isAbortCourierActive(courierId) {
+        if (!courierId) return false;
+        return this.world.citizens.some(
+          (c) => c.id === courierId && !c.isForeign && (c.hp === undefined || c.hp > 0) && Boolean(c.abortCourier)
+        );
+      }
+
+      getAvailableAbortOfficial() {
+        return this.world.citizens.find(
+          (c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder &&
+            (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && (c.hp === undefined || c.hp > 0)
+        ) || null;
+      }
+
+      getMissionCenterPos(kind, mission) {
+        if (!mission) return null;
+        const world = this.world;
+        const alive = [];
+        for (const id of (mission.memberIds || [])) {
+          const mc = world.citizens.find((c) => c.id === id && !c.isForeign && (c.hp === undefined || c.hp > 0));
+          if (mc) alive.push(mc);
+        }
+        if (kind === 'scout') {
+          const leader = alive.find((c) => c.id === mission.leaderId) || alive[0];
+          if (leader) return { x: leader.x, z: leader.z };
+          if (mission.originX !== undefined) return { x: mission.originX, z: mission.originZ };
+        }
+        if (alive.length > 0) {
+          let sx = 0, sz = 0;
+          for (const mc of alive) { sx += mc.x; sz += mc.z; }
+          return { x: sx / alive.length, z: sz / alive.length };
+        }
+        if (kind === 'diplomacy' && mission.targetX !== undefined) {
+          return { x: mission.targetX, z: mission.targetZ };
+        }
+        if (kind === 'spy') {
+          const nation = world.foreignSettlements.find((s) => s.id === mission.nationId);
+          if (nation) return { x: nation.cx + 0.5, z: nation.cz + 0.5 };
+        }
+        return null;
+      }
+
+      dispatchMissionAbort(kind, missionId) {
+        const world = this.world;
+        let mission = null;
+        if (kind === 'diplomacy') {
+          mission = (world.diplomacy?.missions || []).find(
+            (m) => m.id === missionId && m.state !== 'RETURNING' && m.state !== 'DONE'
+          );
+        } else if (kind === 'scout') {
+          mission = (world.scoutMissions || []).find((m) => m.id === missionId && m.state !== 'RETURNING');
+        } else if (kind === 'spy') {
+          mission = (world.spyMissions || []).find((m) => m.id === missionId && m.state === 'INFILTRATING');
+        }
+        if (!mission) {
+          return { ok: false, reason: '中止できる進行中の任務がありません' };
+        }
+        if (this.isAbortCourierActive(mission.abortCourierId)) {
+          return { ok: false, reason: '既に中止命令を運ぶ役人が向かっています' };
+        }
+        const official = this.getAvailableAbortOfficial();
+        if (!official) {
+          return { ok: false, reason: '伝令として派遣できる待機中の役人がいません' };
+        }
+
+        const targetPos = this.getMissionCenterPos(kind, mission);
+        if (!targetPos) {
+          return { ok: false, reason: '部隊の現在位置を特定できませんでした' };
+        }
+
+        official.abortCourier = { kind, missionId };
+        official.insideHome = false;
+        official.tempOrder = null;
+        official.fleeing = false;
+        official.fleeTimer = 0;
+        const gPath = this.findGlobalLongPath(official.x, official.z, targetPos.x, targetPos.z, 26000);
+        official.path = (gPath && gPath.length > 0) ? gPath : [];
+        official.pathGoalKey = `abort_${kind}_${missionId}_${Math.floor(targetPos.x)}_${Math.floor(targetPos.z)}`;
+        official._abortGoalX = targetPos.x;
+        official._abortGoalZ = targetPos.z;
+        official.state = 'ABORT_COURIER';
+        official.destLabel = kind === 'diplomacy'
+          ? '使節へ中止命令を伝達中'
+          : kind === 'scout'
+          ? `偵察隊#${mission.id}へ中止命令を伝達中`
+          : `潜伏隊#${mission.id}へ中止命令を伝達中`;
+        mission.abortCourierId = official.id;
+
+        if (this.audio?.playClack) this.audio.playClack();
+        if (this.ui?.showNotice) {
+          const label = kind === 'diplomacy' ? '使者団' : kind === 'scout' ? `偵察隊#${mission.id}` : `潜伏隊#${mission.id}`;
+          this.ui.showNotice(`【伝令派遣】役人が${label}へ中止命令を届けに向かいました`);
+        }
+        if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
+        return { ok: true, courierId: official.id };
+      }
+
+      updateAbortCouriers(simDt) {
+        const world = this.world;
+        for (let ci = world.citizens.length - 1; ci >= 0; ci--) {
+          const c = world.citizens[ci];
+          if (!c || c.isForeign || !c.abortCourier) continue;
+          const { kind, missionId } = c.abortCourier;
+          const mission = kind === 'diplomacy'
+            ? (world.diplomacy?.missions || []).find((m) => m.id === missionId)
+            : kind === 'scout'
+            ? (world.scoutMissions || []).find((m) => m.id === missionId)
+            : (world.spyMissions || []).find((m) => m.id === missionId);
+
+          const alreadyReturning = !mission ||
+            (kind === 'diplomacy' && (mission.state === 'RETURNING' || mission.state === 'DONE')) ||
+            (kind === 'scout' && mission.state === 'RETURNING') ||
+            (kind === 'spy' && mission.state !== 'INFILTRATING');
+
+          if (alreadyReturning) {
+            if (mission && mission.abortCourierId === c.id) mission.abortCourierId = null;
+            c.abortCourier = null;
+            c.state = 'IDLE';
+            c.path = [];
+            c.pathGoalKey = '';
+            c.destLabel = '任務終了につき帰還';
+            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
+            continue;
+          }
+
+          this.revealFogCircle(c.x, c.z, 6);
+          const targetPos = this.getMissionCenterPos(kind, mission);
+          if (!targetPos) {
+            if (mission.abortCourierId === c.id) mission.abortCourierId = null;
+            c.abortCourier = null;
+            c.state = 'IDLE';
+            c.path = [];
+            c.pathGoalKey = '';
+            c.destLabel = '対象部隊不在につき帰還';
+            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
+            continue;
+          }
+
+          const dist = Math.hypot(targetPos.x - c.x, targetPos.z - c.z);
+          if (dist <= 2.4) {
+            mission.abortCourierId = null;
+            c.abortCourier = null;
+            c.state = 'IDLE';
+            c.path = [];
+            c.pathGoalKey = '';
+            c.destLabel = '中止伝達完了・帰還';
+
+            if (kind === 'diplomacy') {
+              mission.state = 'RETURNING';
+              if (world.diplomacy.activeNegotiation && world.diplomacy.activeNegotiation.missionId === mission.id) {
+                world.diplomacy.activeNegotiation = null;
+                if (this.ui?.onNegotiationAborted) this.ui.onNegotiationAborted(mission.id);
+              }
+              const retPath = this.findGlobalLongPath(targetPos.x, targetPos.z, mission.startX, mission.startZ, 26000) || [];
+              for (let mi = 0; mi < (mission.memberIds || []).length; mi++) {
+                const mc = world.citizens.find((cit) => cit.id === mission.memberIds[mi]);
+                if (mc) {
+                  mc.path = retPath.map((p) => ({ x: p.x + ((mi % 3) - 1) * 0.4, z: p.z }));
+                  mc.pathGoalKey = `envoy_ret_${mission.id}`;
+                  mc.state = 'ENVOY_RETURN';
+                  mc.destLabel = '中止命令により皇城へ帰還中';
+                }
+              }
+              if (this.ui?.showNotice) {
+                this.ui.showNotice('【外交中止】伝令が使者団に到達し、使節は皇城へ帰還を開始しました');
+              }
+            } else if (kind === 'scout') {
+              mission.state = 'RETURNING';
+              mission.subState = 'MARCHING';
+              for (const mid of (mission.memberIds || [])) {
+                const mc = world.citizens.find((cit) => cit.id === mid);
+                if (mc) {
+                  mc.path = [];
+                  mc.pathGoalKey = '';
+                  mc.destLabel = '中止命令により帰還中';
+                }
+              }
+              if (this.ui?.showNotice) {
+                this.ui.showNotice(`【偵察中止】伝令が偵察隊#${mission.id}に到達し、部隊は帰還を開始しました`);
+              }
+            } else if (kind === 'spy') {
+              mission.state = 'RETREATING';
+              for (const mid of (mission.memberIds || [])) {
+                const mc = world.citizens.find((cit) => cit.id === mid);
+                if (mc) {
+                  mc.path = [];
+                  mc.pathGoalKey = '';
+                  mc.destLabel = `${mission.nationName} 中止により撤収中`;
+                }
+              }
+              if (this.ui?.showNotice) {
+                this.ui.showNotice(`【潜伏中止】伝令が潜伏隊#${mission.id}に到達し、部隊は撤収・帰還を開始しました`);
+              }
+            }
+
+            if (this.audio?.playComplete) this.audio.playComplete();
+            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
+            continue;
+          }
+
+          c.insideHome = false;
+          c.fleeing = false;
+          c.state = 'ABORT_COURIER';
+          c.destLabel = kind === 'diplomacy'
+            ? '使節へ中止命令を伝達中'
+            : kind === 'scout'
+            ? `偵察隊#${mission.id}へ中止命令を伝達中`
+            : `潜伏隊#${mission.id}へ中止命令を伝達中`;
+          const goalDrift = Math.hypot((c._abortGoalX ?? targetPos.x) - targetPos.x, (c._abortGoalZ ?? targetPos.z) - targetPos.z);
+          if (!c.path || c.path.length === 0 || goalDrift > 4.5) {
+            c._abortGoalX = targetPos.x;
+            c._abortGoalZ = targetPos.z;
+            c.path = this.findGlobalLongPath(c.x, c.z, targetPos.x, targetPos.z, 26000) || [];
+            c.pathGoalKey = `abort_${kind}_${missionId}_${Math.floor(targetPos.x)}_${Math.floor(targetPos.z)}`;
+          }
+          this.moveAlongCachedPath(c, targetPos.x, targetPos.z, simDt, 1.55);
         }
       }
 
@@ -11504,8 +11818,8 @@
             }
           }
 
-          // Envoy & Scout missions are driven by their own dedicated controllers
-          if (c.missionId || (c.scoutMissionId && c.scoutMissionId !== -1)) {
+          // Envoy, Scout, Spy & Abort Courier missions are driven by their own dedicated controllers
+          if (c.missionId || c.abortCourier || (c.scoutMissionId && c.scoutMissionId !== -1) || c.spyMissionId !== undefined) {
             c.insideHome = false;
             continue;
           }
@@ -12845,11 +13159,11 @@
           ember: new THREE.MeshStandardMaterial({ color: 0xe06024, emissive: 0xe06024, emissiveIntensity: 1.5 }),
           yard: new THREE.MeshStandardMaterial({ color: 0x786c58, roughness: 0.95, flatShading: true }),
           log: new THREE.MeshStandardMaterial({ color: 0x9b764d, roughness: 0.9, flatShading: true }),
-          stalls: [
-            new THREE.MeshStandardMaterial({ color: 0x9c3a2e, roughness: 0.85, flatShading: true }),
-            new THREE.MeshStandardMaterial({ color: 0xc49545, roughness: 0.85, flatShading: true }),
-            new THREE.MeshStandardMaterial({ color: 0x3b6778, roughness: 0.85, flatShading: true })
-          ]
+          marketSquare: new THREE.MeshStandardMaterial({ map: this.atlas.textures.marketSquare, roughness: 0.92, flatShading: true }),
+          marketProduce: new THREE.MeshStandardMaterial({ map: this.atlas.textures.marketProduce, roughness: 0.86, flatShading: true }),
+          stalls: this.atlas.textures.marketAwnings.map((tex) =>
+            new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, flatShading: true })
+          )
         };
       }
 
@@ -13446,6 +13760,7 @@
         this.territoryBorderGroup = new THREE.Group();
         this.scene.add(this.territoryBorderGroup);
         this.governableBorderGroup = new THREE.Group();
+        this.governableBorderGroup.visible = false;
         this.scene.add(this.governableBorderGroup);
         this.territoryFillGroup = new THREE.Group();
         this.territoryFillGroup.visible = false;
@@ -13459,10 +13774,21 @@
         this._bellWaveGeo = new THREE.RingGeometry(0.90, 1.0, 48);
         this._bellWaveGeo.rotateX(-Math.PI / 2);
 
-        // Auto-placed stone stairs on 0.5-elevation road connections
+        // Auto-placed stone stairs on 0.5-elevation road connections (matching roadAuto stone texture)
         this.stairGroup = new THREE.Group();
         this.scene.add(this.stairGroup);
-        this._stairMat = new THREE.MeshStandardMaterial({ color: 0x9c9488, roughness: 0.88, flatShading: true });
+        this._stairMat = new THREE.MeshStandardMaterial({
+          map: this.atlas.textures.roadStair,
+          roughness: 0.88,
+          flatShading: true
+        });
+        this.attachFogShader(this._stairMat, 'road_stair');
+        this._stairCurbMat = new THREE.MeshStandardMaterial({
+          color: 0xa89f8c,
+          roughness: 0.86,
+          flatShading: true
+        });
+        this.attachFogShader(this._stairCurbMat, 'road_stair_curb');
         this._stairCacheKey = '';
 
         // Flying arrow projectiles for bow attacks
@@ -13687,9 +14013,10 @@
         ud.propScroll.visible = !isSoldier && (prof === 'official' || prof === 'envoy');
         ud.propPack.visible = !isSoldier && prof === 'merchant';
 
-        const isSword = isSoldier && weaponId === 'sword';
-        const isBow = isSoldier && (weaponId === 'short_bow' || weaponId === 'long_bow');
-        const isSpear = isSoldier && !isSword && !isBow;
+        const isUnarmed = !weaponId || weaponId === 'unarmed';
+        const isSword = isSoldier && !isUnarmed && weaponId === 'sword';
+        const isBow = isSoldier && !isUnarmed && (weaponId === 'short_bow' || weaponId === 'long_bow');
+        const isSpear = isSoldier && !isUnarmed && !isSword && !isBow;
 
         ud.scabbard.visible = isSword;
         ud.swordHand.visible = isSword && inCombat;
@@ -13852,13 +14179,30 @@
         while (this.stairGroup.children.length > 0) {
           this.stairGroup.remove(this.stairGroup.children.pop());
         }
-        const dirs = [[0, -1, 0], [1, 0, Math.PI * 0.5], [0, 1, Math.PI], [-1, 0, -Math.PI * 0.5]];
+        // Cardinal offsets (dx, dz); exact yaw so local +Z (tallest step s3) faces (dx, dz): atan2(dx, dz)
+        const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
         const stepH = (0.5 * ELEV_Y_SCALE) / 3;
         const stepD = TILE_SIZE / 3;
-        const stepW = TILE_SIZE * 0.78;
+        const stepW = TILE_SIZE;
         const g1 = this.getCachedBoxGeo(stepW, stepH, stepD);
         const g2 = this.getCachedBoxGeo(stepW, stepH * 2, stepD);
         const g3 = this.getCachedBoxGeo(stepW, stepH * 3, stepD);
+        const curbW = 0.14;
+        const cg1 = this.getCachedBoxGeo(curbW, stepH + 0.04, stepD);
+        const cg2 = this.getCachedBoxGeo(curbW, stepH * 2 + 0.04, stepD);
+        const cg3 = this.getCachedBoxGeo(curbW, stepH * 3 + 0.04, stepD);
+
+        const hasMatchingStair = (tx, tz, dx, dz, expectedH) => {
+          if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return false;
+          const ti = tz * MAP_SIZE + tx;
+          if (world.infra[ti] !== 1) return false;
+          if (Math.abs(world.height[ti] - expectedH) > 0.02) return false;
+          const nx = tx + dx, nz = tz + dz;
+          if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) return false;
+          const ni = nz * MAP_SIZE + nx;
+          if (world.infra[ni] !== 1 && world.infra[ni] !== 3) return false;
+          return Math.abs((world.height[ni] - expectedH) - 0.5) < 0.06;
+        };
 
         for (let z = minZ; z <= maxZ; z++) {
           for (let x = minX; x <= maxX; x++) {
@@ -13866,7 +14210,7 @@
             if (world.infra[idx] !== 1) continue;
             const myH = world.height[idx];
             const baseY = elevToWorldY(myH) + 0.04;
-            for (const [dx, dz, rotY] of dirs) {
+            for (const [dx, dz] of dirs) {
               const nx = x + dx, nz = z + dz;
               if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
               const nIdx = nz * MAP_SIZE + nx;
@@ -13881,8 +14225,27 @@
                 const s3 = new THREE.Mesh(g3, this._stairMat);
                 s3.position.set(0, stepH * 1.5, stepD);
                 st.add(s1, s2, s3);
-                st.position.set((x + 0.5) * TILE_SIZE + dx * 0.02, baseY, (z + 0.5) * TILE_SIZE + dz * 0.02);
-                st.rotation.y = rotY + Math.PI;
+
+                // Local +X maps to world (dz, 0, -dx), local -X maps to (-dz, 0, dx) under rotY = atan2(dx, dz)
+                const hasPosXNeighbor = hasMatchingStair(x + dz, z - dx, dx, dz, myH);
+                const hasNegXNeighbor = hasMatchingStair(x - dz, z + dx, dx, dz, myH);
+                if (!hasPosXNeighbor) {
+                  const cx = TILE_SIZE * 0.5 - curbW * 0.5;
+                  const c1 = new THREE.Mesh(cg1, this._stairCurbMat); c1.position.set(cx, stepH * 0.5 + 0.02, -stepD);
+                  const c2 = new THREE.Mesh(cg2, this._stairCurbMat); c2.position.set(cx, stepH + 0.02, 0);
+                  const c3 = new THREE.Mesh(cg3, this._stairCurbMat); c3.position.set(cx, stepH * 1.5 + 0.02, stepD);
+                  st.add(c1, c2, c3);
+                }
+                if (!hasNegXNeighbor) {
+                  const cx = -TILE_SIZE * 0.5 + curbW * 0.5;
+                  const c1 = new THREE.Mesh(cg1, this._stairCurbMat); c1.position.set(cx, stepH * 0.5 + 0.02, -stepD);
+                  const c2 = new THREE.Mesh(cg2, this._stairCurbMat); c2.position.set(cx, stepH + 0.02, 0);
+                  const c3 = new THREE.Mesh(cg3, this._stairCurbMat); c3.position.set(cx, stepH * 1.5 + 0.02, stepD);
+                  st.add(c1, c2, c3);
+                }
+
+                st.position.set((x + 0.5) * TILE_SIZE, baseY, (z + 0.5) * TILE_SIZE);
+                st.rotation.y = Math.atan2(dx, dz);
                 this.stairGroup.add(st);
               }
             }
@@ -14369,11 +14732,71 @@
             }
           }
         } else if (b.type === 'ichiba') {
-          const stallGeo = this.getCachedBoxGeo(1.5, 1.0, 1.5);
-          for (let i = 0; i < 3; i++) {
-            const stall = new THREE.Mesh(stallGeo, m.stalls[i]);
-            stall.position.set((i - 1) * 1.75, 0.9, (i % 2 === 0 ? -0.9 : 0.9));
-            finGroup.add(stall);
+          // 4x4 Bustling Market Plaza with 6 colorful striped-awning yatai stalls, produce counters, and paper lanterns
+          const plaza = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.14, dSpan * 0.94), m.marketSquare);
+          plaza.position.set(0, 0.43, 0);
+          plaza.receiveShadow = !this.isSoftwareGl;
+          finGroup.add(plaza);
+
+          // Central sign pillar & twin warm lanterns welcoming shoppers
+          const midPost = new THREE.Mesh(this.getCachedBoxGeo(0.22, 2.35, 0.22), scafMat);
+          midPost.position.set(0, 1.55, 0);
+          finGroup.add(midPost);
+          const signBoard = new THREE.Mesh(this.getCachedBoxGeo(1.05, 0.42, 0.14), m.gold);
+          signBoard.position.set(0, 2.48, 0);
+          finGroup.add(signBoard);
+          const cLantern = new THREE.Mesh(this.getCachedBoxGeo(0.32, 0.42, 0.32), m.lantern);
+          cLantern.position.set(0, 2.02, 0.28);
+          finGroup.add(cLantern);
+
+          // 6 yatai stalls framing the inner market avenue (North & South rows)
+          const stallLayout = [
+            { x: -2.25, z: -2.05, ry: 0,           matIdx: 0 },
+            { x:  0.00, z: -2.25, ry: 0,           matIdx: 1 },
+            { x:  2.25, z: -2.05, ry: 0,           matIdx: 2 },
+            { x: -2.25, z:  2.05, ry: Math.PI,     matIdx: 3 },
+            { x:  0.00, z:  2.25, ry: Math.PI,     matIdx: 0 },
+            { x:  2.25, z:  2.05, ry: Math.PI,     matIdx: 1 }
+          ];
+          const counterGeo = this.getCachedBoxGeo(1.68, 0.68, 1.18);
+          const postGeo = this.getCachedBoxGeo(0.11, 1.58, 0.11);
+          const canopyGeo = this.getCachedBoxGeo(1.94, 0.18, 1.52);
+          const crateGeo = this.getCachedBoxGeo(0.42, 0.36, 0.42);
+          const lanternGeo = this.getCachedBoxGeo(0.20, 0.28, 0.20);
+          for (let si = 0; si < stallLayout.length; si++) {
+            const sl = stallLayout[si];
+            const st = new THREE.Group();
+            st.position.set(sl.x, 0.48, sl.z);
+            st.rotation.y = sl.ry;
+
+            const counter = new THREE.Mesh(counterGeo, m.marketProduce);
+            counter.position.set(0, 0.34, 0);
+            counter.castShadow = !this.isSoftwareGl;
+            st.add(counter);
+
+            for (const px of [-0.76, 0.76]) {
+              for (const pz of [-0.52, 0.52]) {
+                const post = new THREE.Mesh(postGeo, scafMat);
+                post.position.set(px, 0.79, pz);
+                st.add(post);
+              }
+            }
+            const canopy = new THREE.Mesh(canopyGeo, m.stalls[sl.matIdx % m.stalls.length]);
+            canopy.position.set(0, 1.62, 0.08);
+            canopy.rotation.x = 0.16;
+            canopy.castShadow = !this.isSoftwareGl;
+            st.add(canopy);
+
+            // Colorful wares crate & hanging lantern
+            const crate = new THREE.Mesh(crateGeo, m.stalls[(sl.matIdx + 2) % m.stalls.length]);
+            crate.position.set(si % 2 === 0 ? -0.42 : 0.42, 0.84, 0.16);
+            st.add(crate);
+
+            const lan = new THREE.Mesh(lanternGeo, m.lantern);
+            lan.position.set(0.76, 1.32, 0.60);
+            st.add(lan);
+
+            finGroup.add(st);
           }
         } else if (b.type === 'suiden') {
           const paddy = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.95, 0.2, dSpan * 0.95), m.paddy);
@@ -14476,6 +14899,7 @@
 
       forceTerrainRefresh() {
         this.lastCullKey = '';
+        this._stairCacheKey = '';
       }
 
       computeVisibleTileBounds() {
@@ -14905,6 +15329,13 @@
           this.rebuildTerritoryBorders(typeof sim !== 'undefined' ? sim : null);
         }
 
+        // Show yellow governable-range border ONLY while build mode / placement / relocation is active
+        if (this.governableBorderGroup) {
+          this.governableBorderGroup.visible = Boolean(
+            uiState && (uiState.activeDock === 'build' || uiState.placingId || uiState.stagedBuilding || uiState.relocatingBuildingId)
+          );
+        }
+
         // Buildings visibility & construction/completed state toggle (hide unrevealed foreign buildings under Fog of War)
         let selectedBldg = null;
         for (const b of world.buildings) {
@@ -15031,14 +15462,14 @@
             }
             hatHex = c.prof === 'soldier' ? '#2c2b2f' : '#25211c';
           }
-          const weaponId = c.combat?.weaponId || 'spear';
+          const weaponId = c.combat?.weaponId || 'unarmed';
           this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, inCombat);
 
           // Weapon postures & 3 attack animations + celebration arm raise
           if (!c.isForeign && c.state === 'CELEBRATE' && jumpOffset > 0.01) {
             ud.armL.rotation.x = -2.4 + Math.sin(nowMs * 0.02 + i) * 0.35;
             ud.armR.rotation.x = -2.4 - Math.sin(nowMs * 0.02 + i) * 0.35;
-          } else if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || !weaponId || weaponId === 'unarmed' || weaponId === 'bokuto')) {
+          } else if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || weaponId === 'bokuto')) {
             // Spear Idle: right arm angled ~20° forward, spear butt resting on ground vertically; left arm still when stationary
             ud.armL.rotation.x = isMoving ? (-swing * 0.7) : 0;
             ud.armR.rotation.x = -0.35; // ~20 degrees forward
@@ -15059,6 +15490,10 @@
                 const fy = Math.sin(c.facingYaw || 0), fz = Math.cos(c.facingYaw || 0);
                 this.spawnArrowProjectile(wx, gy + 1.05, wz, wx + fy * 7, gy + 1.05, wz + fz * 7);
               }
+            } else if (weaponId === 'unarmed' || !weaponId) {
+              // Bare-handed melee punch animation when no weapon is equipped
+              ud.armL.rotation.x = -0.75 + Math.cos(phase * Math.PI * 2) * 0.55;
+              ud.armR.rotation.x = -0.85 + Math.sin(phase * Math.PI * 2) * 0.65;
             } else {
               // Spear Combat: left hand forward, right hand back thrusting forward
               const thrust = Math.sin(phase * Math.PI * 2) * 0.35;
@@ -15273,7 +15708,9 @@
               prof: g.members[mi].prof,
               x: gxBase + off.dx,
               z: gzBase + off.dz,
-              moving: g.state === 'APPROACHING' || g.state === 'LEAVING',
+              facingYaw: g.facingYaw || 0,
+              bannerColor: g.bannerColor || '',
+              moving: Boolean(g._isMoving) && (g.state === 'APPROACHING' || g.state === 'LEAVING'),
               phase: mi,
               highlighted: gDet && (gInForest || gInFog)
             });
@@ -15287,38 +15724,45 @@
           }
         }
 
+        // Upgrade migrants from 2D sprites to articulated 3D rectangular-box humanoid models
         while (this.migrantSprites.length < activeMembers.length) {
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.atlas.textures.citizens.farmer, transparent: true }));
-          sp.scale.set(1.25, 1.85, 1);
-          this.migrantGroup.add(sp);
-          this.migrantSprites.push(sp);
+          const hm = this.createHumanoidModel('#8a8478', false);
+          this.migrantGroup.add(hm);
+          this.migrantSprites.push(hm);
         }
+        const simRunningM = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
         for (let i = 0; i < this.migrantSprites.length; i++) {
-          const sp = this.migrantSprites[i];
+          const hm = this.migrantSprites[i];
           if (i >= activeMembers.length) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
           const m = activeMembers[i];
           if (m.x < bnd.minX - 2 || m.x > bnd.maxX + 2 || m.z < bnd.minZ - 2 || m.z > bnd.maxZ + 2) {
-            sp.visible = false;
+            hm.visible = false;
             continue;
           }
-          sp.visible = true;
-          sp.userData = { kind: 'migrant', groupId: m.groupId };
+          hm.visible = true;
+          hm.userData.kind = 'migrant';
+          hm.userData.groupId = m.groupId;
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.x)));
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(m.z)));
           const gy = this.getActorGroundY(gx, gz);
-          const bob = m.moving ? Math.abs(Math.sin(nowMs * 0.011 + m.phase)) * 0.14 : 0;
-          sp.material.color.setHex(m.highlighted ? 0xffe0a0 : 0xffffff);
-          sp.material.depthTest = !m.highlighted;
-          sp.renderOrder = m.highlighted ? 9 : 0;
-          sp.position.set(m.x * TILE_SIZE, gy + 0.92 + bob, m.z * TILE_SIZE);
-          const tex = this.atlas.textures.citizens[m.prof] || this.atlas.textures.citizens.unemployed;
-          if (sp.material.map !== tex) {
-            sp.material.map = tex;
-            sp.material.needsUpdate = true;
-          }
+          const isMovingM = simRunningM && m.moving;
+          const swingM = isMovingM ? Math.sin(nowMs * 0.012 + m.phase) * 0.45 : 0;
+
+          hm.position.set(m.x * TILE_SIZE, gy, m.z * TILE_SIZE);
+          hm.rotation.y = m.facingYaw || 0;
+          const udM = hm.userData;
+          if (udM.legL) { udM.legL.rotation.x = swingM; udM.legR.rotation.x = -swingM; }
+          if (udM.armL) { udM.armL.rotation.x = isMovingM ? -swingM * 0.8 : 0; udM.armR.rotation.x = isMovingM ? swingM * 0.8 : 0; }
+
+          const profDef = PROFESSIONS[m.prof] || PROFESSIONS.unemployed;
+          const robeCol = (m.prof === 'soldier' || m.prof === 'official')
+            ? (m.bannerColor || profDef.robe)
+            : this.getRoleBaseColor(m.prof);
+          const hatHex = profDef.hat || '#3c3329';
+          this.setHumanoidRobeColor(hm, robeCol, m.prof === 'soldier', hatHex, m.prof, m.combat?.weaponId || 'unarmed', false);
         }
 
         // Watchtower detection reticle rings (visible through forest canopy / fog)
@@ -15883,11 +16327,15 @@
           return { kind: 'migrant', groupId: alertHits[0].object.userData.groupId };
         }
 
-        // 2. Check migrant sprites
+        // 2. Check 3D migrant humanoid models (recursive hit resolves back to parent groupId)
         const visibleMigrants = this.migrantSprites.filter((s) => s.visible);
-        const migHits = this.raycaster.intersectObjects(visibleMigrants, false);
-        if (migHits.length > 0 && migHits[0].object.userData?.groupId) {
-          return { kind: 'migrant', groupId: migHits[0].object.userData.groupId };
+        const migHits = this.raycaster.intersectObjects(visibleMigrants, true);
+        if (migHits.length > 0) {
+          let obj = migHits[0].object;
+          while (obj && obj.userData?.groupId === undefined && obj.parent) obj = obj.parent;
+          if (obj && obj.userData?.groupId !== undefined) {
+            return { kind: 'migrant', groupId: obj.userData.groupId };
+          }
         }
 
         // 3. Check walking 3D citizen models (recursive hit resolves back to parent group citizenId)
@@ -16933,6 +17381,7 @@
       diploActiveMissionWrap: document.getElementById('diploActiveMissionWrap'),
       diploActiveMissionText: document.getElementById('diploActiveMissionText'),
       btnOpenActiveNeg: document.getElementById('btnOpenActiveNeg'),
+      btnAbortDiplomacyMission: document.getElementById('btnAbortDiplomacyMission'),
       negotiationModal: document.getElementById('negotiationModal'),
       negTitle: document.getElementById('negTitle'),
       negRoundBadge: document.getElementById('negRoundBadge'),
@@ -17095,6 +17544,24 @@
           renderDiplomacyModal();
         }
         updateHUD();
+      },
+      onMissionStateChanged() {
+        if (dom.diplomacyModal && !dom.diplomacyModal.classList.contains('hidden')) {
+          renderDiplomacyModal();
+        }
+        if (dom.militaryModal && !dom.militaryModal.classList.contains('hidden')) {
+          openMilitaryModal();
+        }
+        updateHUD();
+      },
+      onNegotiationAborted(missionId) {
+        if (dom.negotiationModal && !dom.negotiationModal.classList.contains('hidden')) {
+          dom.negotiationModal.classList.add('hidden');
+        }
+        if (uiState.arrivedMissionId === missionId) {
+          uiState.arrivedMissionId = null;
+          this.hideDecree();
+        }
       },
       onPetitionDemo() {
         if (world.gameOver) return;
@@ -17340,9 +17807,27 @@
         ctx.fillStyle = '#628a4f';
         for (let i = -16; i <= 14; i += 8) ctx.fillRect(cx + i * scale, cy - 6 * scale, 4 * scale, 12 * scale);
       } else if (def.id === 'ichiba') {
-        ctx.fillStyle = '#9c3a2e'; ctx.fillRect(cx - 22 * scale, cy - 18 * scale, 13 * scale, 16 * scale);
-        ctx.fillStyle = '#c49545'; ctx.fillRect(cx - 6 * scale, cy - 20 * scale, 13 * scale, 18 * scale);
-        ctx.fillStyle = '#3b6778'; ctx.fillRect(cx + 10 * scale, cy - 16 * scale, 13 * scale, 14 * scale);
+        ctx.fillStyle = '#8b7f6b';
+        ctx.fillRect(cx - 34 * scale, cy - 8 * scale, 68 * scale, 18 * scale);
+        const stallSpecs = [
+          { dx: -26, awn: '#9c3a2e', stripe: '#f2e5cb' },
+          { dx: -8,  awn: '#2c5578', stripe: '#edf2f7' },
+          { dx: 10,  awn: '#c78d32', stripe: '#f7ebd0' },
+          { dx: 26,  awn: '#3a6e4c', stripe: '#eef3e3' }
+        ];
+        for (const sp of stallSpecs) {
+          ctx.fillStyle = '#6c4d32';
+          ctx.fillRect(cx + (sp.dx - 7) * scale, cy - 12 * scale, 14 * scale, 12 * scale);
+          ctx.fillStyle = '#d8cbb0';
+          ctx.fillRect(cx + (sp.dx - 5) * scale, cy - 8 * scale, 10 * scale, 4 * scale);
+          ctx.fillStyle = sp.awn;
+          ctx.fillRect(cx + (sp.dx - 8) * scale, cy - 20 * scale, 16 * scale, 6 * scale);
+          ctx.fillStyle = sp.stripe;
+          ctx.fillRect(cx + (sp.dx - 4) * scale, cy - 20 * scale, 3 * scale, 6 * scale);
+          ctx.fillRect(cx + (sp.dx + 2) * scale, cy - 20 * scale, 3 * scale, 6 * scale);
+          ctx.fillStyle = '#f4cf76';
+          ctx.fillRect(cx + (sp.dx + 6) * scale, cy - 14 * scale, 2 * scale, 3 * scale);
+        }
       } else if (def.id === 'kyakukan') {
         ctx.fillStyle = '#d4cbb8';
         ctx.fillRect(cx - 20 * scale, cy - 22 * scale, 40 * scale, 22 * scale);
@@ -17786,14 +18271,22 @@
       const activeM = world.diplomacy.missions.find((m) => m.nationId === sel.id && m.state !== 'DONE');
       if (activeM) {
         dom.diploActiveMissionWrap.style.display = 'flex';
+        const aborting = sim.isAbortCourierActive(activeM.abortCourierId);
         const stTxt = activeM.state === 'MARCHING' ? '相手国へ向けて行軍中…'
           : activeM.state === 'ARRIVED' ? '相手国へ到着（交渉開始待ち）'
           : activeM.state === 'NEGOTIATING' ? '交渉進行中'
           : '任務を終えて帰還中';
-        dom.diploActiveMissionText.textContent = stTxt;
+        dom.diploActiveMissionText.textContent = aborting ? `${stTxt}（伝令派遣中）` : stTxt;
         dom.btnOpenActiveNeg.style.display = (activeM.state === 'ARRIVED' || activeM.state === 'NEGOTIATING') ? 'inline-block' : 'none';
+        if (dom.btnAbortDiplomacyMission) {
+          const canShowAbort = activeM.state !== 'RETURNING' && activeM.state !== 'DONE';
+          dom.btnAbortDiplomacyMission.style.display = canShowAbort ? 'inline-block' : 'none';
+          dom.btnAbortDiplomacyMission.disabled = aborting;
+          dom.btnAbortDiplomacyMission.textContent = aborting ? '役人伝令中…' : '中止（役人を派遣）';
+        }
       } else {
         dom.diploActiveMissionWrap.style.display = 'none';
+        if (dom.btnAbortDiplomacyMission) dom.btnAbortDiplomacyMission.style.display = 'none';
       }
 
       const reqRel = uiState.missionType === 'military_alliance' ? 85 : uiState.missionType === 'alliance' ? 70 : uiState.missionType === 'trade' ? 40 : 30;
@@ -18514,6 +19007,7 @@
                         const pKey = btn.dataset.wageProf;
                         const delta = Number(btn.dataset.delta);
                         world.economy.wages[pKey] = Math.max(0, Math.min(200, (world.economy.wages[pKey] || 0) + delta));
+                        sim.rebalanceProfessions();
                         sim.computeRates();
                         sim.recomputeAllCitizensSatisfaction();
                         updateHUD();
@@ -20653,6 +21147,23 @@
         openNegotiationModal(activeM.id);
       }
     });
+    if (dom.btnAbortDiplomacyMission) {
+      dom.btnAbortDiplomacyMission.addEventListener('click', () => {
+        audio.unlockAndStart();
+        const activeM = world.diplomacy.missions.find(
+          (m) => m.nationId === uiState.selectedNationId && m.state !== 'RETURNING' && m.state !== 'DONE'
+        );
+        if (!activeM) return;
+        const res = sim.dispatchMissionAbort('diplomacy', activeM.id);
+        if (!res.ok) {
+          audio.playError();
+          uiController.showNotice(res.reason);
+        } else {
+          renderDiplomacyModal();
+          updateHUD();
+        }
+      });
+    }
 
     // 5-6 Round Negotiation Modal Listeners
     dom.btnCloseNegModal.addEventListener('click', () => {
@@ -20724,6 +21235,7 @@
     });
     dom.sliderResidentTax.addEventListener('input', (e) => {
       world.economy.residentTaxRate = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      sim.rebalanceProfessions();
       sim.computeRates();
       sim.recomputeAllCitizensSatisfaction();
       updateDomesticModal();
@@ -21479,14 +21991,78 @@
             const stText = m.state === 'RETURNING'
               ? '帰還中'
               : (m.subState === 'COMBAT' ? '交戦中' : (m.subState === 'REGROUPING' ? '合流待機' : `経由${m.currentWpIndex + 1}/${m.waypoints.length}`));
-            row.innerHTML = `<span>偵察隊#${m.id}（${m.memberIds.length}名）</span><span>兵糧 ${Math.floor(m.carriedFood)}石 · ${stText}</span>`;
+            const left = document.createElement('span');
+            left.textContent = `偵察隊#${m.id}（${m.memberIds.length}名）`;
+            const right = document.createElement('span');
+            right.style.display = 'inline-flex';
+            right.style.alignItems = 'center';
+            right.style.gap = '6px';
+            const statusSpan = document.createElement('span');
+            statusSpan.textContent = `兵糧 ${Math.floor(m.carriedFood)}石 · ${stText}`;
+            right.appendChild(statusSpan);
+            if (m.state !== 'RETURNING') {
+              const aborting = sim.isAbortCourierActive(m.abortCourierId);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn-sumi btn-cinnabar';
+              btn.style.padding = '2px 8px';
+              btn.style.fontSize = '11px';
+              btn.disabled = aborting;
+              btn.textContent = aborting ? '伝令中…' : '中止';
+              btn.addEventListener('click', () => {
+                audio.unlockAndStart();
+                const res = sim.dispatchMissionAbort('scout', m.id);
+                if (!res.ok) {
+                  audio.playError();
+                  uiController.showNotice(res.reason);
+                } else {
+                  openMilitaryModal();
+                  updateHUD();
+                }
+              });
+              right.appendChild(btn);
+            }
+            row.appendChild(left);
+            row.appendChild(right);
             dom.milActiveScoutsList.appendChild(row);
           }
           for (const sm of spies) {
             const row = document.createElement('div');
             row.className = 'scout-wp-row';
             const stText = sm.state === 'RETREATING' ? (sm.spotted ? '発見・撤退中' : '調査完了・帰還中') : '潜入中';
-            row.innerHTML = `<span>潜伏隊#${sm.id}（${sm.memberIds.length}名）</span><span>${sm.nationName} · ${stText}</span>`;
+            const left = document.createElement('span');
+            left.textContent = `潜伏隊#${sm.id}（${sm.memberIds.length}名）`;
+            const right = document.createElement('span');
+            right.style.display = 'inline-flex';
+            right.style.alignItems = 'center';
+            right.style.gap = '6px';
+            const statusSpan = document.createElement('span');
+            statusSpan.textContent = `${sm.nationName} · ${stText}`;
+            right.appendChild(statusSpan);
+            if (sm.state === 'INFILTRATING') {
+              const aborting = sim.isAbortCourierActive(sm.abortCourierId);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn-sumi btn-cinnabar';
+              btn.style.padding = '2px 8px';
+              btn.style.fontSize = '11px';
+              btn.disabled = aborting;
+              btn.textContent = aborting ? '伝令中…' : '中止';
+              btn.addEventListener('click', () => {
+                audio.unlockAndStart();
+                const res = sim.dispatchMissionAbort('spy', sm.id);
+                if (!res.ok) {
+                  audio.playError();
+                  uiController.showNotice(res.reason);
+                } else {
+                  openMilitaryModal();
+                  updateHUD();
+                }
+              });
+              right.appendChild(btn);
+            }
+            row.appendChild(left);
+            row.appendChild(right);
             dom.milActiveScoutsList.appendChild(row);
           }
         }
