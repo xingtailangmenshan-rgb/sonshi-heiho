@@ -2553,7 +2553,7 @@
     </div>
 
     <div class="report-row" id="inspRowFoot" style="color:var(--washi-muted);font-size:11px;">
-      <span id="inspLblFoot">土地適性</span><span id="inspValFoot">平地</span>
+      <span id="inspLblFoot">立地</span><span id="inspValFoot">平地</span>
     </div>
   </aside>
 
@@ -2568,7 +2568,7 @@
     <div class="camera-actions">
       <button type="button" class="btn-sumi" id="btnToggleViewMode">視点: 3人称</button>
       <button type="button" class="btn-sumi" id="btnToggleTerritory">領土表示</button>
-      <button type="button" class="btn-sumi" id="btnToggleOverlay">適性・領地表示</button>
+      <button type="button" class="btn-sumi" id="btnToggleOverlay">領地境界表示</button>
       <button type="button" class="btn-sumi" id="btnCenterCapital">都へ</button>
     </div>
     <div id="hoverTileInfo">座標 (250, 250) · 平地 · 標高 1.0 · 右ドラッグ:移動 / 中ドラッグ・Q/E:360°回転 / Z:取消</div>
@@ -3647,7 +3647,7 @@
         id: 'suiden', name: '水田・畑', category: 'industry', w: 3, h: 3, maxLevel: 3,
         cost: 70, days: 2.0, builders: 2, jobType: 'farmer', jobSlots: 3,
         goldDay: 0, foodDay: 42, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 100,
-        desc: '農民が最大3名まで配属されて耕す灌漑水田。河川や湖畔（水辺適地）の近くに築くと収穫量が増加し、Lv3まで改築可能。',
+        desc: '農民が最大3名まで配属されて耕す灌漑水田。平地であれば立地に関わらず均等に収穫でき、Lv3まで改築可能。',
         suntzu: '「地利を得る者は勝ち、失う者は敗る」— 水脈と平地の地形を読み切って田を拓け。'
       },
       banjoya: {
@@ -3678,6 +3678,14 @@
         goldDay: -3, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '損傷した建物を自動修復する職人の詰め所。職人が4名勤務し、30分ごとに最大耐久度の10%を修繕する。',
         suntzu: '「守るに余りある者は城を固くす」— 速やかな修繕が長期の防戦を支える。'
+      },
+      kyugoshisetsu: {
+        id: 'kyugoshisetsu', name: '救護施設', category: 'civil', w: 3, h: 2, maxLevel: 3,
+        requiresResearch: 'kyugoshisetsu',
+        cost: 90, days: 2.2, builders: 2, jobType: 'artisan', jobSlots: 4,
+        goldDay: -4, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 190,
+        desc: '負傷・行動不能になった住民を担架で搬送し全快させる救護所（図書館の建築研究で解放）。職人が4名勤務し、2名1組の担架隊が出動する。',
+        suntzu: '「卒を視ること嬰児の如し」— 傷ついた民と兵を救う備えが国の結束を支える。'
       },
       rougoku: {
         id: 'rougoku', name: '牢獄', category: 'military', w: 3, h: 2, maxLevel: 3,
@@ -3782,28 +3790,47 @@
       return 0;
     }
 
-    // Library Research Skill Tree Nodes (center=banjoya, UP=Civil, RIGHT=Commerce, LEFT=Industry, DOWN=Military)
+    // No.34: Library Research Skill Tree Nodes — separate 'build' & 'tech' tabs
     const LIBRARY_RESEARCH_NODES = [
+      // Build tab (center=banjoya, UP=Civil, LEFT=Medical/Civil, DOWN=Military)
       {
-        id: 'banjoya', name: '番匠屋', catLabel: '起点 / 産業', dir: 'center',
-        cost: 100, hours: 12, prereq: null, x: 300, y: 205, size: 78,
+        id: 'banjoya', tab: 'build', name: '番匠屋', catLabel: '起点 / 産業', dir: 'center',
+        cost: 100, hours: 12, prereq: null, x: 300, y: 205, size: 80,
         desc: '大工の専門普請所「番匠屋（大工所）」を建築一覧に解放します。1棟につき4名まで大工を増員できます。'
       },
       {
-        id: 'machiya_m', name: '町家(中)', catLabel: '民事 ▲', dir: 'up',
+        id: 'machiya_m', tab: 'build', name: '町家(中)', catLabel: '民事 ▲', dir: 'up',
         cost: 150, hours: 15, prereq: 'banjoya', x: 300, y: 92, size: 92,
         desc: '3×3・100銭・工期3.0日・大工3人・居住上限+12の「町家(中)」を建築一覧に解放します。'
       },
       {
-        id: 'large_gate', name: '大城門', catLabel: '軍事 ▼', dir: 'down',
+        id: 'large_gate', tab: 'build', name: '大城門', catLabel: '軍事 ▼', dir: 'down',
         cost: 140, hours: 14, prereq: 'banjoya', x: 300, y: 318, size: 92,
         desc: '横2マスの荘厳な「大城門」を建築一覧に解放します。道や城壁に重ねて設置でき、戦闘時は自動開閉します。'
       },
       {
-        id: 'comm_eff_s', name: '商業効率(小)', catLabel: '商業 ▶', dir: 'right',
-        cost: 100, hours: 12, prereq: 'banjoya', x: 452, y: 205, size: 94,
+        id: 'kyugoshisetsu', tab: 'build', name: '救護施設', catLabel: '救護 ◀', dir: 'left',
+        cost: 120, hours: 12, prereq: 'banjoya', x: 148, y: 205, size: 94,
+        desc: '負傷・行動不能の住民を2名1組の担架隊が搬送し全快させる「救護施設」を建築一覧に解放します（職人4名勤務）。'
+      },
+      // Tech tab (No.34: comm_eff_s placed squarely at CENTER)
+      {
+        id: 'comm_eff_s', tab: 'tech', name: '商業効率(小)', catLabel: '起点 / 商業', dir: 'center',
+        cost: 100, hours: 12, prereq: null, x: 300, y: 205, size: 96,
         isTech: true,
         desc: '商人が一度に運ぶことのできる商品の上限量を 20 から 30 に増加させます。'
+      },
+      {
+        id: 'craft_speed', tab: 'tech', name: '修繕・救護術', catLabel: '産業 ◀', dir: 'left',
+        cost: 130, hours: 14, prereq: 'comm_eff_s', x: 148, y: 205, size: 94,
+        isTech: true,
+        desc: '職人の建物修復量と救護施設の担架搬送速度が向上し、災害や戦災からの復旧が早まります。'
+      },
+      {
+        id: 'march_endurance', tab: 'tech', name: '行軍訓練', catLabel: '軍事 ▼', dir: 'down',
+        cost: 140, hours: 15, prereq: 'comm_eff_s', x: 300, y: 318, size: 94,
+        isTech: true,
+        desc: '兵士と使節・偵察部隊の行軍持久力を高め、長距離遠征・巡回時の移動効率を引き上げます。'
       }
     ];
 
@@ -6649,7 +6676,7 @@
               biome[idx] = BIOME.PLAINS;
               if (surface) surface[idx] = SURFACE.PLAINS;
             }
-            if (waterAptitude[idx] === 1) waterBonus = true;
+            // No.34: Land aptitude bonus abolished
           }
         }
         const baseY = elevToWorldY(cntH > 0 ? sumH / cntH : height[gz * MAP_SIZE + gx]);
@@ -7573,6 +7600,8 @@
           this.audio.playComplete();
           if (doneId === 'comm_eff_s') {
             this.ui?.showNotice('【研究完了】「商業効率(小)」を習得しました（商人の運搬上限 20 → 30）');
+          } else if (node && node.isTech) {
+            this.ui?.showNotice(`【研究完了】技術「${node.name}」を習得しました（効果発動中）`);
           } else {
             this.ui?.showNotice(`【研究完了】「${node ? node.name : doneId}」が建築可能になりました`);
           }
@@ -7874,7 +7903,7 @@
         const nation = world.foreignSettlements.find((s) => s.id === nationId && s.discovered);
         if (!nation) return { ok: false, reason: '発見済みの対象国を選択してください' };
         if (!nation.reachable) return { ok: false, reason: '陸路で到達できない国には潜伏できません' };
-        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.scoutMissionId === -1 && c.spyMissionId === undefined);
+        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.incapacitated && c.imprisonedInId === -1);
         const take = Math.max(1, Math.min(avail.length, Math.floor(count || 1)));
         if (avail.length === 0) return { ok: false, reason: '派遣可能な待機兵士がいません' };
 
@@ -8005,11 +8034,14 @@
       }
 
       updateCitizenHeadGaze(c, simDt, prevX, prevZ) {
+        if (c.facingYaw === undefined) c.facingYaw = 0;
+        if (c.headYaw === undefined) c.headYaw = 0;
+        // No.34: Stop rotating while sleeping, incapacitated, imprisoned, or waiting
+        if (c._homelessSleeping || c.incapacitated || c.imprisonedInId >= 0) return;
+
         const dx = c.x - prevX;
         const dz = c.z - prevZ;
         const moved = Math.hypot(dx, dz);
-        if (c.facingYaw === undefined) c.facingYaw = 0;
-        if (c.headYaw === undefined) c.headYaw = 0;
         if (c.gazeScanTimer === undefined) c.gazeScanTimer = Math.random() * 2.5;
         if (c.gazeTargetHead === undefined) c.gazeTargetHead = 0;
 
@@ -8020,30 +8052,35 @@
         };
         const MAX_HEAD = (75 * Math.PI) / 180; // ±75 degrees
         const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT' || Boolean(c.fleeing);
-        const bodyTurnSpeed = (inCombat ? 10.5 : 7.5) * simDt;
+        // No.34: Strict angular velocity cap + per-frame clamp to prevent rapid spinning/spasms
+        const bodyTurnSpeed = Math.min((inCombat ? 3.2 : 2.4) * simDt, 0.16);
 
         let desiredHead = 0;
         let bodyDesiredYaw = null;
-        if (moved > 0.0002) {
+        // No.34: Ignore micro jitter (< 0.025 tiles) from collisions or float noise
+        if (moved > 0.025) {
           bodyDesiredYaw = Math.atan2(dx, dz);
         }
 
         if (c.gazeFocusPos) {
-          const fAng = Math.atan2(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
-          if (bodyDesiredYaw === null) {
-            bodyDesiredYaw = fAng;
-          } else {
-            const relAng = wrapAngle(fAng - bodyDesiredYaw);
-            if (Math.abs(relAng) > MAX_HEAD) {
-              bodyDesiredYaw = wrapAngle(fAng - Math.sign(relAng) * (MAX_HEAD * 0.65));
+          const fDist = Math.hypot(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
+          if (fDist > 0.15) {
+            const fAng = Math.atan2(c.gazeFocusPos.x - c.x, c.gazeFocusPos.z - c.z);
+            if (bodyDesiredYaw === null) {
+              bodyDesiredYaw = fAng;
+            } else {
+              const relAng = wrapAngle(fAng - bodyDesiredYaw);
+              if (Math.abs(relAng) > MAX_HEAD) {
+                bodyDesiredYaw = wrapAngle(fAng - Math.sign(relAng) * (MAX_HEAD * 0.65));
+              }
             }
+            desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - bodyDesiredYaw)));
           }
-          desiredHead = Math.max(-MAX_HEAD, Math.min(MAX_HEAD, wrapAngle(fAng - bodyDesiredYaw)));
-        } else if (inCombat || c.state === 'TEMP_MOVE' || c.prof === 'soldier' || c.scoutMissionId >= 0 || c.spyMissionId !== undefined) {
-          c.gazeScanTimer -= simDt * (inCombat ? 2.4 : 1.0);
+        } else if (moved > 0.025 && (inCombat || c.state === 'TEMP_MOVE' || c.prof === 'soldier' || c.scoutMissionId >= 0 || c.spyMissionId !== undefined)) {
+          c.gazeScanTimer -= simDt * (inCombat ? 1.8 : 0.8);
           if (c.gazeScanTimer <= 0) {
-            c.gazeScanTimer = inCombat ? (0.45 + Math.random() * 0.55) : (1.2 + Math.random() * 2.2);
-            c.gazeTargetHead = (Math.random() * 2 - 1) * MAX_HEAD * (inCombat ? 0.95 : 0.78);
+            c.gazeScanTimer = inCombat ? (0.85 + Math.random() * 0.9) : (1.8 + Math.random() * 2.4);
+            c.gazeTargetHead = (Math.random() * 2 - 1) * MAX_HEAD * (inCombat ? 0.65 : 0.45);
           }
           desiredHead = c.gazeTargetHead;
         } else {
@@ -8056,7 +8093,7 @@
           else c.facingYaw = wrapAngle(c.facingYaw + Math.sign(bDiff) * bodyTurnSpeed);
         }
 
-        const headSpeed = (inCombat ? 8.5 : 3.4) * simDt;
+        const headSpeed = Math.min((inCombat ? 3.5 : 2.2) * simDt, 0.22);
         const hDiff = desiredHead - c.headYaw;
         if (Math.abs(hDiff) <= headSpeed) c.headYaw = desiredHead;
         else c.headYaw += Math.sign(hDiff) * headSpeed;
@@ -8450,6 +8487,25 @@
               return { ok: false, reason: '城門の出入り口マスが他の建物・城壁で塞がれています' };
             }
           }
+        } else if (buildingId !== 'road' && buildingId !== 'wall' && buildingId !== 'bridge' && buildingId !== 'suiden') {
+          // No.34: Block placement if front door exit tile is obstructed by wall/building/water
+          const doorApp = this.getBuildingDoorApproach({ gx, gz, w, h, rot });
+          if (doorApp) {
+            if (doorApp.tx < 0 || doorApp.tz < 0 || doorApp.tx >= MAP_SIZE || doorApp.tz >= MAP_SIZE) {
+              return { ok: false, reason: '建物の出入り口（扉の前）が領域外です' };
+            }
+            const dIdx = doorApp.tz * MAP_SIZE + doorApp.tx;
+            const dbId = world.buildingGrid[dIdx];
+            if (world.biome[dIdx] === BIOME.WATER && (!world.bridgeElev || world.bridgeElev[dIdx] < 0)) {
+              return { ok: false, reason: '建物の出入り口（扉の前）が水上で塞がれています' };
+            }
+            if (world.infra[dIdx] === 2) {
+              return { ok: false, reason: '建物の出入り口（扉の前）が城壁で塞がれています' };
+            }
+            if (dbId !== -1 && dbId !== ignoreBuildingId) {
+              return { ok: false, reason: '建物の出入り口（扉の前）が他の建物で塞がれています' };
+            }
+          }
         }
         return { ok: true, reason: '' };
       }
@@ -8504,7 +8560,7 @@
             world.buildingGrid[nIdx] = b.id;
             sumH += world.height[nIdx];
             cntH++;
-            if (world.waterAptitude[nIdx] === 1) waterBonus = true;
+            // No.34: Land aptitude abolished
           }
         }
 
@@ -8801,7 +8857,7 @@
             if (world.surface && world.biome[fIdx] === BIOME.PLAINS && world.surface[fIdx] === SURFACE.FOREST) {
               world.surface[fIdx] = SURFACE.PLAINS;
             }
-            if (world.waterAptitude[fIdx] === 1) waterBonus = true;
+            // No.34: Land aptitude abolished
           }
         }
         const baseY = elevToWorldY(cntH > 0 ? sumH / cntH : world.height[gz * MAP_SIZE + gx]);
@@ -9148,7 +9204,8 @@
         // Pass 3: Assign builders strictly prioritizing checked ("優先") construction sites first
         const builderLoad = new Map();
         for (const s of sitePool) builderLoad.set(s.id, 0);
-        const priorityCapReached = (s) => (builderLoad.get(s.id) || 0) >= Math.max(1, s.reqBuilders || 2);
+        // No.34: Allow up to 2x reqBuilders per construction site so speed scales from 0% up to 200%
+        const priorityCapReached = (s) => (builderLoad.get(s.id) || 0) >= Math.max(2, (s.reqBuilders || 2) * 2);
 
         for (const c of playerCitizens) {
           if (c.prof !== 'builder' || c.missionId) continue;
@@ -9224,7 +9281,7 @@
           else if (effGold < 0) goldUpkeepOut += Math.abs(effGold);
 
           let f = def.foodDay;
-          if (b.type === 'suiden' && b.waterBonus) f += 14;
+          // No.34: Land aptitude food bonus abolished
           const effFood = Math.round(f * (f > 0 ? season.foodMult * lvMult : 1));
           if (effFood > 0) foodFarmIn += effFood;
           else if (effFood < 0) foodFacOut += Math.abs(effFood);
@@ -10098,7 +10155,9 @@
             if (c && !c.isForeign && c.hp > 0) {
               c.scoutMissionId = m.id;
               c.insideHome = false;
-              alive.push(c);
+              c._homelessSleeping = false;
+              c.imprisonedInId = -1;
+              if (!c.incapacitated) alive.push(c);
             }
           }
           m.memberIds = alive.map((c) => c.id);
@@ -10823,7 +10882,8 @@
             }
             b.assignedBuilders = workingHere;
             if (workingHere > 0) {
-              const eff = Math.min(1.5, workingHere / Math.max(1, b.reqBuilders));
+              // No.34: Exact linear scaling by builder participation (e.g. 2/4=50%, 4/4=100%, 6/4=150%, 8/4=200%)
+              const eff = workingHere / Math.max(1, b.reqBuilders);
               b.progressDays += gameDaysDelta * eff;
               if (b.progressDays >= b.requiredDays) {
                 const wasUpgrade = Boolean(b.upgradingToLevel);
@@ -11420,7 +11480,11 @@
         const gameMinsDt = gameDaysDelta * 1440;
         const jobCenters = world.buildings.filter((b) => !b.isForeign && b.type === 'tenshokusho' && b.state === 'ACTIVE');
         const prisons = world.buildings.filter((b) => !b.isForeign && b.type === 'rougoku' && b.state === 'ACTIVE');
+        const clinics = world.buildings.filter((b) => !b.isForeign && b.type === 'kyugoshisetsu' && b.state === 'ACTIVE');
         const damagedBldgs = world.buildings.filter((b) => !b.isForeign && b.state === 'ACTIVE' && b.hp < b.maxHp);
+        const craftBoost = this.isResearchUnlocked('craft_speed') ? 1.35 : 1.0;
+
+        if (!Array.isArray(world.stretcherTeams)) world.stretcherTeams = [];
 
         for (const jc of jobCenters) {
           if (!Array.isArray(jc.insideCitizenIds)) jc.insideCitizenIds = [];
@@ -11435,21 +11499,14 @@
 
         const outdoor = world.citizens.filter((c) => !c.isForeign && !c.insideHome && c.imprisonedInId === -1);
 
-        // 1. Incapacitated recovery (3 days -> 30% HP), unemployment tracking, congestion & riot triggers
+        // No.34: Auto-recovery after 3 days REMOVED — incapacitated citizens must be rescued by kyugoshisetsu 2-artisan stretcher teams!
         for (const c of world.citizens) {
           if (c.isForeign) continue;
           if (c.wakeTimer > 0) c.wakeTimer = Math.max(0, c.wakeTimer - simDt);
 
           if (c.incapacitated) {
             c.incapDays = (c.incapDays || 0) + gameDaysDelta;
-            if (c.incapDays >= 3.0) {
-              c.incapacitated = false;
-              c.incapDays = 0;
-              c.leanWall = false;
-              c.hp = Math.max(1, Math.round((c.maxHp || 100) * 0.30));
-              if (c.combat) c.combat.hp = c.hp;
-              this.spawnFloatingText(c.x, c.z, '復帰(30%)', '#73d498');
-            }
+            c.destLabel = c._carriedByTeam ? '担架で救護施設へ搬送中' : '行動不能（救護待ち）';
             continue;
           }
 
@@ -11502,12 +11559,12 @@
             c._riotChecked = false;
           }
 
-          // Rioter attacks nearby citizens
-          if (c.isRioter && c.arrestedBySoldierId < 0) {
+          // Rioter / Ikki attacks nearby citizens or marches toward capital/kanga
+          if ((c.isRioter || c.isIkki) && c.arrestedBySoldierId < 0) {
             let near = null;
-            let bestD = 8.0;
+            let bestD = c.isIkki ? 6.5 : 8.0;
             for (const o of outdoor) {
-              if (o.id === c.id || o.isRioter || o.incapacitated) continue;
+              if (o.id === c.id || o.isRioter || o.isIkki || o.incapacitated) continue;
               const d = Math.hypot(o.x - c.x, o.z - c.z);
               if (d < bestD) { bestD = d; near = o; }
             }
@@ -11516,17 +11573,26 @@
                 c.combatCooldown = (c.combatCooldown || 0) - simDt;
                 if (c.combatCooldown <= 0) {
                   c.combatCooldown = 1.5;
-                  this.applyUnitDamage(near, 9, 'civilian');
-                  this.spawnFloatingText(near.x, near.z, '暴徒-9', '#ff6e60');
+                  this.applyUnitDamage(near, c.isIkki ? 7 : 9, 'civilian');
+                  this.spawnFloatingText(near.x, near.z, c.isIkki ? '一揆-7' : '暴徒-9', '#ff6e60');
                 }
               } else {
                 this.moveCitizenToward(c, near.x, near.z, simDt);
+              }
+            } else if (c.isIkki) {
+              const gov = world.buildings.find((b) => !b.isForeign && b.state === 'ACTIVE' && (b.type === 'kanga' || b.type === 'capital'));
+              if (gov) {
+                const app = this.getBuildingPerimeterApproach(gov, c.x, c.z);
+                c.destLabel = '一揆（官衙へ抗議行進）';
+                if (Math.hypot(app.x - c.x, app.z - c.z) > 1.8) {
+                  this.moveCitizenToward(c, app.x, app.z, simDt * 0.95);
+                }
               }
             }
           }
 
           // Unemployed visits active tenshokusho (max 3 inside, rest wait in queue)
-          if (c.prof === 'unemployed' && jobCenters.length > 0 && !c.isRioter) {
+          if (c.prof === 'unemployed' && jobCenters.length > 0 && !c.isRioter && !c.isIkki) {
             const jc = jobCenters[0];
             const app = this.getBuildingPerimeterApproach(jc, c.x, c.z);
             const dJc = Math.hypot(app.x - c.x, app.z - c.z);
@@ -11568,14 +11634,14 @@
             }
           }
 
-          // Artisan at shufukusho auto-repairs damaged buildings (+10% maxHp per 30 mins)
-          if (c.prof === 'artisan' && c.workBuildingId >= 0 && damagedBldgs.length > 0) {
+          // Artisan at shufukusho auto-repairs damaged buildings (+10% maxHp per 30 mins, boosted by craft_speed tech)
+          if (c.prof === 'artisan' && c.workBuildingId >= 0 && damagedBldgs.length > 0 && !c._stretcherTeamId) {
             const wb = world.buildings[c.workBuildingId];
             if (wb && wb.type === 'shufukusho' && wb.state === 'ACTIVE') {
               const targetB = damagedBldgs[0];
               const app = this.getBuildingPerimeterApproach(targetB, c.x, c.z);
               if (Math.hypot(app.x - c.x, app.z - c.z) <= 1.8) {
-                c.repairAccumMins = (c.repairAccumMins || 0) + gameMinsDt;
+                c.repairAccumMins = (c.repairAccumMins || 0) + gameMinsDt * craftBoost;
                 c.destLabel = `${BUILDINGS[targetB.type]?.name || '建物'}を修復中`;
                 if (c.repairAccumMins >= 30) {
                   c.repairAccumMins -= 30;
@@ -11590,7 +11656,131 @@
           }
         }
 
-        // 2. Soldiers within 6 tiles arrest rioters and escort them to rougoku (max 5 prisoners)
+        // No.34: Ikki (一揆) peasant uprising trigger when non-soldier morale/satisfaction is critically low
+        const nonSoldiers = world.citizens.filter((c) => !c.isForeign && c.prof !== 'soldier' && !c.incapacitated && c.imprisonedInId === -1);
+        if (nonSoldiers.length >= 6) {
+          const avgSat = nonSoldiers.reduce((s, x) => s + (x.satisfaction ?? 75), 0) / nonSoldiers.length;
+          const taxPressure = (world.economy?.residentTaxRate || 0) >= 8 || (world.resources.food || 0) < 20;
+          const activeIkkiCount = nonSoldiers.filter((c) => c.isIkki).length;
+          world._ikkiCooldownDays = Math.max(0, (world._ikkiCooldownDays || 0) - gameDaysDelta);
+          if (activeIkkiCount === 0 && world._ikkiCooldownDays <= 0 && (avgSat <= 42 || (world.resources.morale || 75) <= 32) && taxPressure) {
+            const rebels = nonSoldiers.filter((c) => !c.missionId && !c.insideHome).slice(0, Math.min(6, Math.max(3, Math.floor(nonSoldiers.length * 0.25))));
+            if (rebels.length >= 2) {
+              world._ikkiCooldownDays = 4.0;
+              for (const rb of rebels) {
+                rb.isIkki = true;
+                rb.combatState = 'COMBAT';
+                rb.destLabel = '一揆に参加中';
+              }
+              this.spawnFloatingText(rebels[0].x, rebels[0].z, '一揆勃発!', '#ff4d4f');
+              this.ui?.showNotice?.(`【一揆発生】民心の離反により農民・町人 ${rebels.length}名が一揆を起こしました！兵士で鎮圧し牢獄へ収監してください。`);
+            }
+          }
+        }
+
+        // No.34: Kyugoshisetsu (救護施設) 2-Artisan Stretcher Rescue Team (担架搬送) -> restores 100% HP
+        const patientsNeedingRescue = world.citizens.filter(
+          (c) => !c.isForeign && c.incapacitated && !c._carriedByTeam && !world.stretcherTeams.some((t) => t.patientId === c.id)
+        );
+        if (clinics.length > 0 && patientsNeedingRescue.length > 0) {
+          for (const clinic of clinics) {
+            if (patientsNeedingRescue.length === 0) break;
+            const freeMedics = world.citizens.filter(
+              (c) => !c.isForeign && c.prof === 'artisan' && c.workBuildingId === clinic.id &&
+                !c.incapacitated && c.imprisonedInId === -1 && !c._stretcherTeamId
+            );
+            while (freeMedics.length >= 2 && patientsNeedingRescue.length > 0) {
+              const m1 = freeMedics.shift();
+              const m2 = freeMedics.shift();
+              const pat = patientsNeedingRescue.shift();
+              const teamId = (world._nextStretcherTeamId = (world._nextStretcherTeamId || 0) + 1);
+              m1._stretcherTeamId = teamId;
+              m2._stretcherTeamId = teamId;
+              m1.insideHome = false;
+              m2.insideHome = false;
+              m1._homelessSleeping = false;
+              m2._homelessSleeping = false;
+              world.stretcherTeams.push({
+                id: teamId,
+                clinicId: clinic.id,
+                carrier1Id: m1.id,
+                carrier2Id: m2.id,
+                patientId: pat.id,
+                phase: 'TO_PATIENT', // TO_PATIENT -> CARRY_BACK
+                x: (m1.x + m2.x) * 0.5,
+                z: (m1.z + m2.z) * 0.5,
+                yaw: 0
+              });
+            }
+          }
+        }
+
+        for (let ti = world.stretcherTeams.length - 1; ti >= 0; ti--) {
+          const team = world.stretcherTeams[ti];
+          const c1 = world.citizens.find((x) => x.id === team.carrier1Id);
+          const c2 = world.citizens.find((x) => x.id === team.carrier2Id);
+          const pat = world.citizens.find((x) => x.id === team.patientId);
+          const clinic = world.buildings[team.clinicId];
+          if (!c1 || !c2 || !pat || !pat.incapacitated || !clinic || clinic.state !== 'ACTIVE') {
+            if (c1) c1._stretcherTeamId = 0;
+            if (c2) c2._stretcherTeamId = 0;
+            if (pat) pat._carriedByTeam = false;
+            world.stretcherTeams.splice(ti, 1);
+            continue;
+          }
+          c1.insideHome = false; c2.insideHome = false;
+          c1._homelessSleeping = false; c2._homelessSleeping = false;
+
+          if (team.phase === 'TO_PATIENT') {
+            c1.destLabel = `担架出動（${pat.name || '負傷者'}へ）`;
+            c2.destLabel = `担架出動（${pat.name || '負傷者'}へ）`;
+            const d1 = Math.hypot(pat.x - c1.x, pat.z - c1.z);
+            const d2 = Math.hypot(pat.x - c2.x, pat.z - c2.z);
+            this.moveCitizenToward(c1, pat.x - 0.55, pat.z, simDt * 1.15 * craftBoost);
+            this.moveCitizenToward(c2, pat.x + 0.55, pat.z, simDt * 1.15 * craftBoost);
+            team.x = (c1.x + c2.x) * 0.5;
+            team.z = (c1.z + c2.z) * 0.5;
+            team.yaw = Math.atan2(c2.x - c1.x, c2.z - c1.z);
+            if (d1 <= 1.8 && d2 <= 2.4) {
+              team.phase = 'CARRY_BACK';
+              pat._carriedByTeam = true;
+              this.spawnFloatingText(pat.x, pat.z, '担架収容!', '#6bd498');
+            }
+          } else {
+            const app = this.getBuildingPerimeterApproach(clinic, c1.x, c1.z);
+            c1.destLabel = `担架搬送中（${pat.name || '負傷者'}）`;
+            c2.destLabel = `担架搬送中（${pat.name || '負傷者'}）`;
+            const dx = app.x - team.x, dz = app.z - team.z;
+            const dGoal = Math.hypot(dx, dz) || 1;
+            const moveStep = 1.05 * craftBoost * Math.min(0.25, simDt);
+            const dirX = dx / dGoal, dirZ = dz / dGoal;
+            team.yaw = Math.atan2(dirX, dirZ);
+            if (dGoal > 1.35) {
+              team.x += dirX * Math.min(moveStep, dGoal);
+              team.z += dirZ * Math.min(moveStep, dGoal);
+              // Keep both artisans front & back of the 3D stretcher
+              c1.x = team.x + dirX * 0.72; c1.z = team.z + dirZ * 0.72; c1.facingYaw = team.yaw; c1._isMoving = true;
+              c2.x = team.x - dirX * 0.72; c2.z = team.z - dirZ * 0.72; c2.facingYaw = team.yaw; c2._isMoving = true;
+              pat.x = team.x; pat.z = team.z; pat.facingYaw = team.yaw;
+            } else {
+              // Delivered to clinic -> Full 100% HP recovery!
+              pat.incapacitated = false;
+              pat.incapDays = 0;
+              pat.leanWall = false;
+              pat._carriedByTeam = false;
+              pat.hp = pat.maxHp || 100;
+              if (pat.combat) pat.combat.hp = pat.hp;
+              pat.destLabel = '救護完了（全快）';
+              c1._stretcherTeamId = 0;
+              c2._stretcherTeamId = 0;
+              this.spawnFloatingText(app.x, app.z, '救護完了(100%)', '#4ade80');
+              this.ui?.showNotice?.(`【救護完了】${pat.name || '住民'}が救護施設で全快しました！`);
+              world.stretcherTeams.splice(ti, 1);
+            }
+          }
+        }
+
+        // 2. Soldiers within 6 tiles arrest rioters & ikki rebels and escort them to rougoku (max 5 prisoners)
         for (const sol of outdoor) {
           if (sol.prof !== 'soldier' || sol.incapacitated || sol.missionId) continue;
           const captive = world.citizens.find((r) => r.arrestedBySoldierId === sol.id && r.imprisonedInId === -1);
@@ -11600,10 +11790,11 @@
               const app = this.getBuildingPerimeterApproach(pr, sol.x, sol.z);
               captive.x = sol.x + 0.45;
               captive.z = sol.z;
-              sol.destLabel = '暴徒を牢獄へ護送中';
+              sol.destLabel = '暴徒・一揆犯を牢獄へ護送中';
               if (Math.hypot(app.x - sol.x, app.z - sol.z) <= 1.6) {
                 captive.arrestedBySoldierId = -1;
                 captive.isRioter = false;
+                captive.isIkki = false;
                 captive.imprisonedInId = pr.id;
                 captive.insideHome = true;
                 pr.prisonerIds.push(captive.id);
@@ -11614,13 +11805,14 @@
             }
             continue;
           }
-          const nearRiot = outdoor.find((r) => r.isRioter && r.arrestedBySoldierId === -1 && Math.hypot(r.x - sol.x, r.z - sol.z) <= 6.0);
+          const nearRiot = outdoor.find((r) => (r.isRioter || r.isIkki) && r.arrestedBySoldierId === -1 && Math.hypot(r.x - sol.x, r.z - sol.z) <= 6.0);
           if (nearRiot) {
             const d = Math.hypot(nearRiot.x - sol.x, nearRiot.z - sol.z);
-            sol.destLabel = '暴徒を鎮圧・逮捕中';
+            sol.destLabel = nearRiot.isIkki ? '一揆を鎮圧・逮捕中' : '暴徒を鎮圧・逮捕中';
             if (d <= 1.35) {
               nearRiot.arrestedBySoldierId = sol.id;
               nearRiot.isRioter = false;
+              nearRiot.isIkki = false;
               this.spawnFloatingText(nearRiot.x, nearRiot.z, '逮捕!', '#52a8ff');
             } else {
               this.moveCitizenToward(sol, nearRiot.x, nearRiot.z, simDt);
@@ -12094,14 +12286,21 @@
             let arrivedCount = 0;
             for (const cid of m.memberIds) {
               const c = world.citizens.find((cit) => cit.id === cid);
-              if (!c) continue;
+              if (!c || c.incapacitated) continue;
+              // No.34: Ensure envoy is never trapped indoors/sleeping and always refreshes empty paths
+              c.insideHome = false;
+              c._homelessSleeping = false;
+              c.imprisonedInId = -1;
               c.state = 'ENVOY_MARCH';
               c.destLabel = nation ? `${nation.name}へ使節行軍` : '使節行軍';
               this.revealFogCircle(c.x, c.z, 8);
               const dist = Math.hypot(m.targetX - c.x, m.targetZ - c.z);
-              if (dist < 2.6) {
+              if (dist < 2.8) {
                 arrivedCount++;
               } else {
+                if (!c.path || c.path.length === 0) {
+                  c.path = this.findGlobalLongPath(c.x, c.z, m.targetX, m.targetZ, 26000) || [];
+                }
                 this.moveAlongCachedPath(c, m.targetX, m.targetZ, simDt, 1.38);
               }
             }
@@ -12118,14 +12317,19 @@
             let homeCount = 0;
             for (const cid of m.memberIds) {
               const c = world.citizens.find((cit) => cit.id === cid);
-              if (!c) continue;
+              if (!c || c.incapacitated) continue;
+              c.insideHome = false;
+              c._homelessSleeping = false;
               c.state = 'ENVOY_RETURN';
               c.destLabel = '皇城へ帰還中';
               this.revealFogCircle(c.x, c.z, 8);
               const dist = Math.hypot(m.startX - c.x, m.startZ - c.z);
-              if (dist < 2.8) {
+              if (dist < 3.0) {
                 homeCount++;
               } else {
+                if (!c.path || c.path.length === 0) {
+                  c.path = this.findGlobalLongPath(c.x, c.z, m.startX, m.startZ, 26000) || [];
+                }
                 this.moveAlongCachedPath(c, m.startX, m.startZ, simDt, 1.42);
               }
             }
@@ -12373,7 +12577,8 @@
         if (!nation) return null;
 
         m.state = 'NEGOTIATING';
-        const totalRounds = (m.missionType === 'alliance' || m.missionType === 'military_alliance') ? 6 : 5;
+        // No.34: Unified 3-stage negotiation system with contextual 4 choices
+        const totalRounds = 3;
         const reqMin = m.missionType === 'military_alliance' ? 85 : m.missionType === 'alliance' ? 70 : m.missionType === 'trade' ? 40 : 30;
         let baseProb = 0.42 + (nation.relation - reqMin) * 0.007 + (m.officialCount - 3) * 0.045 + m.escortCount * 0.015;
         if (m.missionType === 'tribute') baseProb += 0.14;
@@ -12389,6 +12594,7 @@
           hiddenProb: baseProb, // Never displayed to player
           rulerSpeech: roundPrompts.opening,
           contextHint: roundPrompts.hint,
+          topic: roundPrompts.topic,
           actions: roundPrompts.actions,
           speeches: roundPrompts.speeches,
           finished: false,
@@ -12409,62 +12615,135 @@
         };
         const goalTxt = goalNames[mission.missionType] || '外交交渉';
 
-        const openings = [
-          `「遠路はるばる大儀である。さて、${goalTxt}と申すが、貴国の誠意をまず見極めよう。」`,
-          `「なるほど、貴国の趣旨は聞いた。だが我が諸侯や民を納得させるだけの理由はあるのか？」`,
-          `「隣国との均衡は一時の情では保てぬ。もし戦乱や凶作が起きた折、貴国はどう動くつもりだ？」`,
-          `「ふむ、使者の見識は並々ならぬな。では実務と利益の釣り合いについて問い詰めよう。」`,
-          `「核心に迫ろう。我が国と盟を結び、互いに背を預ける覚悟と算段は整っておるか？」`,
-          `「いよいよ決断の刻限だ。最後に貴国の真意と覚悟を、その所作と言葉で示してみよ。」`
+        // No.34: 5× expanded contextual topic pool (5 distinct topics, 4 strictly topic-matched actions & speeches each)
+        const topicPools = [
+          {
+            topic: '礼節・誠意',
+            openings: [
+              `「遠路はるばる大儀である。${goalTxt}を望むなら、まず貴国の礼節と誠意を示してみよ。」`,
+              `「使者の所作は国の鏡なり。我が重臣たちの前で、その品格を見定めさせてもらう。」`,
+              `「口先の美辞麗句は要らぬ。真に我が国を敬うというのなら、態度で語れ。」`,
+              `「先代の縁を思い起こす折ぞ。まずは両国の礼を尽くし、話を始めようではないか。」`,
+              `「ふむ、堂々とした面構えだ。${goalTxt}への誠実な覚悟、ここで確かめる。」`
+            ],
+            actions: [
+              { label: '深々と平伏し最敬礼する', style: 'humble', note: '恭順・礼節' },
+              { label: '節度を保ち直立して一礼する', style: 'dignified', note: '堂々・対等' },
+              { label: '礼書を両手で高く掲げて献上する', style: 'scholar', note: '作法・教養' },
+              { label: '進物目録を控えめに卓へ置く', style: 'gift', note: '敬意・進物' }
+            ],
+            speeches: [
+              { label: '「徳と信義を重んじる貴国なればこそ、礼を尽くして参りました」', tone: 'benevolent' },
+              { label: '「対等にして清廉な国交こそ、末永き繁栄の礎と存じます」', tone: 'dignified' },
+              { label: '「我が主君も貴国の風雅と治世を常々敬慕しております」', tone: 'benevolent' },
+              { label: '「礼を欠かぬ約定から始め、揺るぎない信を築きたく存じます」', tone: 'cautious' }
+            ]
+          },
+          {
+            topic: '交易・実利',
+            openings: [
+              `「${goalTxt}の利は分かっている。だが我が国庫にどれほどの確かな益が落ちるのか？」`,
+              `「街道と輸送の費用を勘定すれば、安い商いではあるまい。数字と算段を示せ。」`,
+              `「商人の噂は当てにならぬ。貴国の米と銭の備蓄、どこまで信用してよいのだ？」`,
+              `「凶作が来た年にも約定の交易を続けられるか？実務の筋道を聞かせよ。」`,
+              `「双方の座と倉が潤う道筋があるなら耳を貸そう。今ここで損益を述べよ。」`
+            ],
+            actions: [
+              { label: '街道の地図と輸送図面を広げる', style: 'pragmatic', note: '実務・地理' },
+              { label: '米蔵の収支帳簿の写しを示す', style: 'pragmatic', note: '信憑・裏付' },
+              { label: '交易品の目録と試供品を整える', style: 'gift', note: '実利提示' },
+              { label: '関税と輸送費の折半案を書き示す', style: 'cautious', note: '公平・算段' }
+            ],
+            speeches: [
+              { label: '「遠輸の損を省き、陸路の交易で双方の国庫を確実に潤せます」', tone: 'pragmatic' },
+              { label: '「貴国にとっても銭と物資の確かな利潤となりましょう」', tone: 'pragmatic' },
+              { label: '「数量と納期の違約罰則を定め、損の憂いを完全に断ちます」', tone: 'cautious' },
+              { label: '「双方の民が市で賑わい、飢えを遠ざける豊かな商いに致しましょう」', tone: 'benevolent' }
+            ]
+          },
+          {
+            topic: '軍備・均衡',
+            openings: [
+              `「隣国との均衡は情では保てぬ。もし戦乱が起きれば、貴国はどう兵を動かす？」`,
+              `「我が武将らは貴国の胆力を疑っておる。武の備えと覚悟を聞かせてもらおう。」`,
+              `「弱き者は容易に呑まれる世ぞ。${goalTxt}に相応しい守りがあるというのか？」`,
+              `「国境の城壁と物見櫓が張り巡らされておる。貴国の兵は信ずるに足るか？」`,
+              `「いざという時に背を預けられるか。貴国の軍略と節度をここで問う。」`
+            ],
+            actions: [
+              { label: '毅然と背筋を伸ばし視線を合わせる', style: 'firm', note: '胆力・剛毅' },
+              { label: '護衛兵に控えさせ静かに威を示す', style: 'firm', note: '威厳・統率' },
+              { label: '孫子の兵法書を紐解き守勢を説く', style: 'scholar', note: '兵法・知略' },
+              { label: '国境不戦の陣図を堂々と提示する', style: 'dignified', note: '公明・均衡' }
+            ],
+            speeches: [
+              { label: '「不測の変に備え、対等な武の均衡で戦を未然に防ぎましょう」', tone: 'martial' },
+              { label: '「我らの兵は守りに徹し、盟友の背を決して撃ちません」', tone: 'martial' },
+              { label: '「弱きに媚びず強きを侮らぬ、真の盟友足るを誓います」', tone: 'martial' },
+              { label: '「戦わずして屈する道こそ最善。まずは互いに守りの約定を結びましょう」', tone: 'cautious' }
+            ]
+          },
+          {
+            topic: '民意・仁政',
+            openings: [
+              `「城内の民が飢えていれば、いかなる盟も砂上の楼閣ぞ。貴国の民治はどうなっておる？」`,
+              `「税を重く取れば民は離れる。貴国の城下町が真に安らかか、言葉で示してみよ。」`,
+              `「流民や傷ついた者まで救おうとするか？統治者としての仁心を測らせてもらう。」`,
+              `「我が民を安心させるため、${goalTxt}が暮らしにどう役立つのかを語れ。」`,
+              `「民の心を掴めぬ国に未来はない。貴国が何をもって徳を保つのか聞かせよ。」`
+            ],
+            actions: [
+              { label: '相手国の旗印を称え杯を傾ける', style: 'humble', note: '親和・敬意' },
+              { label: '救護と備蓄の記録書を差し出す', style: 'scholar', note: '仁政・実績' },
+              { label: '民の安寧を願う親書を朗読する', style: 'dignified', note: '公明・誠意' },
+              { label: '質素で清廉な佇まいを保ち一礼する', style: 'humble', note: '節倹・誠実' }
+            ],
+            speeches: [
+              { label: '「両国の民が飢えぬため、共に栄え支え合う道を願います」', tone: 'benevolent' },
+              { label: '「『上下欲を同じくする者は勝つ』—民の安寧こそ第一義です」', tone: 'benevolent' },
+              { label: '「交易で得た実りは税を抑え、民の暮らしへ還元する所存です」', tone: 'pragmatic' },
+              { label: '「民に急な負担を強いないよう、段階を踏んで約定を広げましょう」', tone: 'cautious' }
+            ]
+          },
+          {
+            topic: '証文・検証',
+            openings: [
+              `「いよいよ最終確認だ。我が国の印璽を押す前に、違約なき証文の要を聞かせよ。」`,
+              `「口約束は風に消える。この${goalTxt}をいかにして確かな契約として検証する？」`,
+              `「諸侯の目を欺かぬため、透明で改竄できぬ約定の形を示してみよ。」`,
+              `「過去の外交でも裏切りは絶えなかった。貴国を信ずる確たる担保は何だ？」`,
+              `「決断の刻限だ。慎重な我が重臣たちを納得させる最後の証を述べよ。」`
+            ],
+            actions: [
+              { label: '両国間の安全保障誓約を提示する', style: 'cautious', note: '慎重・証文' },
+              { label: '重臣たちの前で条項を堂々と読み上げる', style: 'dignified', note: '公明正大' },
+              { label: '内密の担保書状を控えめに差し出す', style: 'cautious', note: '周到・配慮' },
+              { label: '自国の印影と監査記録を並べて示す', style: 'pragmatic', note: '信憑・検証' }
+            ],
+            speeches: [
+              { label: '「まずは細かな約定と証文から揺るぎなく固めましょう」', tone: 'cautious' },
+              { label: '「期限と数量を厳密に定め、違約の憂いを断ちます」', tone: 'cautious' },
+              { label: '「段階を経て検証し、確かな実績を積み上げましょう」', tone: 'cautious' },
+              { label: '「違約があれば損をする仕組みとし、双方の利で誠を保ちます」', tone: 'pragmatic' }
+            ]
+          }
         ];
 
-        const roundActionsPool = [
-          [
-            { label: '深々と平伏し敬礼する', style: 'humble', note: '恭順・礼節' },
-            { label: '節度を保ち直立して一礼', style: 'dignified', note: '堂々・対等' },
-            { label: '持参した進物と目録を差し出す', style: 'gift', note: '実利提示' },
-            { label: '護衛兵に控えさせ静かに威を示す', style: 'firm', note: '威厳・剛毅' }
-          ],
-          [
-            { label: '地図と街道の図面を広げる', style: 'pragmatic', note: '実務・地理' },
-            { label: '孫子の兵法書を紐解き礼を説く', style: 'scholar', note: '知略・教養' },
-            { label: '相手国の旗印を称え杯を傾ける', style: 'humble', note: '親和・敬意' },
-            { label: '毅然と背筋を伸ばし視線を合わせる', style: 'firm', note: '信頼・胆力' }
-          ],
-          [
-            { label: '米蔵の収支帳簿の写しを示す', style: 'pragmatic', note: '信憑・裏付' },
-            { label: '両国間の安全保障誓約を提示する', style: 'cautious', note: '慎重・証文' },
-            { label: '重臣たちの前で堂々と条項を読む', style: 'dignified', note: '公明正大' },
-            { label: '内密の書状を控えめに差し出す', style: 'cautious', note: '周到・配慮' }
-          ]
-        ];
-
-        const roundSpeechesPool = [
-          [
-            { label: '「両国の民が飢えぬため、共に栄える道を願います」', tone: 'benevolent' },
-            { label: '「貴国にとっても銭と物資の確かな利潤となります」', tone: 'pragmatic' },
-            { label: '「不測の変に備え、対等な武の均衡を保ちましょう」', tone: 'martial' },
-            { label: '「まずは細かな約定と証文から揺るぎなく固めましょう」', tone: 'cautious' }
-          ],
-          [
-            { label: '「『上下欲を同じくする者は勝つ』—民の安寧こそ第一義です」', tone: 'benevolent' },
-            { label: '「遠輸の損を省き、陸路の交易で双方の国庫を潤せます」', tone: 'pragmatic' },
-            { label: '「弱きに媚びず強きを侮らぬ、真の盟友足るを誓います」', tone: 'martial' },
-            { label: '「期限と数量を厳密に定め、違約の憂いを断ちます」', tone: 'cautious' }
-          ],
-          [
-            { label: '「徳と信義を重んじる貴国ならばこそ、胸襟を開きました」', tone: 'benevolent' },
-            { label: '「損得の算盤は合っております。今こそ好機です」', tone: 'pragmatic' },
-            { label: '「我らの兵は守りに徹し、盟友の背を決して撃ちません」', tone: 'martial' },
-            { label: '「段階を経て検証し、確かな実績を積み上げましょう」', tone: 'cautious' }
-          ]
-        ];
+        // Round 1 picks topic 0/1/3, Round 2 picks 1/2/3, Round 3 emphasizes 4 (証文・検証) or 2
+        const pickIdx = round === totalRounds
+          ? (mission.missionType === 'military_alliance' ? 2 : 4)
+          : round === 1
+          ? ((nation.id + round) % 2 === 0 ? 0 : 1)
+          : ((nation.id + round) % 3) + 1;
+        const chosenTopic = topicPools[pickIdx % topicPools.length];
+        const opIdx = Math.abs(nation.id * 3 + round + (mission.id || 0)) % chosenTopic.openings.length;
 
         return {
-          opening: openings[Math.min(round - 1, openings.length - 1)],
-          hint: `相手君主の気風：「${p.name}」— ${p.hint}`,
-          actions: roundActionsPool[(round - 1) % roundActionsPool.length],
-          speeches: roundSpeechesPool[(round - 1) % roundSpeechesPool.length]
+          topic: chosenTopic.topic,
+          opening: chosenTopic.openings[opIdx],
+          hint: `議題：「${chosenTopic.topic}」 ／ 相手君主の気風：「${p.name}」— ${p.hint}`,
+          actions: chosenTopic.actions,
+          speeches: chosenTopic.speeches
         };
       }
 
@@ -12930,13 +13209,16 @@
             c._isMoving = false;
             continue;
           }
-          if (!c.isForeign && c.homeBuildingId === -1 && !c.insideHome && !c.fleeing && !c.isRioter && !c.missionId && c.combatState !== 'COMBAT') {
+          if (!c.isForeign && c.homeBuildingId === -1 && !c.insideHome && !c.fleeing && !c.isRioter && !c.isIkki && !c.missionId && c.combatState !== 'COMBAT') {
             const hr = world.time.hour;
-            const isSleepTime = (hr >= 22 || hr < 5.5);
+            const sched = PROFESSION_SCHEDULES[c.prof] || PROFESSION_SCHEDULES.unemployed;
+            const startRestHr = Math.min(sched.freeHour < sched.workHour ? 22.0 : sched.freeHour, sched.homeHour);
+            // No.34: Homeless rest/sleep strictly between end of shift and start of next shift
+            const isSleepTime = (hr >= startRestHr || hr < sched.workHour);
             if (isSleepTime) {
               c._homelessSleeping = true;
               c._isMoving = false;
-              c.destLabel = (c.homelessPose === 0) ? '野宿（体育座り）' : '野宿（就寝中）';
+              c.destLabel = (c.homelessPose === 0) ? '野宿（体育座り・休憩）' : '野宿（就寝中）';
               continue;
             } else if (c._homelessSleeping) {
               c._homelessSleeping = false;
@@ -12976,6 +13258,7 @@
           c._didStep = true;
           c.gazeFocusPos = null;
           c._onTowerId = null;
+          c._hasEnemyInRange = false;
           if (c.bowDrawMins && c.state !== 'COMBAT') c.bowDrawMins = 0;
 
           // Fog revelation by moving player units
@@ -13089,6 +13372,8 @@
               const atkRange = eff.w.range || 1.5;
               const isBow = eff.w.id === 'short_bow' || eff.w.id === 'long_bow';
               if (bestDist <= atkRange + 0.45) {
+                // No.34: Only trigger weapon attack motion when enemy is genuinely inside weapon range!
+                c._hasEnemyInRange = true;
                 if (isBow) {
                   c.bowDrawMins = (c.bowDrawMins || 0) + gameMinsDt;
                   if (c.bowDrawMins >= 2.0) {
@@ -13111,6 +13396,7 @@
                   }
                 }
               } else {
+                c._hasEnemyInRange = false;
                 c.bowDrawMins = 0;
                 this.moveCitizenToward(c, targetEnemy.x, targetEnemy.z, simDt * 1.15);
               }
@@ -14785,21 +15071,37 @@
         this.attachFogShader(this.bridgeMats.rail, 'br_rail');
         this.attachFogShader(this.bridgeMats.cap, 'br_cap');
 
-        const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.96, 2.35, TILE_SIZE * 0.96);
+        // No.34: Fortified battered stone castle wall + walkway trim + crenellated merlons (harmonized with gate stone #bcb5a8)
+        const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.98, 2.28, TILE_SIZE * 0.98);
         const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, color: 0xbcb5a8, roughness: 0.84, flatShading: true });
+        const wallCapMat = new THREE.MeshStandardMaterial({ color: 0x9f9789, roughness: 0.78, flatShading: true });
         this.attachFogShader(wallMat, 'wall');
+        this.attachFogShader(wallCapMat, 'wall_cap');
         this.wallMesh = new THREE.InstancedMesh(wallGeo, wallMat, infraCap);
         this.wallMesh.castShadow = !this.isSoftwareGl;
         this.wallMesh.receiveShadow = !this.isSoftwareGl;
         this.wallMesh.frustumCulled = false;
         this.wallMesh.count = 0;
         this.scene.add(this.wallMesh);
-        // No.33: Wall connector cap & stone crenelation instanced group for seamless wall-to-wall / wall-to-gate joins
-        const wallConnGeo = new THREE.BoxGeometry(TILE_SIZE * 0.56, 2.28, TILE_SIZE * 0.62);
+        // Seamless wall-to-wall / wall-to-gate connector block
+        const wallConnGeo = new THREE.BoxGeometry(TILE_SIZE * 0.56, 2.24, TILE_SIZE * 0.74);
         this.wallConnMesh = new THREE.InstancedMesh(wallConnGeo, wallMat, Math.min(infraCap * 2, 16000));
         this.wallConnMesh.frustumCulled = false;
         this.wallConnMesh.count = 0;
         this.scene.add(this.wallConnMesh);
+        // Crenellated merlons (凹凸の銃眼付き胸壁) along wall tops
+        const wallMerlonGeo = new THREE.BoxGeometry(TILE_SIZE * 0.30, 0.56, TILE_SIZE * 0.24);
+        this.wallMerlonMesh = new THREE.InstancedMesh(wallMerlonGeo, wallCapMat, Math.min(infraCap * 4, 24000));
+        this.wallMerlonMesh.frustumCulled = false;
+        this.wallMerlonMesh.count = 0;
+        this.scene.add(this.wallMerlonMesh);
+        // Top walkway ledge band
+        const wallTrimGeo = new THREE.BoxGeometry(TILE_SIZE * 1.04, 0.20, TILE_SIZE * 1.04);
+        this.wallTrimMesh = new THREE.InstancedMesh(wallTrimGeo, wallCapMat, infraCap);
+        this.wallTrimMesh.frustumCulled = false;
+        this.wallTrimMesh.count = 0;
+        this.scene.add(this.wallTrimMesh);
+        this.stretcherMeshes = [];
 
         // Aptitude / Water-Fertility Highlight Overlay
         const aptCap = this.isTouchDevice ? 12000 : 15000;
@@ -15170,15 +15472,16 @@
         const steelMat = this.getHumMat('#c8cfd8');
         const goldMat = this.getHumMat('#d4af37');
 
+        // No.34: True anatomical chirality when facing +Z (up=+Y): actor's RIGHT = -X, LEFT = +X!
         const legL = new THREE.Mesh(this._humGeo.leg, darkMat);
-        legL.position.set(-0.11, 0.24, 0);
+        legL.position.set(0.11, 0.24, 0);
         const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), darkMat);
         bootL.position.set(0, -0.18, 0.03);
         legL.add(bootL);
         root.add(legL);
 
         const legR = new THREE.Mesh(this._humGeo.leg, darkMat);
-        legR.position.set(0.11, 0.24, 0);
+        legR.position.set(-0.11, 0.24, 0);
         const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), darkMat);
         bootR.position.set(0, -0.18, 0.03);
         legR.add(bootR);
@@ -15194,9 +15497,9 @@
         armorChest.visible = false;
         root.add(armorChest);
 
-        // Scabbard at left waist (for one-handed sword)
+        // Scabbard at LEFT waist (+X) so right hand (-X) draws sword naturally
         const scabbard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), this.getHumMat('#241c17'));
-        scabbard.position.set(-0.24, 0.56, -0.05);
+        scabbard.position.set(0.24, 0.56, -0.05);
         scabbard.rotation.x = 0.65;
         scabbard.visible = false;
         root.add(scabbard);
@@ -15212,18 +15515,30 @@
         bowBack.visible = false;
         root.add(bowBack);
 
-        // Articulated arms with props anchored to arm tip (hand)
+        // No.34: Sashimono back banner (背負い旗) for 30% of player soldiers
+        const sashimono = new THREE.Group();
+        const sPole = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.55, 0.045), darkMat);
+        sPole.position.set(0, 1.40, -0.22);
+        const sCross = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.04), darkMat);
+        sCross.position.set(0, 2.08, -0.22);
+        const sCloth = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.92, 0.03), whiteMat);
+        sCloth.position.set(0, 1.62, -0.24);
+        sashimono.add(sPole, sCross, sCloth);
+        sashimono.visible = false;
+        root.add(sashimono);
+
+        // Articulated arms: LEFT arm = +X, RIGHT arm = -X (weapon hand!)
         const armL = new THREE.Mesh(this._humGeo.arm, robeMat);
-        armL.position.set(-0.30, 0.76, 0);
+        armL.position.set(0.30, 0.76, 0);
         root.add(armL);
 
         const armR = new THREE.Mesh(this._humGeo.arm, robeMat);
-        armR.position.set(0.30, 0.76, 0);
+        armR.position.set(-0.30, 0.76, 0);
         const handTip = new THREE.Group();
         handTip.position.set(0, -0.24, 0.04);
         armR.add(handTip);
 
-        // Role props mounted at hand tip
+        // Role props mounted at RIGHT hand tip (-X)
         const propHammer = new THREE.Group();
         propHammer.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.06), woodMat));
         const hamHead = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.12), steelMat);
@@ -15254,7 +15569,7 @@
         propPack.visible = false;
         handTip.add(propPack);
 
-        // One-handed sword (held in right hand during combat)
+        // One-handed sword (held in RIGHT hand, -X)
         const swordHand = new THREE.Group();
         const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.78, 0.10), steelMat);
         swBlade.position.set(0, 0.44, 0);
@@ -15274,20 +15589,20 @@
         const bhStr = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.86, 0.02), whiteMat);
         bhStr.position.set(0, 0, -0.14);
         bowHand.add(bhArc, bhStr);
-        bowHand.position.set(-0.22, 0.12, 0.28);
+        bowHand.position.set(0.22, 0.12, 0.28);
         bowHand.visible = false;
         handTip.add(bowHand);
 
         root.add(armR);
 
-        // Spear mounted directly on root so idle (vertical ground rest) & combat (two-handed thrust) stay exact
+        // Spear mounted on RIGHT side (-X = -0.36) so idle vertical ground rest & combat thrust are right-handed
         const spear = new THREE.Group();
         const spShaft = new THREE.Mesh(this._humGeo.spear, woodMat);
         spShaft.position.set(0, 0.68, 0);
         const spTip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.05), steelMat);
         spTip.position.set(0, 1.44, 0);
         spear.add(spShaft, spTip);
-        spear.position.set(0.36, 0.0, 0.12);
+        spear.position.set(-0.36, 0.0, 0.12);
         spear.visible = withSpear;
         root.add(spear);
 
@@ -15301,13 +15616,13 @@
         const eyeGeoW = new THREE.BoxGeometry(0.075, 0.065, 0.03);
         const eyeGeoB = new THREE.BoxGeometry(0.042, 0.048, 0.038);
         const eyeWL = new THREE.Mesh(eyeGeoW, whiteMat);
-        eyeWL.position.set(-0.078, 0.19, 0.168);
+        eyeWL.position.set(0.078, 0.19, 0.168);
         const eyeBL = new THREE.Mesh(eyeGeoB, darkMat);
-        eyeBL.position.set(-0.078, 0.188, 0.174);
+        eyeBL.position.set(0.078, 0.188, 0.174);
         const eyeWR = new THREE.Mesh(eyeGeoW, whiteMat);
-        eyeWR.position.set(0.078, 0.19, 0.168);
+        eyeWR.position.set(-0.078, 0.19, 0.168);
         const eyeBR = new THREE.Mesh(eyeGeoB, darkMat);
-        eyeBR.position.set(0.078, 0.188, 0.174);
+        eyeBR.position.set(-0.078, 0.188, 0.174);
         headPivot.add(eyeWL, eyeBL, eyeWR, eyeBR);
 
         const hat = new THREE.Mesh(this._humGeo.hat, hatMat);
@@ -15317,9 +15632,9 @@
 
         root.userData = {
           torso, armorChest, armL, armR, legL, legR, headPivot, hat,
-          spear, swordHand, scabbard, bowBack, bowHand,
+          spear, swordHand, scabbard, bowBack, bowHand, sashimono, sashimonoCloth: sCloth,
           propHammer, propHoe, propScroll, propPack,
-          robeColor: defaultColor, lastWeaponId: '', lastProf: ''
+          robeColor: defaultColor, lastWeaponId: '', lastProf: '', lastFlagKey: ''
         };
         return root;
       }
@@ -16074,25 +16389,92 @@
         const vermMat = m.vermilion;
         const stoneMat = m.stone;
         const goldMat = m.gold;
+        const timberMat = this.getHumMat('#4f3622');
+        const darkWoodMat = this.getHumMat('#2f2118');
+        const shojiMat = this.getHumMat('#f2e6c8');
+        const slateMat = this.getHumMat('#26384d');
+        const crossRedMat = this.getHumMat('#c82f27');
+        const hayMat = this.getHumMat('#cbb47a');
 
-        if (b.type !== 'suiden') {
-          const base = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.95, 0.4, dSpan * 0.95), stoneMat);
-          base.position.y = 0.2;
-          base.receiveShadow = !this.isSoftwareGl;
-          finGroup.add(base);
+        // Helper closures for rich multi-tiered East-Asian architecture (zero tofu boxes!)
+        const addFlaredRoof = (rw, rd, ry, rh, mat) => {
+          const skirt = new THREE.Mesh(this.getCachedBoxGeo(rw * 1.12, 0.16, rd * 1.12), mat);
+          skirt.position.y = ry - rh * 0.42;
+          skirt.castShadow = !this.isSoftwareGl;
+          finGroup.add(skirt);
+          const cap = new THREE.Mesh(this.getCachedConeGeo(Math.max(rw, rd) * 0.78, rh, 4), mat);
+          cap.scale.set(rw / Math.max(rw, rd), 1, rd / Math.max(rw, rd));
+          cap.rotation.y = Math.PI / 4;
+          cap.position.y = ry;
+          cap.castShadow = !this.isSoftwareGl;
+          finGroup.add(cap);
+          const ridge = new THREE.Mesh(this.getCachedBoxGeo(rw * 0.56, 0.20, 0.22), darkWoodMat);
+          ridge.position.y = ry + rh * 0.44;
+          finGroup.add(ridge);
+          for (const rx of [-rw * 0.28, rw * 0.28]) {
+            const oni = new THREE.Mesh(this.getCachedBoxGeo(0.18, 0.30, 0.26), goldMat);
+            oni.position.set(rx, ry + rh * 0.50, 0);
+            finGroup.add(oni);
+          }
+        };
+        const addWindows = (ww, wy, wz, count) => {
+          const wFrame = this.getCachedBoxGeo(0.62, 0.52, 0.08);
+          const wPane = this.getCachedBoxGeo(0.50, 0.40, 0.10);
+          for (let wi = 0; wi < count; wi++) {
+            const t = count === 1 ? 0 : (wi / (count - 1) - 0.5) * 2;
+            const wx = t * (ww * 0.32);
+            const f = new THREE.Mesh(wFrame, darkWoodMat); f.position.set(wx, wy, wz);
+            const p = new THREE.Mesh(wPane, shojiMat); p.position.set(wx, wy, wz + 0.02);
+            finGroup.add(f, p);
+          }
+        };
+        const addPillars = (pw, py, ph, pz, pMat, cnt = 4) => {
+          const pG = this.getCachedBoxGeo(0.18, ph, 0.18);
+          for (let pi = 0; pi < cnt; pi++) {
+            const t = cnt === 1 ? 0 : (pi / (cnt - 1) - 0.5) * 2;
+            const pil = new THREE.Mesh(pG, pMat);
+            pil.position.set(t * pw * 0.44, py, pz);
+            finGroup.add(pil);
+          }
+        };
+
+        if (b.type !== 'suiden' && !isGateType(b.type)) {
+          const stepLo = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.96, 0.24, dSpan * 0.96), stoneMat);
+          stepLo.position.y = 0.12;
+          stepLo.receiveShadow = !this.isSoftwareGl;
+          finGroup.add(stepLo);
+          const stepHi = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.88, 0.22, dSpan * 0.88), stoneMat);
+          stepHi.position.y = 0.34;
+          stepHi.receiveShadow = !this.isSoftwareGl;
+          finGroup.add(stepHi);
         }
 
         if (b.type === 'capital') {
-          const wall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 2.2, dSpan * 0.78), vermMat);
-          wall.position.y = 1.5; wall.castShadow = !this.isSoftwareGl; finGroup.add(wall);
-          const roof1 = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.68, 1.5, 4), kawaraMat);
-          roof1.rotation.y = Math.PI / 4; roof1.position.y = 3.2; finGroup.add(roof1);
-          const upper = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.46, 1.6, dSpan * 0.46), vermMat);
-          upper.position.y = 3.8; finGroup.add(upper);
-          const roof2 = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.44, 1.7, 4), kawaraMat);
-          roof2.rotation.y = Math.PI / 4; roof2.position.y = 5.3; finGroup.add(roof2);
-          const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.18, 0.28, 0.7, 6), goldMat);
-          finial.position.y = 6.3; finGroup.add(finial);
+          // Grand Imperial Keep: stepped plinth, veranda colonnade, dual flared roofs, gold turret & lanterns
+          const veranda = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 0.22, dSpan * 0.86), timberMat);
+          veranda.position.y = 0.52; finGroup.add(veranda);
+          const lowerHall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.72, 2.05, dSpan * 0.72), vermMat);
+          lowerHall.position.y = 1.60; lowerHall.castShadow = !this.isSoftwareGl; finGroup.add(lowerHall);
+          addPillars(wSpan * 0.82, 1.55, 2.05, dSpan * 0.40, vermMat, 4);
+          addPillars(wSpan * 0.82, 1.55, 2.05, -dSpan * 0.40, vermMat, 4);
+          addWindows(wSpan * 0.72, 1.75, dSpan * 0.36, 3);
+          addWindows(wSpan * 0.72, 1.75, -dSpan * 0.36, 3);
+          addFlaredRoof(wSpan * 0.92, dSpan * 0.92, 3.25, 1.45, kawaraMat);
+          // Upper imperial tier
+          const upper = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.48, 1.65, dSpan * 0.48), plasterMat);
+          upper.position.y = 4.05; upper.castShadow = !this.isSoftwareGl; finGroup.add(upper);
+          const upperTrim = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.52, 0.18, dSpan * 0.52), vermMat);
+          upperTrim.position.y = 4.78; finGroup.add(upperTrim);
+          addWindows(wSpan * 0.48, 4.15, dSpan * 0.24, 2);
+          addFlaredRoof(wSpan * 0.64, dSpan * 0.64, 5.55, 1.55, kawaraMat);
+          const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.18, 0.28, 0.75, 6), goldMat);
+          finial.position.y = 6.52; finGroup.add(finial);
+          // Entrance lanterns
+          const lanG = this.getCachedBoxGeo(0.32, 0.42, 0.32);
+          for (const lx of [-wSpan * 0.22, wSpan * 0.22]) {
+            const lan = new THREE.Mesh(lanG, m.lantern);
+            lan.position.set(lx, 1.95, dSpan * 0.46); finGroup.add(lan);
+          }
 
           // Mounted Physical Pole + 3D Flag on Capital Roof
           const flagCfg = b.flagConfig || this.world.playerFlag || { bg1: '#1d4d8f', bg2: '#d4af37', emblem: '#fcf7ec', pattern: 'circle' };
@@ -16122,38 +16504,118 @@
           group.add(plateSprite);
           group.userData.capitalLabelSprite = plateSprite;
           b._labelKey = `${initName}_${initColor}_${flagCfg?.pattern || ''}_${flagCfg?.bg1 || ''}_${flagCfg?.symbol || ''}`;
+        } else if (b.type === 'machiya') {
+          // Small townhouse: dark timber base wainscot, plaster upper wall, noren curtain, overhanging gable & lattice
+          const wainscot = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 0.65, dSpan * 0.76), timberMat);
+          wainscot.position.y = 0.72; finGroup.add(wainscot);
+          const upper = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.76, 1.05, dSpan * 0.74), plasterMat);
+          upper.position.y = 1.52; upper.castShadow = !this.isSoftwareGl; finGroup.add(upper);
+          addWindows(wSpan * 0.74, 1.52, dSpan * 0.37, 2);
+          addFlaredRoof(wSpan * 0.88, dSpan * 0.88, 2.52, 1.15, kawaraMat);
+          const awning = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.68, 0.14, 0.56), timberMat);
+          awning.position.set(0, 1.48, dSpan * 0.44); awning.rotation.x = 0.24; finGroup.add(awning);
+          const noren = new THREE.Mesh(this.getCachedBoxGeo(0.84, 0.36, 0.06), this.getHumMat('#2c476b'));
+          noren.position.set(0, 1.24, dSpan * 0.50); finGroup.add(noren);
+        } else if (b.type === 'machiya_m') {
+          // Medium 2-story courtyard machiya: wraparound lower eaves, timber balcony, upper shoji windows & flared top roof
+          const gFloor = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.45, dSpan * 0.80), timberMat);
+          gFloor.position.y = 1.15; gFloor.castShadow = !this.isSoftwareGl; finGroup.add(gFloor);
+          const gPlaster = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 0.85, dSpan * 0.76), plasterMat);
+          gPlaster.position.y = 1.42; finGroup.add(gPlaster);
+          addWindows(wSpan * 0.78, 1.48, dSpan * 0.39, 3);
+          const midEave = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.96, 0.22, dSpan * 0.94), kawaraMat);
+          midEave.position.y = 2.02; finGroup.add(midEave);
+          const uFloor = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.66, 1.35, dSpan * 0.64), plasterMat);
+          uFloor.position.y = 2.75; uFloor.castShadow = !this.isSoftwareGl; finGroup.add(uFloor);
+          addWindows(wSpan * 0.66, 2.82, dSpan * 0.32, 3);
+          const balc = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.74, 0.32, 0.12), darkWoodMat);
+          balc.position.set(0, 2.35, dSpan * 0.36); finGroup.add(balc);
+          addFlaredRoof(wSpan * 0.84, dSpan * 0.82, 3.98, 1.25, kawaraMat);
+          const lan = new THREE.Mesh(this.getCachedBoxGeo(0.24, 0.32, 0.24), m.lantern);
+          lan.position.set(wSpan * 0.28, 1.72, dSpan * 0.45); finGroup.add(lan);
         } else if (b.type === 'kyakukan') {
-          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.74, 1.6, dSpan * 0.56), plasterMat);
-          hall.position.set(0, 1.2, -dSpan * 0.12); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.64, 1.4, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.7, -dSpan * 0.12); finGroup.add(roof);
-          const canopy = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.56, 0.18, dSpan * 0.26), vermMat);
-          canopy.position.set(0, 1.5, dSpan * 0.24); finGroup.add(canopy);
-          const pGeo = this.getCachedBoxGeo(0.18, 1.3, 0.18);
-          const lGeo = this.getCachedBoxGeo(0.32, 0.35, 0.32);
-          for (const lx of [-wSpan * 0.24, wSpan * 0.24]) {
-            const pillar = new THREE.Mesh(pGeo, vermMat);
-            pillar.position.set(lx, 0.9, dSpan * 0.34); finGroup.add(pillar);
+          // Welcoming post-station inn: rear hall, engawa veranda, vermilion portico, hanging twin lanterns
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 1.75, dSpan * 0.56), plasterMat);
+          hall.position.set(0, 1.30, -dSpan * 0.12); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          addWindows(wSpan * 0.76, 1.48, dSpan * 0.16, 3);
+          addFlaredRoof(wSpan * 0.90, dSpan * 0.68, 2.78, 1.32, kawaraMat);
+          const porch = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.62, 0.20, dSpan * 0.32), timberMat);
+          porch.position.set(0, 0.52, dSpan * 0.28); finGroup.add(porch);
+          const canopy = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.64, 0.18, dSpan * 0.34), vermMat);
+          canopy.position.set(0, 1.85, dSpan * 0.28); finGroup.add(canopy);
+          addPillars(wSpan * 0.58, 1.20, 1.35, dSpan * 0.38, vermMat, 2);
+          const lGeo = this.getCachedBoxGeo(0.28, 0.36, 0.28);
+          for (const lx of [-wSpan * 0.26, wSpan * 0.26]) {
             const lantern = new THREE.Mesh(lGeo, m.lantern);
-            lantern.position.set(lx, 1.72, dSpan * 0.34); finGroup.add(lantern);
+            lantern.position.set(lx, 1.56, dSpan * 0.42); finGroup.add(lantern);
           }
-        } else if (b.type === 'machiya' || b.type === 'kanga' || b.type === 'komegura') {
-          const hWall = b.type === 'kanga' ? 2.0 : 1.5;
-          const bodyMat = b.type === 'kanga' ? vermMat : plasterMat;
-          const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, hWall, dSpan * 0.78), bodyMat);
-          body.position.y = 0.4 + hWall * 0.5; body.castShadow = !this.isSoftwareGl; finGroup.add(body);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.66, 1.35, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.y = 0.4 + hWall + 0.65; finGroup.add(roof);
-          if (b.type === 'kanga') {
-            const gate = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.35, 1.4, 0.5), vermMat);
-            gate.position.set(0, 1.1, dSpan * 0.44); finGroup.add(gate);
-            if (b.isForeign) {
-              const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.07, 0.07, 3.8, 5), stoneMat);
-              pole.position.set(wSpan * 0.35, 2.3, dSpan * 0.35); finGroup.add(pole);
-              const flag = new THREE.Mesh(this.getCachedBoxGeo(0.85, 1.15, 0.1), m.foreignKangaFlag);
-              flag.position.set(wSpan * 0.35 + 0.42, 3.45, dSpan * 0.35); finGroup.add(flag);
-            }
+        } else if (b.type === 'kanga') {
+          // Dignified Magistrate Compound: vermilion colonnade, plaster inner hall, flared roof with gold crest
+          const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 2.05, dSpan * 0.68), plasterMat);
+          body.position.set(0, 1.45, -dSpan * 0.04); body.castShadow = !this.isSoftwareGl; finGroup.add(body);
+          const band = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 0.22, dSpan * 0.72), vermMat);
+          band.position.set(0, 2.38, -dSpan * 0.04); finGroup.add(band);
+          addPillars(wSpan * 0.82, 1.45, 2.05, dSpan * 0.34, vermMat, 4);
+          addWindows(wSpan * 0.72, 1.52, dSpan * 0.30, 3);
+          addFlaredRoof(wSpan * 0.92, dSpan * 0.86, 3.22, 1.42, kawaraMat);
+          const gatePorch = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.24, 0.62), vermMat);
+          gatePorch.position.set(0, 1.98, dSpan * 0.42); finGroup.add(gatePorch);
+          const crest = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.42, 0.14), goldMat);
+          crest.position.set(0, 2.18, dSpan * 0.36); finGroup.add(crest);
+          if (b.isForeign) {
+            const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.07, 0.07, 3.8, 5), stoneMat);
+            pole.position.set(wSpan * 0.35, 2.3, dSpan * 0.35); finGroup.add(pole);
+            const flag = new THREE.Mesh(this.getCachedBoxGeo(0.85, 1.15, 0.1), m.foreignKangaFlag);
+            flag.position.set(wSpan * 0.35 + 0.42, 3.45, dSpan * 0.35); finGroup.add(flag);
           }
+        } else if (b.type === 'kanjosho') {
+          // Treasury Office: reinforced stone baseband, plaster upper walls, slate hip roof, gold ledger plaque
+          const baseBand = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 0.68, dSpan * 0.76), stoneMat);
+          baseBand.position.set(0, 0.76, -dSpan * 0.04); finGroup.add(baseBand);
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 1.55, dSpan * 0.72), plasterMat);
+          hall.position.set(0, 1.82, -dSpan * 0.04); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          const trim = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 0.22, dSpan * 0.76), vermMat);
+          trim.position.set(0, 2.48, -dSpan * 0.04); finGroup.add(trim);
+          addWindows(wSpan * 0.72, 1.86, dSpan * 0.32, 3);
+          addFlaredRoof(wSpan * 0.90, dSpan * 0.86, 3.25, 1.40, slateMat);
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.38, 0.46, 0.14), goldMat);
+          sign.position.set(0, 1.98, dSpan * 0.35); finGroup.add(sign);
+          for (const lx of [-wSpan * 0.30, wSpan * 0.30]) {
+            const lan = new THREE.Mesh(this.getCachedBoxGeo(0.24, 0.30, 0.24), m.lantern);
+            lan.position.set(lx, 1.68, dSpan * 0.39); finGroup.add(lan);
+          }
+        } else if (b.type === 'komegura') {
+          // Traditional whitewashed Dozo granary: heavy plaster walls, dark slate base, iron vault door & stacked rice bales
+          const plinthB = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 0.56, dSpan * 0.76), darkWoodMat);
+          plinthB.position.set(0, 0.70, 0); finGroup.add(plinthB);
+          const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.76, 1.65, dSpan * 0.72), plasterMat);
+          body.position.set(0, 1.65, 0); body.castShadow = !this.isSoftwareGl; finGroup.add(body);
+          addFlaredRoof(wSpan * 0.90, dSpan * 0.88, 2.95, 1.25, kawaraMat);
+          // High barred vents + rice bales outside
+          for (const vx of [-0.52, 0.52]) {
+            const vent = new THREE.Mesh(this.getCachedBoxGeo(0.32, 0.24, 0.08), darkWoodMat);
+            vent.position.set(vx, 2.08, dSpan * 0.37); finGroup.add(vent);
+          }
+          const baleGeo = this.getCachedCylinderGeo(0.18, 0.18, 0.42, 6);
+          for (let bi = 0; bi < 3; bi++) {
+            const bale = new THREE.Mesh(baleGeo, hayMat);
+            bale.rotation.z = Math.PI * 0.5;
+            bale.position.set(wSpan * 0.24, 0.62 + (bi === 2 ? 0.28 : 0), dSpan * 0.42 - (bi === 1 ? 0.34 : 0));
+            finGroup.add(bale);
+          }
+        } else if (b.type === 'toshokan') {
+          // Scholars' Library Pavilion: deep indigo-slate double eaves, vermilion reading colonnade & gold finial
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 2.15, dSpan * 0.70), plasterMat);
+          hall.position.set(0, 1.50, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          addPillars(wSpan * 0.82, 1.50, 2.10, dSpan * 0.38, vermMat, 4);
+          addWindows(wSpan * 0.74, 1.65, dSpan * 0.35, 3);
+          const lowEave = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.22, dSpan * 0.86), slateMat);
+          lowEave.position.set(0, 2.52, 0); finGroup.add(lowEave);
+          addFlaredRoof(wSpan * 0.88, dSpan * 0.80, 3.45, 1.50, slateMat);
+          const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.14, 0.22, 0.58, 6), goldMat);
+          finial.position.set(0, 4.35, 0); finGroup.add(finial);
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.32, 0.44, 0.12), goldMat);
+          sign.position.set(0, 2.15, dSpan * 0.40); finGroup.add(sign);
         } else if (b.type === 'ichiba') {
           // 4x4 Bustling Market Plaza with 6 colorful striped-awning yatai stalls, produce counters, and paper lanterns
           const plaza = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.14, dSpan * 0.94), m.marketSquare);
@@ -16161,7 +16623,6 @@
           plaza.receiveShadow = !this.isSoftwareGl;
           finGroup.add(plaza);
 
-          // Central sign pillar & twin warm lanterns welcoming shoppers
           const midPost = new THREE.Mesh(this.getCachedBoxGeo(0.22, 2.35, 0.22), scafMat);
           midPost.position.set(0, 1.55, 0);
           finGroup.add(midPost);
@@ -16172,7 +16633,6 @@
           cLantern.position.set(0, 2.02, 0.28);
           finGroup.add(cLantern);
 
-          // 6 yatai stalls framing the inner market avenue (North & South rows)
           const stallLayout = [
             { x: -2.25, z: -2.05, ry: 0,           matIdx: 0 },
             { x:  0.00, z: -2.25, ry: 0,           matIdx: 1 },
@@ -16210,7 +16670,6 @@
             canopy.castShadow = !this.isSoftwareGl;
             st.add(canopy);
 
-            // Colorful wares crate & hanging lantern
             const crate = new THREE.Mesh(crateGeo, m.stalls[(sl.matIdx + 2) % m.stalls.length]);
             crate.position.set(si % 2 === 0 ? -0.42 : 0.42, 0.84, 0.16);
             st.add(crate);
@@ -16225,28 +16684,30 @@
           const paddy = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.95, 0.2, dSpan * 0.95), m.paddy);
           paddy.position.y = 0.1; paddy.receiveShadow = !this.isSoftwareGl; finGroup.add(paddy);
         } else if (b.type === 'kajiba') {
-          const shed = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.72, 1.4, dSpan * 0.72), plasterMat);
-          shed.position.y = 1.1; finGroup.add(shed);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.58, 1.1, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.y = 2.3; finGroup.add(roof);
-          const chimney = new THREE.Mesh(this.getCachedBoxGeo(0.6, 2.5, 0.6), stoneMat);
-          chimney.position.set(-wSpan * 0.25, 1.65, -dSpan * 0.25); finGroup.add(chimney);
-          const ember = new THREE.Mesh(this.getCachedBoxGeo(0.45, 0.45, 0.45), m.ember);
-          ember.position.set(wSpan * 0.2, 0.7, 0); finGroup.add(ember);
+          // Rugged Smithy: stone hearth bay, tall tapered chimney, ember pit, anvil & tile eaves
+          const hearth = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.74, 1.35, dSpan * 0.68), stoneMat);
+          hearth.position.set(0, 1.12, -dSpan * 0.06); hearth.castShadow = !this.isSoftwareGl; finGroup.add(hearth);
+          addFlaredRoof(wSpan * 0.86, dSpan * 0.82, 2.38, 1.12, kawaraMat);
+          const chimBase = new THREE.Mesh(this.getCachedBoxGeo(0.76, 1.5, 0.76), stoneMat);
+          chimBase.position.set(-wSpan * 0.25, 1.45, -dSpan * 0.25); finGroup.add(chimBase);
+          const chimTop = new THREE.Mesh(this.getCachedBoxGeo(0.54, 1.45, 0.54), darkWoodMat);
+          chimTop.position.set(-wSpan * 0.25, 2.85, -dSpan * 0.25); finGroup.add(chimTop);
+          const ember = new THREE.Mesh(this.getCachedBoxGeo(0.48, 0.42, 0.48), m.ember);
+          ember.position.set(wSpan * 0.22, 0.72, dSpan * 0.16); finGroup.add(ember);
+          const anvil = new THREE.Mesh(this.getCachedBoxGeo(0.46, 0.36, 0.32), this.getHumMat('#383d42'));
+          anvil.position.set(wSpan * 0.22, 0.62, dSpan * 0.42); finGroup.add(anvil);
         } else if (b.type === 'heisha') {
           const yard = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.88, 0.15, dSpan * 0.88), m.yard);
           yard.position.y = 0.45; finGroup.add(yard);
-          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.5, 1.8, dSpan * 0.36), vermMat);
-          hall.position.set(0, 1.3, -dSpan * 0.22); finGroup.add(hall);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.42, 1.3, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.8, -dSpan * 0.22); finGroup.add(roof);
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.56, 1.85, dSpan * 0.38), vermMat);
+          hall.position.set(0, 1.35, -dSpan * 0.22); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          addFlaredRoof(wSpan * 0.68, dSpan * 0.48, 2.85, 1.25, kawaraMat);
           const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.08, 0.08, 3.6, 5), stoneMat);
           pole.position.set(wSpan * 0.3, 2.2, dSpan * 0.25); finGroup.add(pole);
           const flag = new THREE.Mesh(this.getCachedBoxGeo(0.9, 1.2, 0.1), b.isForeign ? m.foreignHeishaFlag : vermMat);
           flag.position.set(wSpan * 0.3 + 0.45, 3.3, dSpan * 0.25); finGroup.add(flag);
         } else if (b.type === 'yagura') {
           if (lv === 1) {
-            // Lv1: Wooden timber lookout tower with railings, ladder & tiled roof
             const postGeo = this.getCachedBoxGeo(0.24, 3.8, 0.24);
             for (const px of [-0.72, 0.72]) {
               for (const pz of [-0.72, 0.72]) {
@@ -16254,7 +16715,6 @@
                 post.position.set(px, 2.2, pz); post.castShadow = !this.isSoftwareGl; finGroup.add(post);
               }
             }
-            // Cross bracing beams
             const brace = new THREE.Mesh(this.getCachedBoxGeo(1.5, 0.16, 0.16), scafMat);
             brace.position.set(0, 1.9, 0.72); finGroup.add(brace);
             const braceB = brace.clone(); braceB.position.set(0, 1.9, -0.72); finGroup.add(braceB);
@@ -16262,7 +16722,6 @@
             ladder.position.set(0, 2.0, 0.86); finGroup.add(ladder);
             const deck = new THREE.Mesh(this.getCachedBoxGeo(2.3, 0.30, 2.3), scafMat);
             deck.position.y = 3.8; finGroup.add(deck);
-            // Wooden parapet railings
             const rFB = this.getCachedBoxGeo(2.3, 0.52, 0.12);
             const rLR = this.getCachedBoxGeo(0.12, 0.52, 2.3);
             for (const s of [-1.09, 1.09]) {
@@ -16275,15 +16734,12 @@
                 const rp = new THREE.Mesh(rpGeo, scafMat); rp.position.set(px, 4.58, pz); finGroup.add(rp);
               }
             }
-            const roof = new THREE.Mesh(this.getCachedConeGeo(2.05, 1.25, 4), kawaraMat);
-            roof.rotation.y = Math.PI / 4; roof.position.y = 5.75; finGroup.add(roof);
+            addFlaredRoof(2.5, 2.5, 5.75, 1.25, kawaraMat);
           } else if (lv === 2) {
-            // Lv2: Stone masonry fortified watchtower with battlements & arrow slits
             const baseStone = new THREE.Mesh(this.getCachedBoxGeo(2.35, 1.4, 2.35), stoneMat);
             baseStone.position.y = 0.9; baseStone.castShadow = !this.isSoftwareGl; finGroup.add(baseStone);
             const shaft = new THREE.Mesh(this.getCachedBoxGeo(1.95, 3.0, 1.95), stoneMat);
             shaft.position.y = 2.9; shaft.castShadow = !this.isSoftwareGl; finGroup.add(shaft);
-            // Arrow slits
             const slitMat = this.getHumMat('#1d2026');
             for (const s of [-0.99, 0.99]) {
               const slitZ = new THREE.Mesh(this.getCachedBoxGeo(0.18, 0.65, 0.08), slitMat);
@@ -16295,7 +16751,6 @@
             deck.position.y = 4.55; finGroup.add(deck);
             const trim = new THREE.Mesh(this.getCachedBoxGeo(2.62, 0.18, 2.62), vermMat);
             trim.position.y = 4.78; finGroup.add(trim);
-            // Battlements
             const merlon = this.getCachedBoxGeo(0.42, 0.45, 0.22);
             for (const mx of [-0.85, 0, 0.85]) {
               for (const mz of [-1.18, 1.18]) {
@@ -16308,18 +16763,15 @@
                 const rp = new THREE.Mesh(rpGeo, vermMat); rp.position.set(px, 5.4, pz); finGroup.add(rp);
               }
             }
-            const roof = new THREE.Mesh(this.getCachedConeGeo(2.25, 1.45, 4), kawaraMat);
-            roof.rotation.y = Math.PI / 4; roof.position.y = 6.75; finGroup.add(roof);
+            addFlaredRoof(2.7, 2.7, 6.75, 1.45, kawaraMat);
             const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.10, 0.18, 0.45, 6), goldMat);
             finial.position.y = 7.6; finGroup.add(finial);
           } else {
-            // Lv3: Grand tall pagoda watchtower (~5/3 height of Lv1) with stone citadel base, vermilion chamber, dual roofs & gold finial
             const baseStone = new THREE.Mesh(this.getCachedBoxGeo(2.65, 2.2, 2.65), stoneMat);
             baseStone.position.y = 1.3; baseStone.castShadow = !this.isSoftwareGl; finGroup.add(baseStone);
             const midShaft = new THREE.Mesh(this.getCachedBoxGeo(2.2, 2.6, 2.2), stoneMat);
             midShaft.position.y = 3.6; midShaft.castShadow = !this.isSoftwareGl; finGroup.add(midShaft);
-            const midEave = new THREE.Mesh(this.getCachedConeGeo(2.45, 0.95, 4), kawaraMat);
-            midEave.rotation.y = Math.PI / 4; midEave.position.y = 4.95; finGroup.add(midEave);
+            addFlaredRoof(2.7, 2.7, 4.95, 0.95, kawaraMat);
             const upperRoom = new THREE.Mesh(this.getCachedBoxGeo(1.85, 1.45, 1.85), vermMat);
             upperRoom.position.y = 5.65; upperRoom.castShadow = !this.isSoftwareGl; finGroup.add(upperRoom);
             const deck = new THREE.Mesh(this.getCachedBoxGeo(2.75, 0.36, 2.75), stoneMat);
@@ -16332,8 +16784,7 @@
                 const rp = new THREE.Mesh(rpGeo, vermMat); rp.position.set(px, 7.35, pz); finGroup.add(rp);
               }
             }
-            const topRoof = new THREE.Mesh(this.getCachedConeGeo(2.65, 1.85, 4), kawaraMat);
-            topRoof.rotation.y = Math.PI / 4; topRoof.position.y = 8.95; finGroup.add(topRoof);
+            addFlaredRoof(3.0, 3.0, 8.95, 1.85, kawaraMat);
             const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.14, 0.24, 0.85, 6), goldMat);
             finial.position.y = 10.1; finGroup.add(finial);
             const lGeo = this.getCachedBoxGeo(0.26, 0.34, 0.26);
@@ -16343,56 +16794,59 @@
             }
           }
         } else if (isGateType(b.type)) {
+          // No.34 FIX: Always build gate in UNROTATED local dims (def.w × def.h) so group.rotation.y aligns strictly to road/wall axis!
           const isLarge = b.type === 'gate';
+          const defG = BUILDINGS[b.type];
+          const gW = defG.w * TILE_SIZE;
+          const gD = defG.h * TILE_SIZE;
+          const basePad = new THREE.Mesh(this.getCachedBoxGeo(gW * 0.98, 0.22, gD * 0.98), stoneMat);
+          basePad.position.y = 0.11; finGroup.add(basePad);
           const pillarH = isLarge ? (3.0 + (lv - 1) * 0.45) : (2.6 + (lv - 1) * 0.35);
-          const pillarW = isLarge ? TILE_SIZE * 0.48 : TILE_SIZE * 0.24;
-          const pGeo = this.getCachedBoxGeo(pillarW, pillarH, TILE_SIZE * 0.92);
+          const pillarW = isLarge ? TILE_SIZE * 0.46 : TILE_SIZE * 0.24;
+          const pGeo = this.getCachedBoxGeo(pillarW, pillarH, gD * 0.94);
           const leftP = new THREE.Mesh(pGeo, stoneMat);
-          leftP.position.set(-wSpan * 0.5 + pillarW * 0.5, 0.2 + pillarH * 0.5, 0);
+          leftP.position.set(-gW * 0.5 + pillarW * 0.5, 0.2 + pillarH * 0.5, 0);
           leftP.castShadow = !this.isSoftwareGl; finGroup.add(leftP);
           const rightP = new THREE.Mesh(pGeo, stoneMat);
-          rightP.position.set(wSpan * 0.5 - pillarW * 0.5, 0.2 + pillarH * 0.5, 0);
+          rightP.position.set(gW * 0.5 - pillarW * 0.5, 0.2 + pillarH * 0.5, 0);
           rightP.castShadow = !this.isSoftwareGl; finGroup.add(rightP);
 
-          // Wall connection stone buttresses based on adjacent infra === 2 tiles
+          // Seamless stone wall buttresses in local X axis (the wall direction for unrotated gate)
           const checkWallAt = (gx, gz) => {
             if (gx < 0 || gz < 0 || gx >= MAP_SIZE || gz >= MAP_SIZE) return false;
             return this.world.infra[gz * MAP_SIZE + gx] === 2;
           };
           const rotMod = ((b.rot || 0) % 4 + 4) % 4;
-          const connW = 0.72, connH = pillarH * 0.78;
-          const cGeoX = this.getCachedBoxGeo(connW, connH, TILE_SIZE * 0.58);
-          const cGeoZ = this.getCachedBoxGeo(TILE_SIZE * 0.58, connH, connW);
-          if (rotMod % 2 === 0) {
-            if (checkWallAt(b.gx - 1, b.gz) || checkWallAt(b.gx - 1, b.gz + b.h - 1)) {
-              const bw = new THREE.Mesh(cGeoX, stoneMat); bw.position.set(-wSpan * 0.5 - connW * 0.25, 0.2 + connH * 0.5, 0); finGroup.add(bw);
-            }
-            if (checkWallAt(b.gx + b.w, b.gz) || checkWallAt(b.gx + b.w, b.gz + b.h - 1)) {
-              const bw = new THREE.Mesh(cGeoX, stoneMat); bw.position.set(wSpan * 0.5 + connW * 0.25, 0.2 + connH * 0.5, 0); finGroup.add(bw);
-            }
-          } else {
-            if (checkWallAt(b.gx, b.gz - 1) || checkWallAt(b.gx + b.w - 1, b.gz - 1)) {
-              const bw = new THREE.Mesh(cGeoZ, stoneMat); bw.position.set(0, 0.2 + connH * 0.5, -dSpan * 0.5 - connW * 0.25); finGroup.add(bw);
-            }
-            if (checkWallAt(b.gx, b.gz + b.h) || checkWallAt(b.gx + b.w - 1, b.gz + b.h)) {
-              const bw = new THREE.Mesh(cGeoZ, stoneMat); bw.position.set(0, 0.2 + connH * 0.5, dSpan * 0.5 + connW * 0.25); finGroup.add(bw);
-            }
+          const connW = 0.68, connH = pillarH * 0.80;
+          const cGeo = this.getCachedBoxGeo(connW, connH, gD * 0.78);
+          const hasLeftWall = rotMod === 0 ? checkWallAt(b.gx - 1, b.gz)
+            : rotMod === 1 ? checkWallAt(b.gx, b.gz + b.h)
+            : rotMod === 2 ? checkWallAt(b.gx + b.w, b.gz)
+            : checkWallAt(b.gx, b.gz - 1);
+          const hasRightWall = rotMod === 0 ? checkWallAt(b.gx + b.w, b.gz)
+            : rotMod === 1 ? checkWallAt(b.gx, b.gz - 1)
+            : rotMod === 2 ? checkWallAt(b.gx - 1, b.gz)
+            : checkWallAt(b.gx, b.gz + b.h);
+          if (hasLeftWall) {
+            const bw = new THREE.Mesh(cGeo, stoneMat); bw.position.set(-gW * 0.5 - connW * 0.25, 0.2 + connH * 0.5, 0); finGroup.add(bw);
+          }
+          if (hasRightWall) {
+            const bw = new THREE.Mesh(cGeo, stoneMat); bw.position.set(gW * 0.5 + connW * 0.25, 0.2 + connH * 0.5, 0); finGroup.add(bw);
           }
 
-          // Upper gatehouse crossbeam + roof
+          // Upper gatehouse crossbeam + flared roof
           const bridgeMat = lv >= 2 ? vermMat : scafMat;
-          const bridge = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.98, isLarge ? 1.05 : 0.78, TILE_SIZE * 0.88), bridgeMat);
+          const bridge = new THREE.Mesh(this.getCachedBoxGeo(gW * 1.02, isLarge ? 1.05 : 0.78, gD * 0.94), bridgeMat);
           bridge.position.set(0, 0.2 + pillarH + (isLarge ? 0.35 : 0.24), 0);
           bridge.castShadow = !this.isSoftwareGl; finGroup.add(bridge);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(Math.max(wSpan, TILE_SIZE * 1.4) * 0.62, isLarge ? 1.35 : 1.05, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 0.2 + pillarH + (isLarge ? 1.42 : 1.08), 0); finGroup.add(roof);
+          addFlaredRoof(gW * 1.10, gD * 1.18, 0.2 + pillarH + (isLarge ? 1.42 : 1.08), isLarge ? 1.30 : 1.00, kawaraMat);
           if (lv >= 3) {
             const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.10, 0.18, 0.55, 6), goldMat);
             finial.position.set(0, 0.2 + pillarH + (isLarge ? 2.25 : 1.75), 0); finGroup.add(finial);
           }
 
           // Iron-studded wooden doors (closed state vs open swinging panels)
-          const openingW = Math.max(0.8, wSpan - pillarW * 2);
+          const openingW = Math.max(0.8, gW - pillarW * 2);
           const doorH = pillarH * 0.86;
           const doorWoodMat = this.getHumMat('#5a3921');
           const ironMat = this.getHumMat('#2c2e33');
@@ -16421,71 +16875,57 @@
           openLeft.visible = !initClosed;
           openRight.visible = !initClosed;
         } else if (b.type === 'banjoya') {
-          const shed = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.76, 1.35, dSpan * 0.58), scafMat);
-          shed.position.set(0, 1.05, -dSpan * 0.1); shed.castShadow = !this.isSoftwareGl; finGroup.add(shed);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.64, 1.15, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.25, -dSpan * 0.1); finGroup.add(roof);
-          const logGeo = this.getCachedBoxGeo(wSpan * 0.55, 0.22, 0.24);
+          // Carpenter Workshop: open timber shed frame, back plaster wall, overhanging roof, stacked lumber & lantern
+          const backWall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.76, 1.45, dSpan * 0.48), plasterMat);
+          backWall.position.set(0, 1.15, -dSpan * 0.14); backWall.castShadow = !this.isSoftwareGl; finGroup.add(backWall);
+          addPillars(wSpan * 0.78, 1.15, 1.45, dSpan * 0.18, timberMat, 3);
+          addFlaredRoof(wSpan * 0.88, dSpan * 0.78, 2.38, 1.18, kawaraMat);
+          const logGeo = this.getCachedBoxGeo(wSpan * 0.58, 0.20, 0.22);
           for (let li = 0; li < 3; li++) {
             const log = new THREE.Mesh(logGeo, m.log);
-            log.position.set(0, 0.52 + li * 0.22, dSpan * 0.30);
+            log.position.set(0, 0.56 + li * 0.20, dSpan * 0.34);
             finGroup.add(log);
           }
-        } else if (b.type === 'machiya_m') {
-          // 2-story medium machiya townhouse
-          const base = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.84, 1.5, dSpan * 0.84), plasterMat);
-          base.position.y = 1.15; base.castShadow = !this.isSoftwareGl; finGroup.add(base);
-          const midRoof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.70, 0.7, 4), kawaraMat);
-          midRoof.rotation.y = Math.PI / 4; midRoof.position.y = 2.18; finGroup.add(midRoof);
-          const upper = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.62, 1.3, dSpan * 0.62), plasterMat);
-          upper.position.y = 2.85; upper.castShadow = !this.isSoftwareGl; finGroup.add(upper);
-          const topRoof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.56, 1.15, 4), kawaraMat);
-          topRoof.rotation.y = Math.PI / 4; topRoof.position.y = 4.02; finGroup.add(topRoof);
-        } else if (b.type === 'toshokan') {
-          // Scholars' Library Pavilion with blue-slate roof & golden ridge
-          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 2.2, dSpan * 0.72), plasterMat);
-          hall.position.set(0, 1.5, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          const slateMat = this.getHumMat('#26384d');
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.72, 1.5, 4), slateMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 3.3, 0); finGroup.add(roof);
-          const finial = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.45, 0.55), this.getHumMat('#d4af37'));
-          finial.position.set(0, 4.15, 0); finGroup.add(finial);
-          const pillarGeo = this.getCachedBoxGeo(0.22, 1.9, 0.22);
-          for (const px of [-wSpan * 0.34, wSpan * 0.34]) {
-            const pil = new THREE.Mesh(pillarGeo, vermMat);
-            pil.position.set(px, 1.35, dSpan * 0.40); finGroup.add(pil);
-          }
-        } else if (b.type === 'kanjosho') {
-          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 1.9, dSpan * 0.72), plasterMat);
-          hall.position.set(0, 1.35, -dSpan * 0.04); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          const trim = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 0.22, dSpan * 0.76), vermMat);
-          trim.position.set(0, 2.25, -dSpan * 0.04); finGroup.add(trim);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.66, 1.45, 4), kawaraMat);
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 3.05, -dSpan * 0.04); finGroup.add(roof);
-          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.34, 0.48, 0.14), goldMat);
-          sign.position.set(0, 1.85, dSpan * 0.35); finGroup.add(sign);
+          const lan = new THREE.Mesh(this.getCachedBoxGeo(0.24, 0.30, 0.24), m.lantern);
+          lan.position.set(wSpan * 0.32, 1.56, dSpan * 0.26); finGroup.add(lan);
+        } else if (b.type === 'kyugoshisetsu') {
+          // No.34: Medical Rescue Clinic (救護施設) with clean white plaster, cedar eaves, bold red cross emblem & stretcher rack
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.75, dSpan * 0.68), plasterMat);
+          hall.position.set(0, 1.32, -dSpan * 0.04); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          addWindows(wSpan * 0.76, 1.42, dSpan * 0.30, 3);
+          addFlaredRoof(wSpan * 0.92, dSpan * 0.84, 2.68, 1.20, slateMat);
+          // Prominent vermilion medical cross emblem mounted above the front entrance
+          const crossBack = new THREE.Mesh(this.getCachedBoxGeo(0.76, 0.76, 0.12), plasterMat);
+          crossBack.position.set(0, 2.02, dSpan * 0.33);
+          const cV = new THREE.Mesh(this.getCachedBoxGeo(0.20, 0.56, 0.14), crossRedMat);
+          cV.position.set(0, 2.02, dSpan * 0.36);
+          const cH = new THREE.Mesh(this.getCachedBoxGeo(0.56, 0.20, 0.14), crossRedMat);
+          cH.position.set(0, 2.02, dSpan * 0.36);
+          finGroup.add(crossBack, cV, cH);
+          // Standby stretcher rack outside clinic
+          const rRail1 = new THREE.Mesh(this.getCachedBoxGeo(1.15, 0.08, 0.08), m.log);
+          rRail1.position.set(wSpan * 0.25, 0.66, dSpan * 0.42);
+          const rRail2 = rRail1.clone(); rRail2.position.z = dSpan * 0.48;
+          const rCloth = new THREE.Mesh(this.getCachedBoxGeo(0.84, 0.06, 0.38), shojiMat);
+          rCloth.position.set(wSpan * 0.25, 0.68, dSpan * 0.45);
+          finGroup.add(rRail1, rRail2, rCloth);
         } else if (b.type === 'tenshokusho') {
-          // No.33: Job Center (転職所) with slate timber roof & gold signage
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 1.75, dSpan * 0.72), plasterMat);
           hall.position.set(0, 1.25, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.68, 1.1, 4), this.getHumMat('#355369'));
-          roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.65, 0); finGroup.add(roof);
+          addWindows(wSpan * 0.72, 1.38, dSpan * 0.36, 2);
+          addFlaredRoof(wSpan * 0.90, dSpan * 0.84, 2.65, 1.10, this.getHumMat('#355369'));
           const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.36, 0.14), goldMat);
-          sign.position.set(0, 1.75, dSpan * 0.38); finGroup.add(sign);
+          sign.position.set(0, 1.82, dSpan * 0.38); finGroup.add(sign);
         } else if (b.type === 'shufukusho') {
-          // No.33: Repair Workshop (修復所) with stone base, timber frame & chimney/rack
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.65, dSpan * 0.72), stoneMat);
           hall.position.set(0, 1.2, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          const roof = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.90, 0.32, dSpan * 0.82), kawaraMat);
-          roof.position.set(0, 2.15, 0); finGroup.add(roof);
+          addFlaredRoof(wSpan * 0.92, dSpan * 0.84, 2.38, 1.05, kawaraMat);
           const anvil = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.45, 0.42), this.getHumMat('#43474d'));
           anvil.position.set(wSpan * 0.25, 0.65, dSpan * 0.44); finGroup.add(anvil);
         } else if (b.type === 'rougoku') {
-          // No.33: Prison (牢獄) with dark gate-stone walls & iron-barred cell front
           const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 2.05, dSpan * 0.78), stoneMat);
           body.position.set(0, 1.4, 0); body.castShadow = !this.isSoftwareGl; finGroup.add(body);
-          const roof = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.92, 0.30, dSpan * 0.86), this.getHumMat('#2a2d32'));
-          roof.position.set(0, 2.55, 0); finGroup.add(roof);
+          addFlaredRoof(wSpan * 0.94, dSpan * 0.88, 2.82, 0.95, this.getHumMat('#2a2d32'));
           const barMat = this.getHumMat('#1d1f24');
           for (let bi = -2; bi <= 2; bi++) {
             const bar = new THREE.Mesh(this.getCachedBoxGeo(0.08, 1.25, 0.08), barMat);
@@ -16494,14 +16934,14 @@
           }
         }
 
-        // No.33: Add visible wooden entry door + lintel on +Z face for every solid building (excluding gates/suiden)
+        // Visible wooden entry door + lintel on +Z face for every solid building (excluding gates/suiden/yagura)
         if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura') {
           const doorW = Math.min(0.92, wSpan * 0.32);
           const doorH = 1.15;
           const doorFrame = new THREE.Mesh(this.getCachedBoxGeo(doorW + 0.16, doorH + 0.14, 0.12), this.getHumMat('#5e432d'));
-          doorFrame.position.set(0, 0.36 + doorH * 0.5, dSpan * 0.40);
+          doorFrame.position.set(0, 0.40 + doorH * 0.5, dSpan * 0.40);
           const doorPanel = new THREE.Mesh(this.getCachedBoxGeo(doorW, doorH, 0.16), this.getHumMat('#342317'));
-          doorPanel.position.set(0, 0.34 + doorH * 0.5, dSpan * 0.41);
+          doorPanel.position.set(0, 0.38 + doorH * 0.5, dSpan * 0.41);
           finGroup.add(doorFrame, doorPanel);
         }
 
@@ -16633,6 +17073,8 @@
           return;
         }
         this._wallConnCount = 0;
+        this._wallMerlonCount = 0;
+        this._wallTrimCount = 0;
 
         this.syncBridges();
 
@@ -16801,12 +17243,33 @@
                 rMesh.setMatrixAt(roadCounts[shape]++, this.dummy.matrix);
               }
             } else if (inf === 2 && wallCount < this.wallMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, hY + 1.18, wz);
+              this.dummy.position.set(wx, hY + 1.14, wz);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.wallMesh.setMatrixAt(wallCount++, this.dummy.matrix);
-              // No.33: Auto-connect wall seamlessly to adjacent walls or gates on N/E/S/W
+              // Top parapet walkway ledge band
+              if (this.wallTrimMesh && this._wallTrimCount < this.wallTrimMesh.instanceMatrix.count) {
+                this.dummy.position.set(wx, hY + 2.26, wz);
+                this.dummy.rotation.set(0, 0, 0);
+                this.dummy.scale.set(1, 1, 1);
+                this.dummy.updateMatrix();
+                this.wallTrimMesh.setMatrixAt(this._wallTrimCount++, this.dummy.matrix);
+              }
+              // Crenellated merlons (凹凸の銃眼付き胸壁) along exposed edges
+              if (this.wallMerlonMesh) {
+                const mOff = TILE_SIZE * 0.34;
+                for (const [mx, mz] of [[-mOff, -mOff], [mOff, -mOff], [-mOff, mOff], [mOff, mOff]]) {
+                  if (this._wallMerlonCount < this.wallMerlonMesh.instanceMatrix.count) {
+                    this.dummy.position.set(wx + mx, hY + 2.58, wz + mz);
+                    this.dummy.rotation.set(0, 0, 0);
+                    this.dummy.scale.set(1, 1, 1);
+                    this.dummy.updateMatrix();
+                    this.wallMerlonMesh.setMatrixAt(this._wallMerlonCount++, this.dummy.matrix);
+                  }
+                }
+              }
+              // Seamless wall-to-wall / wall-to-gate connectors on N/E/S/W
               if (this.wallConnMesh) {
                 const isWallOrGate = (tx, tz) => {
                   if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return false;
@@ -16819,7 +17282,7 @@
                 const cDirs = [[0, -1, 0], [1, 0, Math.PI * 0.5], [0, 1, 0], [-1, 0, Math.PI * 0.5]];
                 for (const [cdx, cdz, ry] of cDirs) {
                   if (isWallOrGate(x + cdx, z + cdz) && this._wallConnCount < this.wallConnMesh.instanceMatrix.count) {
-                    this.dummy.position.set(wx + cdx * TILE_SIZE * 0.34, hY + 1.14, wz + cdz * TILE_SIZE * 0.34);
+                    this.dummy.position.set(wx + cdx * TILE_SIZE * 0.34, hY + 1.12, wz + cdz * TILE_SIZE * 0.34);
                     this.dummy.rotation.set(0, ry, 0);
                     this.dummy.scale.set(1, 1, 1);
                     this.dummy.updateMatrix();
@@ -16829,13 +17292,7 @@
               }
             }
 
-            if (this.showOverlay && world.waterAptitude[idx] === 1 && world.buildable[idx] === 1 && aptCount < this.aptitudeMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, hY + 0.12, wz);
-              this.dummy.scale.set(1, 1, 1);
-              this.dummy.rotation.set(0, 0, 0);
-              this.dummy.updateMatrix();
-              this.aptitudeMesh.setMatrixAt(aptCount++, this.dummy.matrix);
-            }
+            // No.34: Land aptitude overlay completely removed
           }
         }
 
@@ -16860,6 +17317,14 @@
         if (this.wallConnMesh) {
           this.wallConnMesh.count = this._wallConnCount || 0;
           this.wallConnMesh.instanceMatrix.needsUpdate = true;
+        }
+        if (this.wallMerlonMesh) {
+          this.wallMerlonMesh.count = this._wallMerlonCount || 0;
+          this.wallMerlonMesh.instanceMatrix.needsUpdate = true;
+        }
+        if (this.wallTrimMesh) {
+          this.wallTrimMesh.count = this._wallTrimCount || 0;
+          this.wallTrimMesh.instanceMatrix.needsUpdate = true;
         }
         this.aptitudeMesh.count = aptCount;
         this.aptitudeMesh.instanceMatrix.needsUpdate = true;
@@ -17244,39 +17709,51 @@
             hatHex = c.prof === 'soldier' ? '#2c2b2f' : '#25211c';
           }
           const weaponId = c.combat?.weaponId || 'unarmed';
+          const canAttackAnim = inCombat && Boolean(c._hasEnemyInRange);
           this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, inCombat);
 
-          // Weapon postures & 3 attack animations + celebration arm raise
+          // No.34: Deterministic 30% Sashimono back banner (背負い旗) for player soldiers textured with playerFlag
+          if (ud.sashimono) {
+            const showBanner = !c.isForeign && c.prof === 'soldier' && (((c.id * 7 + 3) % 10) < 3) && !c.incapacitated && !c._homelessSleeping;
+            ud.sashimono.visible = showBanner;
+            if (showBanner && ud.sashimonoCloth) {
+              const pFlag = world.playerFlag || { bg1: '#1d4d8f', bg2: '#d4af37', emblem: '#fcf7ec', pattern: 'circle' };
+              const fKey = `${pFlag.bg1}_${pFlag.bg2}_${pFlag.pattern}_${pFlag.symbol || ''}`;
+              if (ud.lastFlagKey !== fKey) {
+                ud.sashimonoCloth.material = this.getCachedFlagBannerMat(pFlag);
+                ud.lastFlagKey = fKey;
+              }
+            }
+          }
+
+          // Weapon postures & 3 attack animations (gated STRICTLY by weapon range!) + right-handed (-X) coordinates
           if (!c.isForeign && c.state === 'CELEBRATE' && jumpOffset > 0.01) {
             ud.armL.rotation.x = -2.4 + Math.sin(nowMs * 0.02 + i) * 0.35;
             ud.armR.rotation.x = -2.4 - Math.sin(nowMs * 0.02 + i) * 0.35;
-          } else if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || weaponId === 'bokuto')) {
-            // Spear Idle: right arm angled ~20° forward, spear butt resting on ground vertically; left arm still when stationary
+          } else if (c.prof === 'soldier' && !canAttackAnim && (weaponId === 'spear' || weaponId === 'bokuto')) {
+            // Spear Idle: right arm (-X) angled ~20° forward, spear butt resting on ground vertically
             ud.armL.rotation.x = isMoving ? (-swing * 0.7) : 0;
-            ud.armR.rotation.x = -0.35; // ~20 degrees forward
-            ud.spear.position.set(0.36, 0.0, 0.22);
+            ud.armR.rotation.x = -0.35;
+            ud.spear.position.set(-0.36, 0.0, 0.22);
             ud.spear.rotation.set(0, 0, 0);
-          } else if (c.prof === 'soldier' && inCombat) {
+          } else if (c.prof === 'soldier' && canAttackAnim) {
             const phase = ((nowMs * 0.0045 + i * 0.7) % 1);
             if (weaponId === 'sword') {
-              // Sword slash animation
               ud.armL.rotation.x = -0.25;
               ud.armR.rotation.x = -1.6 + Math.sin(phase * Math.PI * 2) * 1.15;
             } else if (weaponId === 'short_bow' || weaponId === 'long_bow') {
-              // Bow draw animation synced to actual 2-minute draw progress
               const drawPct = Math.min(1, (c.bowDrawMins || 0) / 2.0);
               ud.armL.rotation.x = -1.45;
               ud.armR.rotation.x = -1.35 - 0.38 * drawPct;
             } else if (weaponId === 'unarmed' || !weaponId) {
-              // Bare-handed melee punch animation when no weapon is equipped
               ud.armL.rotation.x = -0.75 + Math.cos(phase * Math.PI * 2) * 0.55;
               ud.armR.rotation.x = -0.85 + Math.sin(phase * Math.PI * 2) * 0.65;
             } else {
-              // Spear Combat: left hand forward, right hand back thrusting forward
+              // Right-handed (-X) spear thrust when enemy is inside weapon range
               const thrust = Math.sin(phase * Math.PI * 2) * 0.35;
               ud.armL.rotation.x = -1.15;
               ud.armR.rotation.x = -0.45 + thrust * 0.4;
-              ud.spear.position.set(0.24, 0.85, 0.30 + thrust);
+              ud.spear.position.set(-0.24, 0.85, 0.30 + thrust);
               ud.spear.rotation.set(Math.PI * 0.48, 0, 0);
             }
           } else {
@@ -17330,6 +17807,36 @@
             const sb = activeSwordBubbles[i];
             sp.visible = true;
             sp.position.set(sb.wx, sb.wy, sb.wz);
+          }
+        }
+
+        // No.34: 3D Stretcher (担架) mesh pool carried between active 2-artisan kyugoshisetsu rescue teams
+        const carryTeams = (world.stretcherTeams || []).filter((t) => t.phase === 'CARRY_BACK');
+        while (this.stretcherMeshes.length < carryTeams.length) {
+          const stGroup = new THREE.Group();
+          const railGeo = new THREE.BoxGeometry(0.07, 0.07, 2.05);
+          const railMat = this.getHumMat('#7c5a36');
+          const rL = new THREE.Mesh(railGeo, railMat); rL.position.set(-0.28, 0, 0);
+          const rR = new THREE.Mesh(railGeo, railMat); rR.position.set(0.28, 0, 0);
+          const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 1.32), this.getHumMat('#f2ead8'));
+          const cross = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.08, 0.20), this.getHumMat('#c82f27'));
+          cross.position.set(0, 0.02, -0.45);
+          stGroup.add(rL, rR, sheet, cross);
+          this.citizenGroup.add(stGroup);
+          this.stretcherMeshes.push(stGroup);
+        }
+        for (let si = 0; si < this.stretcherMeshes.length; si++) {
+          const sm = this.stretcherMeshes[si];
+          if (si >= carryTeams.length) {
+            sm.visible = false;
+          } else {
+            const tm = carryTeams[si];
+            const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tm.x)));
+            const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tm.z)));
+            const gy = elevToWorldY(world.height[gz * MAP_SIZE + gx]);
+            sm.visible = true;
+            sm.position.set(tm.x * TILE_SIZE, gy + 0.56, tm.z * TILE_SIZE);
+            sm.rotation.y = tm.yaw || 0;
           }
         }
 
@@ -21064,10 +21571,10 @@
                 dom.inspJobCenterPanel.style.display = 'none';
               }
             }
-            dom.inspLblFoot.textContent = b.isForeign ? '勢力区分' : '土地適性';
+            dom.inspLblFoot.textContent = b.isForeign ? '勢力区分' : '立地';
             dom.inspValFoot.textContent = b.isForeign
               ? `${b.nationName}・${b.tierName || '拠点'}（他国領）`
-              : (b.waterBonus ? '水辺適性あり（収穫・利便増）' : '内陸平地');
+              : `座標 (${b.gx}, ${b.gz}) · 規模 ${b.w}×${b.h}`;
             if (dom.inspRelocateRow && dom.btnRelocateBuilding) {
               if (!b.isForeign && b.type !== 'capital') {
                 const rFee = sim.getRelocationFee(b);
@@ -22772,8 +23279,7 @@
           const hVal = world.height[idx].toFixed(1);
           const slVal = world.slope ? world.slope[idx] : 0;
           const slopeTag = world.biome[idx] === BIOME.WATER ? '' : (slVal > MAX_BUILD_SLOPE ? ' · 急斜面' : '');
-          const apt = world.waterAptitude[idx] ? ' · 水辺適地' : '';
-          dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}${apt}`;
+          dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}`;
         }
         // Update rectangle drag preview ghost for 平面建設 / 平面購入
         if (uiState.rectDragStart && sceneRenderer.rectPreviewMesh && (uiState.territoryBuyMode || uiState.buildMode === 'rect')) {
@@ -22876,8 +23382,7 @@
               const hVal = world.height[idx].toFixed(1);
               const slVal = world.slope ? world.slope[idx] : 0;
               const slopeTag = world.biome[idx] === BIOME.WATER ? '' : (slVal > MAX_BUILD_SLOPE ? ' · 急斜面' : '');
-              const apt = world.waterAptitude[idx] ? ' · 水辺適地' : '';
-              dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}${apt}`;
+              dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}`;
             }
           }
           if (uiState.placingId === 'road') {
@@ -23784,10 +24289,10 @@
       sceneRenderer.showOverlay = !sceneRenderer.showOverlay;
       sceneRenderer.forceTerrainRefresh();
       audio.playClack();
-      uiController.showNotice(sceneRenderer.showOverlay ? '水辺適性・領地境界を表示' : '適性表示をオフ');
+      uiController.showNotice(sceneRenderer.showOverlay ? '領地境界を表示' : '領地境界表示をオフ');
     });
 
-    // Library (Toshokan) Research Skill Tree Modal Controller
+    // Library (Toshokan) Research Skill Tree Modal Controller (No.34: Separate Build & Tech Skill Trees)
     let libTab = 'build';
     let libSelectedNodeId = 'banjoya';
     const renderLibraryModal = () => {
@@ -23795,24 +24300,28 @@
       const isBuild = libTab === 'build';
       dom.btnLibTabBuild?.classList.toggle('active', isBuild);
       dom.btnLibTabTech?.classList.toggle('active', !isBuild);
-      if (dom.libraryTechEmpty) dom.libraryTechEmpty.style.display = isBuild ? 'none' : 'flex';
-      if (dom.libraryTreeNodes) dom.libraryTreeNodes.style.display = isBuild ? 'block' : 'none';
-      if (dom.libraryTreeSvg) dom.libraryTreeSvg.style.display = isBuild ? 'block' : 'none';
-      ['libAxisUp', 'libAxisDown', 'libAxisLeft', 'libAxisRight'].forEach((k) => {
-        if (dom[k]) dom[k].style.display = isBuild ? 'block' : 'none';
-      });
-      if (!isBuild) return;
+      if (dom.libraryTechEmpty) dom.libraryTechEmpty.style.display = 'none';
+      if (dom.libraryTreeNodes) dom.libraryTreeNodes.style.display = 'block';
+      if (dom.libraryTreeSvg) dom.libraryTreeSvg.style.display = 'block';
+      if (dom.libAxisUp) { dom.libAxisUp.style.display = 'block'; dom.libAxisUp.textContent = isBuild ? '民事 ▲' : '商業 ▲'; }
+      if (dom.libAxisDown) { dom.libAxisDown.style.display = 'block'; dom.libAxisDown.textContent = '軍事 ▼'; }
+      if (dom.libAxisLeft) { dom.libAxisLeft.style.display = 'block'; dom.libAxisLeft.textContent = isBuild ? '◀ 救護' : '◀ 産業'; }
+      if (dom.libAxisRight) { dom.libAxisRight.style.display = 'block'; dom.libAxisRight.textContent = isBuild ? '建築 ▶' : '効率 ▶'; }
+
+      const tabNodes = LIBRARY_RESEARCH_NODES.filter((nd) => (nd.tab || 'build') === libTab);
+      if (!tabNodes.some((x) => x.id === libSelectedNodeId) && tabNodes.length > 0) {
+        libSelectedNodeId = tabNodes[0].id;
+      }
 
       const unlocked = world.research?.unlocked || [];
       const active = world.research?.active || null;
       // Draw orthogonal connector lines (up/down/left/right)
       let svgLines = '';
-      // Center cross axes faint guides
       svgLines += `<line x1="300" y1="28" x2="300" y2="372" stroke="rgba(205,160,82,0.18)" stroke-width="2" stroke-dasharray="4 4"/>`;
       svgLines += `<line x1="28" y1="205" x2="572" y2="205" stroke="rgba(205,160,82,0.18)" stroke-width="2" stroke-dasharray="4 4"/>`;
-      for (const nd of LIBRARY_RESEARCH_NODES) {
+      for (const nd of tabNodes) {
         if (!nd.prereq) continue;
-        const p = LIBRARY_RESEARCH_NODES.find((x) => x.id === nd.prereq);
+        const p = tabNodes.find((x) => x.id === nd.prereq);
         if (!p) continue;
         const lit = unlocked.includes(p.id);
         svgLines += `<line x1="${p.x}" y1="${p.y}" x2="${nd.x}" y2="${nd.y}" stroke="${lit ? '#4ade80' : '#6b5c42'}" stroke-width="4"/>`;
@@ -23821,7 +24330,7 @@
 
       if (dom.libraryTreeNodes) {
         dom.libraryTreeNodes.innerHTML = '';
-        for (const nd of LIBRARY_RESEARCH_NODES) {
+        for (const nd of tabNodes) {
           const isDone = unlocked.includes(nd.id);
           const isRun = active && active.nodeId === nd.id;
           const prereqOk = !nd.prereq || unlocked.includes(nd.prereq);
@@ -23844,7 +24353,7 @@
         }
       }
 
-      const sel = LIBRARY_RESEARCH_NODES.find((x) => x.id === libSelectedNodeId) || LIBRARY_RESEARCH_NODES[0];
+      const sel = tabNodes.find((x) => x.id === libSelectedNodeId) || tabNodes[0];
       if (!sel) return;
       const isDone = unlocked.includes(sel.id);
       const isRun = active && active.nodeId === sel.id;
@@ -23857,7 +24366,7 @@
       dom.libDetailHours.textContent = `${sel.hours} 時間`;
       dom.libDetailDesc.textContent = sel.desc;
       if (isDone) {
-        dom.libDetailState.textContent = '解放済み（建築可能）';
+        dom.libDetailState.textContent = sel.isTech ? '習得済み（効果発動中）' : '解放済み（建築可能）';
         dom.libDetailState.style.color = '#4ade80';
       } else if (isRun) {
         dom.libDetailState.textContent = '研究進行中';
@@ -23898,8 +24407,8 @@
     if (dom.btnOpenLibraryModal) dom.btnOpenLibraryModal.addEventListener('click', () => { audio.playClack(); openLibraryModal(); });
     if (dom.btnCloseLibrary) dom.btnCloseLibrary.addEventListener('click', () => dom.libraryModal.classList.add('hidden'));
     if (dom.btnCloseLibraryFoot) dom.btnCloseLibraryFoot.addEventListener('click', () => dom.libraryModal.classList.add('hidden'));
-    if (dom.btnLibTabBuild) dom.btnLibTabBuild.addEventListener('click', () => { audio.playClack(); libTab = 'build'; renderLibraryModal(); });
-    if (dom.btnLibTabTech) dom.btnLibTabTech.addEventListener('click', () => { audio.playClack(); libTab = 'tech'; renderLibraryModal(); });
+    if (dom.btnLibTabBuild) dom.btnLibTabBuild.addEventListener('click', () => { audio.playClack(); libTab = 'build'; libSelectedNodeId = 'banjoya'; renderLibraryModal(); });
+    if (dom.btnLibTabTech) dom.btnLibTabTech.addEventListener('click', () => { audio.playClack(); libTab = 'tech'; libSelectedNodeId = 'comm_eff_s'; renderLibraryModal(); });
     if (dom.btnStartResearch) {
       dom.btnStartResearch.addEventListener('click', () => {
         const res = sim.startResearch(libSelectedNodeId);
@@ -24112,7 +24621,7 @@
         opt.textContent = `${n.name}（関係 ${n.relation}）`;
         dom.spyTargetNation.appendChild(opt);
       }
-      const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && c.scoutMissionId === -1 && c.spyMissionId === undefined);
+      const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.incapacitated && c.imprisonedInId === -1);
       dom.spyAvailSoldiers.textContent = String(avail.length);
       dom.spySoldiersInput.max = String(Math.max(1, avail.length));
       dom.spySoldiersInput.value = '1';
