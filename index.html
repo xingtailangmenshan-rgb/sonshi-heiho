@@ -2279,6 +2279,7 @@
     <div class="report-row"><span id="inspLbl3">配置・担当人数</span><span id="inspVal3">住民 4人</span></div>
     <div class="report-row" id="inspRow4" style="display:none;"><span id="inspLbl4">現在地</span><span id="inspVal4">-</span></div>
     <div class="report-row" id="inspRowMoney" style="display:none;"><span id="inspLblMoney">所持金</span><span id="inspValMoney" style="color:var(--gold);">0銭</span></div>
+    <div class="report-row" id="inspRowHp" style="display:none;"><span id="inspLblHp">体力 (HP)</span><span id="inspValHp" style="color:#6bd498;">100 / 100</span></div>
     <div class="report-row" id="inspRowSatisfaction" style="display:none;align-items:flex-start;gap:8px;"><span id="inspLblSatisfaction" style="white-space:nowrap;">満足度</span><span id="inspValSatisfaction" style="text-align:right;line-height:1.4;">75%</span></div>
     <div id="inspProgressWrap" style="display:none;flex-direction:column;gap:4px;">
       <div class="report-row"><span>残り工期</span><span id="inspRemaining">1.0日</span></div>
@@ -3316,7 +3317,7 @@
     const BUILDINGS = {
       capital: {
         id: 'capital', name: '皇城（都城）', category: 'civil', w: 4, h: 4, maxCount: 1,
-        cost: 0, days: 0, builders: 2, jobType: 'official', jobSlots: 6,
+        cost: 0, days: 0, builders: 2, jobType: 'official', jobSlots: 3,
         goldDay: 45, foodDay: 0, popCap: 0, foodCap: 300, moraleBonus: 0, troopCap: 0, maxHp: 500,
         desc: '皇帝が政を執る都の中枢（最大1棟）。まず平地にこの皇城を築くことで統治圏・外交・税制が始まり、兵糧300石の貯蔵基盤を担う。居住枠や兵力上限は町家・兵舎で拡充する。',
         suntzu: '「夫れ未だ戦わずして廟算に勝つ者は、算を得ること多ければなり」— 本拠の立地が国家百年の命運を決す。'
@@ -3345,7 +3346,7 @@
       },
       kanga: {
         id: 'kanga', name: '役所・郡衙', category: 'civil', w: 3, h: 3,
-        cost: 130, days: 3.3, builders: 3, jobType: 'official', jobSlots: 5,
+        cost: 130, days: 3.3, builders: 3, jobType: 'official', jobSlots: 2,
         goldDay: 8, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 220,
         desc: '戸籍・徴税・外交使節の差配を担う官衙。役人が勤務し、竣工するたびに統治可能範囲が+15マス拡大する。',
         suntzu: '「上下欲を同じくする者は勝つ」— 清廉な官僚制が民心と国力を束ねる。'
@@ -3592,15 +3593,20 @@
       return { w, a, effAtk, effDef, effSpd };
     }
 
-    function createSoldierCombatStats(tier = 'recruit', seedOffset = 0) {
+    function rollCitizenHp() {
+      return 70 + Math.floor(Math.random() * 61); // 70 .. 130 inclusive integer
+    }
+
+    function createSoldierCombatStats(tier = 'recruit', seedOffset = 0, existingMaxHp = null) {
       const r1 = ((Math.sin(seedOffset * 12.9898 + 1.23) * 43758.5453) % 1 + 1) % 1;
       const r2 = ((Math.sin(seedOffset * 78.233 + 4.56) * 43758.5453) % 1 + 1) % 1;
-      const r3 = ((Math.sin(seedOffset * 41.19 + 9.81) * 43758.5453) % 1 + 1) % 1;
       const weapons = ['bokuto', 'short_bow', 'sword', 'spear', 'long_bow'];
       const armors = ['cloth', 'light', 'leather', 'lamellar'];
       const wId = tier === 'recruit' ? 'unarmed' : weapons[Math.floor(r1 * weapons.length) % weapons.length];
       const aId = tier === 'recruit' ? 'cloth' : armors[Math.floor(r2 * armors.length) % armors.length];
-      const baseHp = tier === 'veteran' ? 120 : 95 + Math.round(r3 * 20);
+      const baseHp = (typeof existingMaxHp === 'number' && existingMaxHp >= 70 && existingMaxHp <= 130)
+        ? Math.round(existingMaxHp)
+        : rollCitizenHp();
       const baseAtk = tier === 'veteran' ? 12 : 8 + Math.round(r1 * 2);
       const baseDef = tier === 'veteran' ? 7 : 4 + Math.round(r2 * 2);
       const baseSpd = 10;
@@ -3717,28 +3723,22 @@
         });
 
         this.textures.swamp = this.makeCanvasTexture(16, 16, (ctx) => {
-          // Layered bog moss, dark peat mud, shallow stagnant water pools & reed tufts
-          ctx.fillStyle = '#303b29'; ctx.fillRect(0, 0, 16, 16);
-          ctx.fillStyle = '#263020';
-          ctx.fillRect(0, 6, 4, 3); ctx.fillRect(7, 1, 5, 3); ctx.fillRect(11, 12, 5, 4);
-          // Murky puddle pools with soft edge shading
-          ctx.fillStyle = '#253835';
-          ctx.fillRect(1, 2, 5, 4); ctx.fillRect(8, 8, 6, 5);
-          ctx.fillStyle = '#2f4944';
-          ctx.fillRect(2, 3, 3, 2); ctx.fillRect(9, 9, 4, 3);
-          ctx.fillStyle = '#3d5c55';
-          ctx.fillRect(2, 3, 1, 1); ctx.fillRect(10, 10, 2, 1);
-          // Wet moss patches & mud mounds
-          ctx.fillStyle = '#475938';
-          ctx.fillRect(6, 5, 4, 2); ctx.fillRect(1, 10, 5, 3); ctx.fillRect(12, 3, 3, 3);
-          ctx.fillStyle = '#5c6e42';
-          ctx.fillRect(7, 5, 2, 1); ctx.fillRect(2, 11, 2, 1); ctx.fillRect(13, 3, 1, 1);
-          // Dried reed stalks & marsh grass highlights
-          ctx.fillStyle = '#737645';
-          ctx.fillRect(3, 1, 1, 3); ctx.fillRect(4, 2, 1, 2);
-          ctx.fillRect(12, 7, 1, 4); ctx.fillRect(13, 8, 1, 3);
-          ctx.fillStyle = '#8b8751';
-          ctx.fillRect(3, 1, 1, 1); ctx.fillRect(12, 7, 1, 1);
+          // Harmonized damp marsh palette blending naturally into plains (#586746) & forest (#394933)
+          ctx.fillStyle = '#47553b'; ctx.fillRect(0, 0, 16, 16);
+          // Soft mossy patches & earthy peat
+          ctx.fillStyle = '#3f4d35';
+          ctx.fillRect(0, 5, 5, 4); ctx.fillRect(7, 0, 5, 3); ctx.fillRect(10, 11, 6, 5);
+          ctx.fillStyle = '#505e40';
+          ctx.fillRect(5, 4, 4, 3); ctx.fillRect(1, 10, 5, 3); ctx.fillRect(11, 3, 4, 3);
+          // Shallow muted marsh pools (softly shaded, non-jarring)
+          ctx.fillStyle = '#3d4f46';
+          ctx.fillRect(1, 2, 4, 3); ctx.fillRect(8, 8, 5, 4);
+          ctx.fillStyle = '#445a50';
+          ctx.fillRect(2, 3, 2, 1); ctx.fillRect(9, 9, 3, 2);
+          // Subtle marsh grass / reed flecks matching surrounding greens
+          ctx.fillStyle = '#5a6644';
+          ctx.fillRect(3, 1, 1, 2); ctx.fillRect(12, 7, 1, 2);
+          ctx.fillRect(6, 13, 2, 1); ctx.fillRect(14, 1, 1, 2);
         });
 
         this.textures.plains = this.makeCanvasTexture(16, 16, (ctx) => {
@@ -5799,6 +5799,7 @@
           }
         }
         const prof = i < 4 ? 'builder' : 'unemployed';
+        const initHp = rollCitizenHp();
         citizens.push({
           id: i,
           prof,
@@ -5839,8 +5840,9 @@
           combatEndPatrolMins: 0,
           fleeing: false,
           fleeTimer: 0,
-          hp: 65,
-          maxHp: 65,
+          hp: initHp,
+          maxHp: initHp,
+          homeHealAccumMins: 0,
           lastFogGx: -1,
           lastFogGz: -1,
           tradeCargo: 0,
@@ -5908,6 +5910,8 @@
         purchasedTiles: [],
         territoryDirty: true,
         territoryOwners: null,
+        governableMasks: new Uint32Array(total),
+        bellWaves: [],
         relocateCount: 0,
         capitalPos: null,
         capitalBuildingId: -1,
@@ -6364,6 +6368,7 @@
           if (work) work.assignedWorkers++;
 
           const fCid = citizens.length;
+          const fInitHp = rollCitizenHp();
           localCitizenIds.push(fCid);
           citizens.push({
             id: fCid,
@@ -6380,6 +6385,9 @@
             homeBuildingId: home ? home.id : -1,
             workBuildingId: work ? work.id : -1,
             insideHome: false,
+            hp: fInitHp,
+            maxHp: fInitHp,
+            homeHealAccumMins: 0,
             money: 90 + (fi % 4) * 10,
             shoppedToday: false,
             state: work ? 'TO_WORK' : 'IDLE',
@@ -6394,7 +6402,7 @@
             tempOrder: null,
             combatState: 'NONE',
             fleeing: false,
-            combat: prof === 'soldier' ? createSoldierCombatStats('regular', citizens.length + fi) : null
+            combat: prof === 'soldier' ? createSoldierCombatStats('regular', citizens.length + fi, fInitHp) : null
           });
         }
 
@@ -6520,6 +6528,7 @@
       replaceWorld(newWorld) {
         this.world = newWorld;
         this.dayAccumMinutes = newWorld.time.totalMinutes % 1440;
+        this.recomputeTerritories();
         this.computeLandReachability();
         this.computeFogDiscoveriesAndReachability();
         this.rebalanceProfessions();
@@ -6962,19 +6971,63 @@
         }
       }
 
+      recomputeGovernableMasks() {
+        const world = this.world;
+        const total = MAP_SIZE * MAP_SIZE;
+        if (!world.governableMasks || world.governableMasks.length !== total) {
+          world.governableMasks = new Uint32Array(total);
+        } else {
+          world.governableMasks.fill(0);
+        }
+        const gMasks = world.governableMasks;
+
+        const markDisc = (cx, cz, rad, bit) => {
+          const minX = Math.max(0, Math.floor(cx - rad));
+          const maxX = Math.min(MAP_SIZE - 1, Math.ceil(cx + rad));
+          const minZ = Math.max(0, Math.floor(cz - rad));
+          const maxZ = Math.min(MAP_SIZE - 1, Math.ceil(cz + rad));
+          const rSq = rad * rad;
+          for (let z = minZ; z <= maxZ; z++) {
+            const dz = z + 0.5 - cz;
+            const row = z * MAP_SIZE;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = x + 0.5 - cx;
+              if (dx * dx + dz * dz <= rSq) {
+                gMasks[row + x] |= bit;
+              }
+            }
+          }
+        };
+
+        // Player governable range: radius 25 around capital + 15 per active kanga
+        if (world.capitalPos) {
+          const pRad = this.getGovernableRadius();
+          markDisc(world.capitalPos.x, world.capitalPos.z, pRad, 1);
+        }
+
+        // Foreign governable ranges: radius 25 + 15 per active kanga (overlapping supported via bitmask)
+        const nations = world.foreignSettlements || [];
+        for (let ni = 0; ni < nations.length && ni < 30; ni++) {
+          const n = nations[ni];
+          let fkCount = 0;
+          for (const b of (world.buildings || [])) {
+            if (b.isForeign && b.nationId === n.id && b.type === 'kanga' && b.state === 'ACTIVE') fkCount++;
+          }
+          markDisc(n.cx + 0.5, n.cz + 0.5, 25 + fkCount * 15, 1 << (ni + 1));
+        }
+        world.territoryBordersDirty = true;
+      }
+
       recomputeTerritories() {
         const world = this.world;
         const total = MAP_SIZE * MAP_SIZE;
-        // Per-tile bitmask supporting overlapping territories: bit 0 = player, bit (nIdx+1) = foreign nation index
-        // Using Map<tileIdx, Array<ownerId>> or Uint32Array bitmask (up to 31 nations)
-        const masks = new Uint32Array(total);
-        const purchasedSet = new Set();
-        for (const pt of (world.purchasedTiles || [])) {
-          const pi = pt.gz * MAP_SIZE + pt.gx;
-          if (pi >= 0 && pi < total) purchasedSet.add(pi);
+        // Preserve existing territoryOwners so once a tile belongs to a nation, no other nation's building can overwrite it
+        if (!world.territoryOwners || world.territoryOwners.length !== total) {
+          world.territoryOwners = new Uint32Array(total);
         }
+        const masks = world.territoryOwners;
 
-        // Helper: claim radius-10 around a center tile without crossing unbridged water/river
+        // Helper: claim radius-10 around a center tile without crossing unbridged water/river or overwriting existing nations
         const floodClaim = (cx, cz, ownerBit, maxR, allowOverwriteBit = 0) => {
           const minX = Math.max(0, Math.floor(cx - maxR));
           const maxX = Math.min(MAP_SIZE - 1, Math.ceil(cx + maxR));
@@ -6992,18 +7045,16 @@
             if (d > maxR) continue;
             const idx = gz * MAP_SIZE + gx;
             const existing = masks[idx];
-            // Strict single-owner semantics: never overwrite another nation's already claimed tile outside purchase
+            // Strictly never overwrite another nation's already-decided territory
             if (existing === 0) {
               masks[idx] = ownerBit;
             } else if (existing === ownerBit) {
-              // already owned
+              // already owned by same nation
             } else if (allowOverwriteBit && (existing & allowOverwriteBit)) {
               masks[idx] = ownerBit;
             } else {
-              // Blocked by another nation's territory ownership
               continue;
             }
-            // Water/river blocks spread halfway unless bridged (infra === 3)
             const isWater = world.biome[idx] === BIOME.WATER && world.infra[idx] !== 3;
             if (isWater) continue;
             for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -7019,23 +7070,12 @@
           }
         };
 
-        // Player buildings claim radius 10 (exclaves allowed; bridges extend across water)
-        for (const b of (world.buildings || [])) {
-          if (b.isForeign || b.state === 'DEMOLISHED') continue;
-          floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 1, 10, 0);
-        }
-        // Bridges also add surrounding radius-4 tiles to player territory so bridged rivers connect cleanly
-        for (const br of (world.bridges || [])) {
-          for (const t of (br.tiles || [])) {
-            floodClaim(t.gx + 0.5, t.gz + 0.5, 1, 4, 0);
-          }
-        }
-        // Purchased tiles belong unconditionally to player (bit 0)
+        // Purchased tiles explicitly transfer to player (bit 0)
         for (const pt of (world.purchasedTiles || [])) {
           const pi = pt.gz * MAP_SIZE + pt.gx;
           if (pi >= 0 && pi < total) masks[pi] = 1;
         }
-        // Foreign nations claim radius 10 around their centers/buildings (can coexist if overlapping)
+        // Foreign nations claim unowned tiles around their centers/buildings
         const nations = world.foreignSettlements || [];
         for (let ni = 0; ni < nations.length && ni < 30; ni++) {
           const n = nations[ni];
@@ -7047,7 +7087,17 @@
             }
           }
         }
-        world.territoryOwners = masks;
+        // Player buildings & bridges claim unowned tiles radius 10 / 4
+        for (const b of (world.buildings || [])) {
+          if (b.isForeign || b.state === 'DEMOLISHED') continue;
+          floodClaim(b.gx + b.w * 0.5, b.gz + b.h * 0.5, 1, 10, 0);
+        }
+        for (const br of (world.bridges || [])) {
+          for (const t of (br.tiles || [])) {
+            floodClaim(t.gx + 0.5, t.gz + 0.5, 1, 4, 0);
+          }
+        }
+        this.recomputeGovernableMasks();
         world.territoryDirty = false;
         world.territoryBordersDirty = true;
       }
@@ -7656,12 +7706,16 @@
           return { ok: false, reason: `銭が不足しています（必要: ${def.cost}）` };
         }
 
-        if (world.capitalPos) {
+        if (world.capitalPos && buildingId !== 'capital') {
+          if (!world.governableMasks) this.recomputeGovernableMasks();
           const govRad = this.getGovernableRadius();
-          const cx = gx + w * 0.5, cz = gz + h * 0.5;
-          const dist = Math.hypot(cx - world.capitalPos.x, cz - world.capitalPos.z);
-          if (dist > govRad) {
-            return { ok: false, reason: `統治可能範囲外（半径${govRad}マス）です` };
+          for (let dz = 0; dz < h; dz++) {
+            for (let dx = 0; dx < w; dx++) {
+              const gIdx = (gz + dz) * MAP_SIZE + (gx + dx);
+              if (!(world.governableMasks[gIdx] & 1)) {
+                return { ok: false, reason: `統治可能範囲外（半径${govRad}マス）です` };
+              }
+            }
           }
         }
 
@@ -7938,9 +7992,11 @@
           return { ok: false, reason: '1度に架けられる橋の長さは40マスまでです', span };
         }
         if (world.capitalPos) {
+          if (!world.governableMasks) this.recomputeGovernableMasks();
           const govRad = this.getGovernableRadius();
           for (const t of span.tiles) {
-            if (Math.hypot(t.gx + 0.5 - world.capitalPos.x, t.gz + 0.5 - world.capitalPos.z) > govRad) {
+            const gIdx = t.gz * MAP_SIZE + t.gx;
+            if (gIdx < 0 || gIdx >= world.governableMasks.length || !(world.governableMasks[gIdx] & 1)) {
               return { ok: false, reason: `統治可能範囲外（半径${govRad}マス）には橋を架けられません`, span };
             }
           }
@@ -8134,12 +8190,14 @@
         if (buildingId === 'capital') {
           world.capitalPos = { x: gx + w * 0.5, z: gz + h * 0.5 };
           world.capitalBuildingId = id;
-          world.territoryRadius = 42;
+          world.territoryRadius = this.getGovernableRadius();
           world.capitalCompletedDay = world.time.totalDays;
           world.nextBanditRaidDay = world.time.totalDays + 10 + Math.floor(Math.random() * 4);
           this.revealFogCircle(world.capitalPos.x, world.capitalPos.z, 20);
         }
 
+        // Immediately update territories & governable range on building placement
+        this.recomputeTerritories();
         this.computeLandReachability();
         this.computeFogDiscoveriesAndReachability();
         this.rebalanceProfessions();
@@ -8147,6 +8205,9 @@
         this.recomputeAllCitizensSatisfaction();
         if (instantComplete) {
           this.audio.playComplete();
+          if (buildingId !== 'road' && buildingId !== 'wall' && buildingId !== 'gate') {
+            this.triggerCelebrationAroundBuilding(b);
+          }
           if (buildingId === 'capital' && this.ui.onCapitalCompleted) {
             this.ui.onCapitalCompleted();
           } else if (isEarlyInstantMachiya) {
@@ -8356,7 +8417,8 @@
               }
             }
             if (c.prof === 'soldier' && !c.combat) {
-              c.combat = createSoldierCombatStats('recruit', c.id + 1);
+              c.combat = createSoldierCombatStats('recruit', c.id + 1, c.maxHp);
+              c.combat.hp = Math.min(c.combat.maxHp, c.hp || c.combat.maxHp);
               c.speed = Math.max(0.92, 0.75 + getSoldierEffectiveStats(c).effSpd * 0.055);
             }
             continue;
@@ -8368,7 +8430,8 @@
               c.workBuildingId = kept.id;
               kept.assignedWorkers++;
               if (c.prof === 'soldier' && !c.combat) {
-                c.combat = createSoldierCombatStats('recruit', c.id + 1);
+                c.combat = createSoldierCombatStats('recruit', c.id + 1, c.maxHp);
+                c.combat.hp = Math.min(c.combat.maxHp, c.hp || c.combat.maxHp);
                 c.speed = Math.max(0.92, 0.75 + getSoldierEffectiveStats(c).effSpd * 0.055);
               }
               continue;
@@ -8391,7 +8454,8 @@
             c.targetBuildingId = -1;
             wp.assignedWorkers++;
             if (c.prof === 'soldier' && !c.combat) {
-              c.combat = createSoldierCombatStats('recruit', c.id + 1);
+              c.combat = createSoldierCombatStats('recruit', c.id + 1, c.maxHp);
+              c.combat.hp = Math.min(c.combat.maxHp, c.hp || c.combat.maxHp);
               c.speed = Math.max(0.92, 0.75 + getSoldierEffectiveStats(c).effSpd * 0.055);
             }
             if (!c.tempOrder && (c.state === 'IDLE' || c.state === 'TO_BUILD' || c.state === 'BUILDING')) {
@@ -8814,6 +8878,114 @@
         return true;
       }
 
+      emitBellWave(tx, tz, colorHex = '#f4cf76', maxRadiusTiles = 15) {
+        if (!this.world.bellWaves) this.world.bellWaves = [];
+        const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tx)));
+        const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tz)));
+        const y = elevToWorldY(this.world.height[gz * MAP_SIZE + gx]) + 0.35;
+        for (let k = 0; k < 3; k++) {
+          this.world.bellWaves.push({
+            wx: tx * TILE_SIZE,
+            wy: y,
+            wz: tz * TILE_SIZE,
+            color: colorHex,
+            maxRadius: maxRadiusTiles * TILE_SIZE,
+            age: -k * 0.26,
+            duration: 1.4
+          });
+        }
+      }
+
+      getActorGroundInfo(tx, tz) {
+        const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tx)));
+        const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tz)));
+        const idx = gz * MAP_SIZE + gx;
+        const isBridge = this.world.infra[idx] === 3 && this.world.bridgeElev && this.world.bridgeElev[idx] >= 0;
+        const groundElev = isBridge ? this.world.bridgeElev[idx] : this.world.height[idx];
+        const targetY = elevToWorldY(groundElev) + (isBridge ? 0.24 : 0);
+        return { groundElev, targetY };
+      }
+
+      stepActorGravity(actor, dt, applyFallDamage = true, onDeadFn = null) {
+        if (!actor || dt <= 0) return;
+        const { groundElev, targetY } = this.getActorGroundInfo(actor.x, actor.z);
+        if (actor.worldY === undefined || !Number.isFinite(actor.worldY)) {
+          actor.worldY = targetY;
+          actor.vy = 0;
+          actor.airborne = false;
+          actor.lastGroundElev = groundElev;
+          actor.fallStartElev = groundElev;
+          return;
+        }
+        if (targetY >= actor.worldY - 0.04) {
+          if (actor.airborne) {
+            const dropElev = (actor.fallStartElev ?? groundElev) - groundElev;
+            actor.airborne = false;
+            if (applyFallDamage && dropElev >= 1.99) {
+              const dmg = Math.max(10, Math.round(10 + (dropElev - 2.0) * 14));
+              actor.hp = Math.max(0, (actor.hp ?? actor.maxHp ?? 100) - dmg);
+              if (actor.combat) actor.combat.hp = actor.hp;
+              this.spawnFloatingText(actor.x, actor.z, `-${dmg}`, '#ff5c5c');
+              if (this.audio?.playPersonHit) this.audio.playPersonHit();
+              if (actor.hp <= 0 && onDeadFn) onDeadFn(actor);
+            }
+          }
+          actor.worldY = targetY;
+          actor.vy = 0;
+          actor.lastGroundElev = groundElev;
+          actor.fallStartElev = groundElev;
+        } else {
+          if (!actor.airborne) {
+            actor.airborne = true;
+            actor.fallStartElev = Math.max(actor.lastGroundElev ?? groundElev, groundElev);
+          }
+          actor.vy = (actor.vy || 0) - 26.0 * dt;
+          actor.worldY += actor.vy * dt;
+          if (actor.worldY <= targetY) {
+            actor.worldY = targetY;
+            actor.vy = 0;
+            actor.airborne = false;
+            const dropElev = (actor.fallStartElev ?? groundElev) - groundElev;
+            if (applyFallDamage && dropElev >= 1.99) {
+              const dmg = Math.max(10, Math.round(10 + (dropElev - 2.0) * 14));
+              actor.hp = Math.max(0, (actor.hp ?? actor.maxHp ?? 100) - dmg);
+              if (actor.combat) actor.combat.hp = actor.hp;
+              this.spawnFloatingText(actor.x, actor.z, `-${dmg}`, '#ff5c5c');
+              if (this.audio?.playPersonHit) this.audio.playPersonHit();
+              if (actor.hp <= 0 && onDeadFn) onDeadFn(actor);
+            }
+            actor.lastGroundElev = groundElev;
+            actor.fallStartElev = groundElev;
+          }
+        }
+      }
+
+      triggerCelebrationAroundBuilding(b) {
+        if (!b || b.isForeign) return;
+        const world = this.world;
+        // Peacetime check: skip if bandits or revolts are actively attacking
+        if ((world.bandits && world.bandits.length > 0) || (world.revoltGroups && world.revoltGroups.length > 0)) return;
+        const bx = b.gx + b.w * 0.5;
+        const bz = b.gz + b.h * 0.5;
+        const perimBase = Math.max(b.w, b.h) * 0.5 + 1.15;
+        for (const c of world.citizens) {
+          if (c.isForeign || c.insideHome || c.missionId || (c.scoutMissionId && c.scoutMissionId !== -1)) continue;
+          if (c.fleeing || c.combatState === 'COMBAT' || c.tempOrder) continue;
+          const d = Math.hypot(c.x - bx, c.z - bz);
+          if (d <= 15.0) {
+            const ang = Math.atan2(c.z - bz, c.x - bx) + (Math.random() - 0.5) * 0.5;
+            const perimR = perimBase + Math.random() * 1.15;
+            const spot = findNearestPassableLand(world, bx + Math.cos(ang) * perimR, bz + Math.sin(ang) * perimR, 5);
+            c.celebrateTarget = { bx, bz, x: spot.x, z: spot.z, bId: b.id };
+            c.celebrateMins = 10.0; // Jump happily for 10 in-game minutes
+            c.celebratePhase = Math.random() * Math.PI * 2;
+            c.celebrateJumpY = 0;
+            c.path = [];
+            c.pathGoalKey = '';
+          }
+        }
+      }
+
       triggerCombatEndCommand() {
         const world = this.world;
         const cap = world.capitalPos || world.campAnchor;
@@ -8840,6 +9012,7 @@
         }
         if (this.audio && this.audio.playCapitalBattleEndBell) this.audio.playCapitalBattleEndBell();
         else this.audio.playComplete();
+        this.emitBellWave(cap.x, cap.z, '#f4cf76', 14);
         this.ui.showNotice(`【戦闘終了発令】皇城半径10マスの兵士(${notifiedSoldiers}人)と住民(${calmedCivilians}人)へ伝達しました`);
       }
 
@@ -8966,6 +9139,7 @@
 
           for (let mi = grp.members.length - 1; mi >= 0; mi--) {
             const r = grp.members[mi];
+            r._isMoving = false;
             if (r.hp <= 0) {
               grp.members.splice(mi, 1);
               continue;
@@ -8991,6 +9165,7 @@
                   const eff = getSoldierEffectiveStats(targetSol);
                   const dmg = Math.max(2, r.atk - Math.floor(eff.effDef * 0.55));
                   targetSol.combat.hp -= dmg;
+                  targetSol.hp = targetSol.combat.hp;
                   if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                   this.spawnFloatingText(targetSol.x, targetSol.z, `-${dmg}`, '#ff5c5c');
                   if (targetSol.combat.hp <= 0) {
@@ -9028,8 +9203,10 @@
           }
           if (grp.members.length === 0) {
             world.revoltGroups.splice(gi, 1);
-            if (world.revoltGroups.length === 0 && this.audio && this.audio.playCapitalBattleEndBell) {
-              this.audio.playCapitalBattleEndBell();
+            if (world.revoltGroups.length === 0) {
+              if (this.audio && this.audio.playCapitalBattleEndBell) this.audio.playCapitalBattleEndBell();
+              const capPos = world.capitalPos || world.campAnchor;
+              if (capPos) this.emitBellWave(capPos.x, capPos.z, '#f4cf76', 14);
             }
             this.ui.showNotice('【一揆鎮定】皇城を襲った一揆勢を退けました');
           }
@@ -9359,6 +9536,7 @@
         const cap = world.capitalPos || world.campAnchor;
         for (let i = world.bandits.length - 1; i >= 0; i--) {
           const b = world.bandits[i];
+          b._isMoving = false;
           if (b.hp <= 0) {
             world.bandits.splice(i, 1);
             continue;
@@ -9395,6 +9573,7 @@
                 const eff = getSoldierEffectiveStats(nearSol);
                 const dmg = Math.max(2, b.atk - Math.floor(eff.effDef * 0.55));
                 nearSol.combat.hp -= dmg;
+                nearSol.hp = nearSol.combat.hp;
                 if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
                 this.spawnFloatingText(nearSol.x, nearSol.z, `-${dmg}`, '#ff5c5c');
                 if (nearSol.combat.hp <= 0) {
@@ -9529,6 +9708,7 @@
 
         for (let i = world.foreignEnvoys.length - 1; i >= 0; i--) {
           const e = world.foreignEnvoys[i];
+          e._isMoving = false;
           this.revealFogCircle(e.x, e.z, 6);
           if (e.state === 'TO_PLAYER') {
             if (Math.hypot(e.targetX - e.x, e.targetZ - e.z) < 2.5) {
@@ -9584,6 +9764,7 @@
               n.buildingCount = (n.buildingIds || []).length;
             }
             world.territoryDirty = true;
+            this.recomputeTerritories();
           }
         }
         for (let sIdx = 0; sIdx < world.foreignSettlements.length; sIdx++) {
@@ -9701,6 +9882,7 @@
                 const pos = findNearestPassableLand(world, gx + 0.5, gz + def.h + 1, 10);
                 const cid = world.citizens.length;
                 const prof = def.jobType || (k === 0 ? 'farmer' : 'merchant');
+                const fHp = rollCitizenHp();
                 world.citizens.push({
                   id: cid,
                   prof,
@@ -9716,6 +9898,9 @@
                   homeBuildingId: pickType === 'machiya' ? bid : (s.homeIds?.[0] ?? -1),
                   workBuildingId: def.jobSlots > 0 ? bid : (s.workIds?.[0] ?? -1),
                   insideHome: false,
+                  hp: fHp,
+                  maxHp: fHp,
+                  homeHealAccumMins: 0,
                   money: 40,
                   shoppedToday: false,
                   state: 'IDLE',
@@ -9730,7 +9915,7 @@
                   tempOrder: null,
                   combatState: 'NONE',
                   fleeing: false,
-                  combat: prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1) : null
+                  combat: prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1, fHp) : null
                 });
                 s.citizenIds.push(cid);
                 s.population = s.citizenIds.length;
@@ -9744,6 +9929,7 @@
                 }
               }
             }
+            this.recomputeTerritories();
             placed = true;
           }
         }
@@ -9841,6 +10027,7 @@
                 if (b.requiredDays > 0 && this.ui && this.ui.onBuildingCompletedFireworks) {
                   this.ui.onBuildingCompletedFireworks(b);
                 }
+                this.triggerCelebrationAroundBuilding(b);
               }
             }
           }
@@ -9915,6 +10102,31 @@
           this.updateCitizens(simDt);
           this.updateMigrants(simDt);
           this.updateForestStealthAndWatchtowers(simDt);
+
+          // Step gravity falling physics & fall damage (drop >= 2 -> damage, drop <= 1 -> safe)
+          for (let ci = world.citizens.length - 1; ci >= 0; ci--) {
+            const c = world.citizens[ci];
+            if (!c || c.insideHome) {
+              if (c) { c.airborne = false; c.vy = 0; c.worldY = undefined; }
+              continue;
+            }
+            this.stepActorGravity(c, simDt, !c.isForeign, (dead) => {
+              this.killCitizenById(dead.id, '転落死');
+              this.rebalanceProfessions();
+            });
+          }
+          for (let bi = (world.bandits || []).length - 1; bi >= 0; bi--) {
+            this.stepActorGravity(world.bandits[bi], simDt, true);
+          }
+          for (const rg of (world.revoltGroups || [])) {
+            for (const rb of (rg.members || [])) {
+              this.stepActorGravity(rb, simDt, true);
+            }
+          }
+          for (const fe of (world.foreignEnvoys || [])) {
+            this.stepActorGravity(fe, simDt, false);
+          }
+
           if (world.territoryDirty || !world.territoryOwners) {
             this.recomputeTerritories();
           }
@@ -10183,17 +10395,18 @@
         this.ui.showNotice(`【客館】${originName}より移住希望者 ${count}名が都へ向かっています`);
       }
 
-      // No.21: Watchtower (yagura) temporary detection of forest-stealthed units
+      // No.21 & No.25: Watchtower (yagura) forest stealth detection + Radius-15 alarm & bell wave
       updateForestStealthAndWatchtowers(simDt) {
         const world = this.world;
         const dt = Math.max(0, Math.min(0.5, simDt));
         const activeTowers = [];
         for (const b of world.buildings) {
           if (!b.isForeign && b.type === 'yagura' && b.state === 'ACTIVE') {
+            if ((b._alarmCooldown || 0) > 0) b._alarmCooldown = Math.max(0, b._alarmCooldown - dt);
             const tx = b.gx + b.w * 0.5;
             const tz = b.gz + b.h * 0.5;
             const tIdx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tz))) * MAP_SIZE + Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(tx)));
-            activeTowers.push({ x: tx, z: tz, topH: world.height[tIdx] + 4.5, baseRange: 22 });
+            activeTowers.push({ building: b, x: tx, z: tz, topH: world.height[tIdx] + 4.5, baseRange: 22 });
           }
         }
         const soldiers = [];
@@ -10209,10 +10422,10 @@
             const d = Math.hypot(ux - tw.x, uz - tw.z);
             const adv = tw.topH > uh ? Math.min(10, (tw.topH - uh) * 0.65) : 0;
             if (d <= tw.baseRange + adv && this.hasLineOfSight(tw.x, tw.z, tw.topH, ux, uz, uh + 0.9)) {
-              return true;
+              return tw;
             }
           }
-          return false;
+          return null;
         };
 
         const isSensedByPatrol = (ux, uz, uh) => {
@@ -10225,7 +10438,35 @@
           return false;
         };
 
-        const processTarget = (unit, skipCheck = false) => {
+        const triggerTowerAlarm = (tw) => {
+          if (!tw) return;
+          let newlyAlerted = 0;
+          for (const c of world.citizens) {
+            if (c.isForeign || c.prof !== 'soldier' || c.missionId || (c.scoutMissionId && c.scoutMissionId !== -1)) continue;
+            if (Math.hypot(c.x - tw.x, c.z - tw.z) <= 15.0) {
+              if (c.combatState !== 'COMBAT') {
+                c.combatState = 'COMBAT';
+                c.insideHome = false;
+                c.alertBubbleTimer = 2.0;
+                c.celebrateMins = 0;
+                c.celebrateTarget = null;
+                c.celebrateJumpY = 0;
+                newlyAlerted++;
+              }
+            }
+          }
+          if ((tw.building._alarmCooldown || 0) <= 0) {
+            tw.building._alarmCooldown = 6.5;
+            this.emitBellWave(tw.x, tw.z, '#ff6842', 15);
+            if (this.audio && this.audio.playWatchtowerAlarmBell) this.audio.playWatchtowerAlarmBell();
+            else if (this.audio && this.audio.playCapitalBattleEndBell) this.audio.playCapitalBattleEndBell();
+            if (newlyAlerted > 0) {
+              this.ui?.showNotice?.(`【物見櫓警報】敵影を発見！半径15マスの兵士 ${newlyAlerted}名が戦闘態勢に入りました`);
+            }
+          }
+        };
+
+        const processTarget = (unit, skipCheck = false, isHostileCombatant = false) => {
           if (unit.detectedTimer > 0) {
             unit.detectedTimer = Math.max(0, unit.detectedTimer - dt);
           }
@@ -10234,10 +10475,11 @@
           const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(unit.z)));
           const idx = gz * MAP_SIZE + gx;
           const inForest = world.biome[idx] === BIOME.FOREST || (world.surface && world.surface[idx] === SURFACE.FOREST);
-          if (!inForest) return;
           const uh = world.height[idx];
-          // Must be within a watchtower's elevated sight range to lock temporary reveal, triggered by patrol sensing or close watchtower direct sight
-          if (activeTowers.length > 0 && isInsideTowerSight(unit.x, unit.z, uh)) {
+          const spotTower = activeTowers.length > 0 ? isInsideTowerSight(unit.x, unit.z, uh) : null;
+          if (!spotTower) return;
+
+          if (inForest) {
             let directCloseTower = false;
             for (const tw of activeTowers) {
               if (Math.hypot(unit.x - tw.x, unit.z - tw.z) <= 13.5) {
@@ -10247,23 +10489,27 @@
             }
             if (directCloseTower || isSensedByPatrol(unit.x, unit.z, uh)) {
               unit.detectedTimer = 8.0; // Temporarily reveal for 8 seconds even through canopy/fog
+              if (isHostileCombatant) triggerTowerAlarm(spotTower);
             }
+          } else if (isHostileCombatant) {
+            // Enemy in clear line-of-sight of watchtower -> issue radius-15 alarm!
+            triggerTowerAlarm(spotTower);
           }
         };
 
-        for (const bd of (world.bandits || [])) processTarget(bd, bd.hp <= 0);
+        for (const bd of (world.bandits || [])) processTarget(bd, bd.hp <= 0, true);
         for (const rg of (world.revoltGroups || [])) {
-          for (const rb of rg.members) processTarget(rb, rb.hp <= 0);
+          for (const rb of rg.members) processTarget(rb, rb.hp <= 0, true);
         }
         for (const fe of (world.foreignEnvoys || [])) {
-          processTarget(fe, this.isFriendlyOrTradeNation(fe.nationId));
+          processTarget(fe, this.isFriendlyOrTradeNation(fe.nationId), false);
         }
         for (const mg of (world.migrantGroups || [])) {
-          processTarget(mg, mg.state === 'DONE' || this.isFriendlyOrTradeNation(mg.originNationId));
+          processTarget(mg, mg.state === 'DONE' || this.isFriendlyOrTradeNation(mg.originNationId), false);
         }
         for (const c of world.citizens) {
           if (c.isForeign && !c.insideHome) {
-            processTarget(c, this.isFriendlyOrTradeNation(c.nationId));
+            processTarget(c, this.isFriendlyOrTradeNation(c.nationId), false);
           }
         }
       }
@@ -10325,6 +10571,7 @@
           const off = g.offsets[i] || { dx: 0, dz: 0 };
           const pos = findNearestPassableLand(world, g.x + off.dx, g.z + off.dz, 12);
           const cid = world.citizens.length > 0 ? Math.max(...world.citizens.map((u) => u.id)) + 1 : 0;
+          const mHp = rollCitizenHp();
           world.citizens.push({
             id: cid,
             prof: m.prof,
@@ -10340,8 +10587,9 @@
             workBuildingId: -1,
             insideHome: false,
             money: 15,
-            hp: 60,
-            maxHp: 60,
+            hp: mHp,
+            maxHp: mHp,
+            homeHealAccumMins: 0,
             combatState: 'NONE',
             combatTargetId: -1,
             combatCooldown: 0,
@@ -10368,7 +10616,7 @@
             lastCheckX: pos.x,
             lastCheckZ: pos.z,
             tempOrder: null,
-            combat: m.prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1) : null,
+            combat: m.prof === 'soldier' ? createSoldierCombatStats('recruit', cid + 1, mHp) : null,
             tradeCargo: 0,
             tradePhase: 'IDLE',
             tradeTargetNationId: -1,
@@ -11138,6 +11386,32 @@
           // Track movement BEFORE any branch runs; updateCitizenHeadGaze runs in post-pass after all branches
           if (c.facingYaw === undefined) c.facingYaw = 0;
           if (c.headYaw === undefined) c.headYaw = 0;
+          c._isMoving = false;
+
+          // Backfill HP in [70..130] if missing
+          if (typeof c.maxHp !== 'number' || c.maxHp <= 0) {
+            const h = rollCitizenHp();
+            c.maxHp = h;
+            c.hp = h;
+          }
+          if (typeof c.hp !== 'number') c.hp = c.maxHp;
+
+          // In-home automatic healing: +8% maxHp per in-game hour (60 mins)
+          if (c.insideHome) {
+            if (c.hp < c.maxHp) {
+              c.homeHealAccumMins = (c.homeHealAccumMins || 0) + gameMinsDt;
+              while (c.homeHealAccumMins >= 60 && c.hp < c.maxHp) {
+                c.homeHealAccumMins -= 60;
+                const healAmt = Math.max(1, Math.round(c.maxHp * 0.08));
+                c.hp = Math.min(c.maxHp, c.hp + healAmt);
+                if (c.combat) c.combat.hp = c.hp;
+              }
+            } else {
+              c.homeHealAccumMins = 0;
+            }
+          } else {
+            c.homeHealAccumMins = 0;
+          }
 
           // Two-Tier LOD: throttle distant off-screen foreign NPCs
           if (c.isForeign && visBnd) {
@@ -11339,6 +11613,34 @@
               if (c.fleeTimer <= 0) c.fleeing = false;
               continue;
             }
+          }
+
+          // Priority 0.9: Peacetime Celebratory Jumping around Newly Completed Building (10 in-game mins)
+          if (!c.isForeign && (c.celebrateMins || 0) > 0 && !c.fleeing && c.combatState !== 'COMBAT' && !c.tempOrder && c.celebrateTarget) {
+            c.insideHome = false;
+            clearShoppingLocks(c);
+            c.celebrateMins -= gameMinsDt;
+            if (c.celebrateMins <= 0) {
+              c.celebrateMins = 0;
+              c.celebrateTarget = null;
+              c.celebrateJumpY = 0;
+              c.state = 'IDLE';
+            } else {
+              c.state = 'CELEBRATE';
+              c.destLabel = '建物竣工を祝福中';
+              c.gazeFocusPos = { x: c.celebrateTarget.bx, z: c.celebrateTarget.bz };
+              const dSpot = Math.hypot(c.celebrateTarget.x - c.x, c.celebrateTarget.z - c.z);
+              if (dSpot > 1.05) {
+                c.celebrateJumpY = 0;
+                this.moveCitizenToward(c, c.celebrateTarget.x, c.celebrateTarget.z, simDt * 1.15);
+              } else {
+                c.celebratePhase = (c.celebratePhase || 0) + simDt * 9.5;
+                c.celebrateJumpY = Math.abs(Math.sin(c.celebratePhase)) * 0.58;
+              }
+              continue;
+            }
+          } else if (c.celebrateJumpY) {
+            c.celebrateJumpY = 0;
           }
 
           // Priority 1: Temporary Click-to-Move Player Order
@@ -11964,6 +12266,7 @@
           const _px = c.x, _pz = c.z;
           c.x = nx;
           c.z = nz;
+          if (Math.hypot(nx - _px, nz - _pz) > 0.0004) c._isMoving = true;
           this.updateCitizenHeadGaze(c, simDt, _px, _pz);
         } else {
           // Local obstacle avoidance if new player building intersected cached long path
@@ -12072,7 +12375,8 @@
           const moveDz = nextZ - c.z;
           c.x = nextX;
           c.z = nextZ;
-          if (Math.hypot(moveDx, moveDz) > 0.0002) {
+          if (Math.hypot(moveDx, moveDz) > 0.0004) {
+            c._isMoving = true;
             const targetYaw = Math.atan2(moveDx, moveDz);
             let diff = targetYaw - (c.facingYaw || 0);
             while (diff > Math.PI) diff -= Math.PI * 2;
@@ -12679,7 +12983,7 @@
               const strata = (Math.round(h * 2) % 2 === 0) ? 0.03 : -0.03;
               r = 0.44 + strata; g = 0.42 + strata; b = 0.39 + strata;
             } else if (surf === SURFACE.SWAMP || bio === BIOME.SWAMP) {
-              r = 0.26; g = 0.33; b = 0.24;
+              r = 0.30; g = 0.37; b = 0.26;
             } else if (surf === SURFACE.FOREST || bio === BIOME.FOREST) {
               r = 0.20; g = 0.38; b = 0.20;
             } else if (surf === SURFACE.SAND) {
@@ -13138,13 +13442,22 @@
         this.visionConeMesh.renderOrder = 6;
         this.scene.add(this.visionConeMesh);
 
-        // Per-nation colored territory border ribbons & fluorescent fill overlay
+        // Per-nation colored territory border ribbons & fluorescent fill overlay + per-tile governable yellow perimeter
         this.territoryBorderGroup = new THREE.Group();
         this.scene.add(this.territoryBorderGroup);
+        this.governableBorderGroup = new THREE.Group();
+        this.scene.add(this.governableBorderGroup);
         this.territoryFillGroup = new THREE.Group();
         this.territoryFillGroup.visible = false;
         this.scene.add(this.territoryFillGroup);
         this.showTerritoryFill = false;
+
+        // Expanding concentric 3D bell wave ring pool
+        this.bellWaveGroup = new THREE.Group();
+        this.scene.add(this.bellWaveGroup);
+        this.bellWaveMeshes = [];
+        this._bellWaveGeo = new THREE.RingGeometry(0.90, 1.0, 48);
+        this._bellWaveGeo.rotateX(-Math.PI / 2);
 
         // Auto-placed stone stairs on 0.5-elevation road connections
         this.stairGroup = new THREE.Group();
@@ -13408,11 +13721,16 @@
         return map[prof] || '#8a8478';
       }
 
-      // 4x thick continuous quad-ribbon borders + fluorescent translucent territory fill overlay
+      // 4x thick continuous quad-ribbon borders + per-tile overlapping fluorescent governable border + fill overlay
       rebuildTerritoryBorders(sim) {
         const world = this.world;
         while (this.territoryBorderGroup.children.length > 0) {
           const ch = this.territoryBorderGroup.children.pop();
+          ch.geometry?.dispose();
+          ch.material?.dispose();
+        }
+        while (this.governableBorderGroup && this.governableBorderGroup.children.length > 0) {
+          const ch = this.governableBorderGroup.children.pop();
           ch.geometry?.dispose();
           ch.material?.dispose();
         }
@@ -13423,10 +13741,11 @@
         }
         if (!world.territoryOwners || !sim) return;
         const owners = world.territoryOwners;
+        const gMasks = world.governableMasks;
         const nations = world.foreignSettlements || [];
         const bnd = this.visibleBounds || { minX: 0, maxX: MAP_SIZE - 1, minZ: 0, maxZ: MAP_SIZE - 1 };
-        const x0 = Math.max(1, bnd.minX - 6), x1 = Math.min(MAP_SIZE - 2, bnd.maxX + 6);
-        const z0 = Math.max(1, bnd.minZ - 6), z1 = Math.min(MAP_SIZE - 2, bnd.maxZ + 6);
+        const x0 = Math.max(0, bnd.minX - 6), x1 = Math.min(MAP_SIZE - 1, bnd.maxX + 6);
+        const z0 = Math.max(0, bnd.minZ - 6), z1 = Math.min(MAP_SIZE - 1, bnd.maxZ + 6);
         const halfW = 0.22; // 0.44 world units thick (~4x standard line width, gap-free!)
 
         const pushQuad = (arr, ax, az, bx, bz, y, hw) => {
@@ -13455,10 +13774,10 @@
               const ty = elevToWorldY(Math.max(0.5, world.height[i])) + 0.22;
               const wx0 = x * TILE_SIZE, wz0 = z * TILE_SIZE;
               const wx1 = (x + 1) * TILE_SIZE, wz1 = (z + 1) * TILE_SIZE;
-              if (!(owners[i - MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz0, wx1, wz0, ty, halfW);
-              if (!(owners[i + MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz1, wx1, wz1, ty, halfW);
-              if (!(owners[i - 1] & bit)) pushQuad(borderTris, wx0, wz0, wx0, wz1, ty, halfW);
-              if (!(owners[i + 1] & bit)) pushQuad(borderTris, wx1, wz0, wx1, wz1, ty, halfW);
+              if (z === 0 || !(owners[i - MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz0, wx1, wz0, ty, halfW);
+              if (z === MAP_SIZE - 1 || !(owners[i + MAP_SIZE] & bit)) pushQuad(borderTris, wx0, wz1, wx1, wz1, ty, halfW);
+              if (x === 0 || !(owners[i - 1] & bit)) pushQuad(borderTris, wx0, wz0, wx0, wz1, ty, halfW);
+              if (x === MAP_SIZE - 1 || !(owners[i + 1] & bit)) pushQuad(borderTris, wx1, wz0, wx1, wz1, ty, halfW);
               if (this.showTerritoryFill) {
                 const fy = ty - 0.08;
                 fillTris.push(
@@ -13495,6 +13814,32 @@
           if (!n.discovered) continue;
           const col = sim.getNationTerritoryRelationColor(n);
           buildBorderForBit(1 << (ni + 1), col);
+        }
+
+        // Per-tile Fluorescent Yellow governable range perimeter for player (overlaps cleanly with foreign ranges)
+        if (gMasks && this.governableBorderGroup) {
+          const govTris = [];
+          for (let z = z0; z <= z1; z++) {
+            for (let x = x0; x <= x1; x++) {
+              const i = z * MAP_SIZE + x;
+              if (!(gMasks[i] & 1)) continue;
+              const ty = elevToWorldY(Math.max(0.5, world.height[i])) + 0.24;
+              const wx0 = x * TILE_SIZE, wz0 = z * TILE_SIZE;
+              const wx1 = (x + 1) * TILE_SIZE, wz1 = (z + 1) * TILE_SIZE;
+              if (z === 0 || !(gMasks[i - MAP_SIZE] & 1)) pushQuad(govTris, wx0, wz0, wx1, wz0, ty, halfW);
+              if (z === MAP_SIZE - 1 || !(gMasks[i + MAP_SIZE] & 1)) pushQuad(govTris, wx0, wz1, wx1, wz1, ty, halfW);
+              if (x === 0 || !(gMasks[i - 1] & 1)) pushQuad(govTris, wx0, wz0, wx0, wz1, ty, halfW);
+              if (x === MAP_SIZE - 1 || !(gMasks[i + 1] & 1)) pushQuad(govTris, wx1, wz0, wx1, wz1, ty, halfW);
+            }
+          }
+          if (govTris.length > 0) {
+            const gGeo = new THREE.BufferGeometry();
+            gGeo.setAttribute('position', new THREE.Float32BufferAttribute(govTris, 3));
+            const gMat = new THREE.MeshBasicMaterial({ color: 0xffff00, side: THREE.DoubleSide, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false });
+            const gMesh = new THREE.Mesh(gGeo, gMat);
+            gMesh.renderOrder = 7;
+            this.governableBorderGroup.add(gMesh);
+          }
         }
         world.territoryBordersDirty = false;
       }
@@ -13561,7 +13906,7 @@
       }
 
       initFireworksSystem() {
-        const MAX_P = 1800;
+        const MAX_P = 3600;
         this.fwMaxParticles = MAX_P;
         this.fwPos = new Float32Array(MAX_P * 3);
         this.fwCol = new Float32Array(MAX_P * 3);
@@ -13571,11 +13916,27 @@
         this.fwCursor = 0;
         this.fwBursts = [];
 
+        // Crisp 8x8 dot-art firework spark sprite
+        const dotCanvas = document.createElement('canvas');
+        dotCanvas.width = 8;
+        dotCanvas.height = 8;
+        const dCtx = dotCanvas.getContext('2d');
+        dCtx.clearRect(0, 0, 8, 8);
+        dCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        dCtx.fillRect(1, 1, 6, 6);
+        dCtx.fillStyle = 'rgba(255,255,255,0.98)';
+        dCtx.fillRect(2, 2, 4, 4);
+        const dotTex = new THREE.CanvasTexture(dotCanvas);
+        dotTex.magFilter = THREE.NearestFilter;
+        dotTex.minFilter = THREE.NearestFilter;
+
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(this.fwPos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(this.fwCol, 3));
         const mat = new THREE.PointsMaterial({
-          size: 0.68,
+          map: dotTex,
+          size: 2.05,
+          alphaTest: 0.02,
           vertexColors: true,
           transparent: true,
           opacity: 0.96,
@@ -13592,23 +13953,23 @@
         let tier = 'small';
         let bursts = 2;
         let countPerBurst = 44;
-        let minH = 6.5, maxH = 10.5;
-        let speedMin = 4.2, speedMax = 8.4;
+        let minH = 9.5, maxH = 13.5;
+        let speedMin = 4.5, speedMax = 8.8;
         let palette = [0xffd272, 0xff7b4d];
 
         if (requiredDays >= 10) {
           tier = 'large';
           bursts = 7;
           countPerBurst = 110;
-          minH = 12.5; maxH = 22.0;
-          speedMin = 6.2; speedMax = 13.5;
+          minH = 15.5; maxH = 25.0;
+          speedMin = 6.5; speedMax = 14.0;
           palette = [0xffdf7a, 0xff5447, 0x62f2c4, 0x70b8ff, 0xf2f0ff, 0xff8ce0];
         } else if (requiredDays >= 3) {
           tier = 'medium';
           bursts = 4;
           countPerBurst = 72;
-          minH = 9.0; maxH = 15.0;
-          speedMin = 5.2; speedMax = 10.6;
+          minH = 12.0; maxH = 18.0;
+          speedMin = 5.4; speedMax = 11.0;
           palette = [0xffd66b, 0xff6e52, 0x7ae6be, 0x8bc9ff];
         }
 
@@ -13644,9 +14005,9 @@
           this.fwPos[i3 + 1] = y;
           this.fwPos[i3 + 2] = z;
           this.fwVel[i3] = Math.sin(phi) * Math.cos(theta) * spd;
-          this.fwVel[i3 + 1] = Math.cos(phi) * spd + 2.2;
+          this.fwVel[i3 + 1] = Math.cos(phi) * spd + 3.2;
           this.fwVel[i3 + 2] = Math.sin(phi) * Math.sin(theta) * spd;
-          const life = 1.05 + Math.random() * 0.85;
+          const life = (1.05 + Math.random() * 0.85) * 3.0;
           this.fwLife[idx] = life;
           this.fwMaxLife[idx] = life;
           const shade = 0.85 + Math.random() * 0.3;
@@ -13672,6 +14033,8 @@
         const col = this.fwCol;
         const life = this.fwLife;
         const maxLife = this.fwMaxLife;
+        const drag = Math.exp(-1.15 * dt);
+        const dim = Math.exp(-2.2 * dt);
         for (let i = 0; i < this.fwMaxParticles; i++) {
           if (life[i] <= 0) continue;
           anyAlive = true;
@@ -13682,17 +14045,17 @@
             col[i3] = 0; col[i3 + 1] = 0; col[i3 + 2] = 0;
             continue;
           }
-          vel[i3] *= 0.965;
-          vel[i3 + 1] = vel[i3 + 1] * 0.965 - 6.8 * dt;
-          vel[i3 + 2] *= 0.965;
+          vel[i3] *= drag;
+          vel[i3 + 1] = vel[i3 + 1] * drag - 1.75 * dt;
+          vel[i3 + 2] *= drag;
           pos[i3] += vel[i3] * dt;
           pos[i3 + 1] += vel[i3 + 1] * dt;
           pos[i3 + 2] += vel[i3 + 2] * dt;
           const fade = Math.max(0, life[i] / maxLife[i]);
           if (fade < 0.35) {
-            col[i3] *= 0.92;
-            col[i3 + 1] *= 0.92;
-            col[i3 + 2] *= 0.92;
+            col[i3] *= dim;
+            col[i3 + 1] *= dim;
+            col[i3 + 2] *= dim;
           }
         }
         this.fwPoints.visible = anyAlive || this.fwBursts.length > 0;
@@ -14514,17 +14877,8 @@
           this.initialZoneOutline.visible = !world.capitalPos && world.gameStarted;
         }
 
-        // Fluorescent Yellow governable build-range ring around capital (25 + 15*kanga radius)
-        if (world.capitalPos) {
-          this.territoryRing.visible = true;
-          const govRad = (typeof sim !== 'undefined' && sim?.getGovernableRadius) ? sim.getGovernableRadius() : (world.territoryRadius || 25);
-          const rWorld = govRad * TILE_SIZE;
-          this.territoryRing.position.set(world.capitalPos.x * TILE_SIZE, elevToWorldY(1.25), world.capitalPos.z * TILE_SIZE);
-          this.territoryRing.scale.set(rWorld, 1, rWorld);
-          if (this.territoryRing.material?.color) this.territoryRing.material.color.setHex(0xffff00);
-        } else {
-          this.territoryRing.visible = false;
-        }
+        // Legacy smooth circular territoryRing disabled in favor of per-tile overlapping fluorescent yellow borders
+        if (this.territoryRing) this.territoryRing.visible = false;
 
         // Advance flying arrow projectiles
         if (this._arrows && this._arrows.length > 0) {
@@ -14650,16 +15004,15 @@
           hm.visible = true;
           hm.userData.kind = 'citizen';
           hm.userData.citizenId = c.id;
-          const gy = this.getActorGroundY(gx, gz);
+          const gy = (c.worldY !== undefined && Number.isFinite(c.worldY)) ? c.worldY : this.getActorGroundY(gx, gz);
+          const jumpOffset = (!c.isForeign && c.state === 'CELEBRATE') ? (c.celebrateJumpY || 0) : 0;
           const wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
-          const moveDist = Math.hypot((c.x - (c._prevRenX ?? c.x)), (c.z - (c._prevRenZ ?? c.z)));
-          c._prevRenX = c.x;
-          c._prevRenZ = c.z;
-          const isMoving = moveDist > 0.0025;
+          const simRunning = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
+          const isMoving = simRunning && Boolean(c._isMoving);
           const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
           const swing = isMoving ? Math.sin(nowMs * (inCombat ? 0.019 : 0.012) + i) * 0.48 : 0;
 
-          hm.position.set(wx, gy, wz);
+          hm.position.set(wx, gy + jumpOffset, wz);
           hm.rotation.y = c.facingYaw || 0;
           const ud = hm.userData;
           if (ud.headPivot) ud.headPivot.rotation.y = c.headYaw || 0;
@@ -14681,10 +15034,13 @@
           const weaponId = c.combat?.weaponId || 'spear';
           this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, inCombat);
 
-          // Weapon postures & 3 attack animations
-          if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || !weaponId || weaponId === 'unarmed' || weaponId === 'bokuto')) {
-            // Spear Idle: right arm angled ~20° forward, spear butt resting on ground vertically
-            ud.armL.rotation.x = -swing * 0.7;
+          // Weapon postures & 3 attack animations + celebration arm raise
+          if (!c.isForeign && c.state === 'CELEBRATE' && jumpOffset > 0.01) {
+            ud.armL.rotation.x = -2.4 + Math.sin(nowMs * 0.02 + i) * 0.35;
+            ud.armR.rotation.x = -2.4 - Math.sin(nowMs * 0.02 + i) * 0.35;
+          } else if (c.prof === 'soldier' && !inCombat && (weaponId === 'spear' || !weaponId || weaponId === 'unarmed' || weaponId === 'bokuto')) {
+            // Spear Idle: right arm angled ~20° forward, spear butt resting on ground vertically; left arm still when stationary
+            ud.armL.rotation.x = isMoving ? (-swing * 0.7) : 0;
             ud.armR.rotation.x = -0.35; // ~20 degrees forward
             ud.spear.position.set(0.36, 0.0, 0.22);
             ud.spear.rotation.set(0, 0, 0);
@@ -14785,12 +15141,15 @@
             hm.visible = false;
             continue;
           }
-          const gy = this.getActorGroundY(gx, gz);
-          const swing = Math.sin(nowMs * 0.013 + i) * 0.45;
+          const gy = (bd.worldY !== undefined && Number.isFinite(bd.worldY)) ? bd.worldY : this.getActorGroundY(gx, gz);
+          const simRunningB = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
+          const movingB = simRunningB && Boolean(bd._isMoving);
+          const swing = movingB ? Math.sin(nowMs * 0.013 + i) * 0.45 : 0;
           hm.visible = true;
           hm.position.set(bd.x * TILE_SIZE, gy, bd.z * TILE_SIZE);
           hm.rotation.y = bd.facingYaw || 0;
           if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
+          if (hm.userData.armL) { hm.userData.armL.rotation.x = -swing * 0.7; hm.userData.armR.rotation.x = -0.35; }
           if (isDet && (inForest || inFog)) {
             activeDetectRings.push({ wx: bd.x * TILE_SIZE, wy: gy + 1.0, wz: bd.z * TILE_SIZE, color: 0xff6247 });
           }
@@ -14823,12 +15182,15 @@
             hm.visible = false;
             continue;
           }
-          const gy = this.getActorGroundY(gx, gz);
-          const swing = Math.sin(nowMs * 0.014 + i) * 0.45;
+          const gy = (rb.worldY !== undefined && Number.isFinite(rb.worldY)) ? rb.worldY : this.getActorGroundY(gx, gz);
+          const simRunningR = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
+          const movingR = simRunningR && Boolean(rb._isMoving);
+          const swing = movingR ? Math.sin(nowMs * 0.014 + i) * 0.45 : 0;
           hm.visible = true;
           hm.position.set(rb.x * TILE_SIZE, gy, rb.z * TILE_SIZE);
           hm.rotation.y = rb.facingYaw || 0;
           if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
+          if (hm.userData.armL) { hm.userData.armL.rotation.x = -swing * 0.7; hm.userData.armR.rotation.x = -0.35; }
           if (isDet && (inForest || inFog)) {
             activeDetectRings.push({ wx: rb.x * TILE_SIZE, wy: gy + 1.0, wz: rb.z * TILE_SIZE, color: 0xff6247 });
           }
@@ -14855,12 +15217,15 @@
             hm.visible = false;
             continue;
           }
-          const gy = this.getActorGroundY(gx, gz);
-          const swing = Math.sin(nowMs * 0.011 + i) * 0.4;
+          const gy = (fe.worldY !== undefined && Number.isFinite(fe.worldY)) ? fe.worldY : this.getActorGroundY(gx, gz);
+          const simRunningE = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
+          const movingE = simRunningE && Boolean(fe._isMoving);
+          const swing = movingE ? Math.sin(nowMs * 0.011 + i) * 0.4 : 0;
           hm.visible = true;
           hm.position.set(fe.x * TILE_SIZE, gy, fe.z * TILE_SIZE);
           hm.rotation.y = fe.facingYaw || 0;
           if (hm.userData.legL) { hm.userData.legL.rotation.x = swing; hm.userData.legR.rotation.x = -swing; }
+          if (hm.userData.armL) { hm.userData.armL.rotation.x = -swing * 0.8; hm.userData.armR.rotation.x = swing * 0.8; }
           if (isDet && (inForest || inFog)) {
             activeDetectRings.push({ wx: fe.x * TILE_SIZE, wy: gy + 1.0, wz: fe.z * TILE_SIZE, color: 0xffd268 });
           }
@@ -15296,6 +15661,44 @@
         }
 
         this.updateFireworks(dt);
+
+        // Render expanding concentric 3D bell wave rings
+        if (this.bellWaveGroup && this._bellWaveGeo) {
+          const waves = this.world.bellWaves || [];
+          const activeWaves = [];
+          for (let wi = waves.length - 1; wi >= 0; wi--) {
+            const bw = waves[wi];
+            bw.age += dt;
+            if (bw.age >= bw.duration) {
+              waves.splice(wi, 1);
+            } else if (bw.age >= 0) {
+              activeWaves.push(bw);
+            }
+          }
+          while (this.bellWaveMeshes.length < activeWaves.length) {
+            const mat = new THREE.MeshBasicMaterial({ color: 0xf4cf76, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+            const mesh = new THREE.Mesh(this._bellWaveGeo, mat);
+            mesh.renderOrder = 8;
+            mesh.visible = false;
+            this.bellWaveGroup.add(mesh);
+            this.bellWaveMeshes.push(mesh);
+          }
+          for (let i = 0; i < this.bellWaveMeshes.length; i++) {
+            const mesh = this.bellWaveMeshes[i];
+            if (i >= activeWaves.length) {
+              mesh.visible = false;
+              continue;
+            }
+            const bw = activeWaves[i];
+            const progress = Math.max(0.01, Math.min(1, bw.age / bw.duration));
+            const r = Math.max(0.4, bw.maxRadius * progress);
+            mesh.visible = true;
+            mesh.position.set(bw.wx, bw.wy, bw.wz);
+            mesh.scale.set(r, 1, r);
+            mesh.material.color.set(bw.color || '#f4cf76');
+            mesh.material.opacity = (1 - progress) * 0.85;
+          }
+        }
       }
 
       updateCamera() {
@@ -16127,6 +16530,11 @@
         this.playSE(440, 1.8, 'sine', 0.12, 438, 0, 880);
         this.playSE(659.25, 1.4, 'triangle', 0.07, 656, 0.08);
       }
+      playWatchtowerAlarmBell() {
+        if (!this.seOn) return;
+        this.playSE(587.33, 1.35, 'sine', 0.11, 584, 0, 1174);
+        this.playSE(880.00, 1.15, 'triangle', 0.075, 876, 0.14);
+      }
 
       updateAmbient(realDt, camTileX, camTileZ, frustumSize) {
         if (!this.seOn || !this.unlocked || !this.worldRef || !this.worldRef.gameStarted) return;
@@ -16306,6 +16714,8 @@
       inspRowMoney: document.getElementById('inspRowMoney'),
       inspLblMoney: document.getElementById('inspLblMoney'),
       inspValMoney: document.getElementById('inspValMoney'),
+      inspRowHp: document.getElementById('inspRowHp'),
+      inspValHp: document.getElementById('inspValHp'),
       inspRowSatisfaction: document.getElementById('inspRowSatisfaction'),
       inspValSatisfaction: document.getElementById('inspValSatisfaction'),
       inspProgressWrap: document.getElementById('inspProgressWrap'),
@@ -17914,6 +18324,7 @@
               ENVOY_RETURN: '使節団帰還中',
               COMBAT: '交戦中',
               COMBAT_END_PATROL: '戦闘終了伝達巡回中',
+              CELEBRATE: '建物竣工を祝福中',
               IDLE: '待機・巡回中'
             };
             const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
@@ -17948,6 +18359,15 @@
             dom.inspRow4.style.display = 'flex';
             dom.inspLbl4.textContent = '所属（自宅/職場）';
             dom.inspVal4.textContent = `${homeTxt} / ${workTxt}`;
+
+            if (dom.inspRowHp && dom.inspValHp) {
+              const hpCur = Math.max(0, Math.round(c.hp ?? c.maxHp ?? 100));
+              const hpMax = Math.max(1, Math.round(c.maxHp ?? 100));
+              const hpRatio = hpCur / hpMax;
+              dom.inspRowHp.style.display = 'flex';
+              dom.inspValHp.textContent = `${hpCur} / ${hpMax}`;
+              dom.inspValHp.style.color = hpRatio >= 0.65 ? '#6bd498' : hpRatio >= 0.35 ? 'var(--gold)' : '#e06e60';
+            }
 
             if (!c.isForeign) {
               dom.inspRowMoney.style.display = 'flex';
@@ -18016,6 +18436,7 @@
             dom.inspLbl3.textContent = '配置・担当人数';
             dom.inspRow4.style.display = 'none';
             dom.inspRowMoney.style.display = 'none';
+            if (dom.inspRowHp) dom.inspRowHp.style.display = 'none';
             dom.inspRowSatisfaction.style.display = 'none';
             dom.inspSoldierStats.style.display = 'none';
             dom.inspKanjoshoPanel.style.display = 'none';
@@ -18691,6 +19112,7 @@
           buildings: cleanBuildings,
           citizens: clonePlain(w.citizens),
           infra: new Uint8Array(w.infra),
+          territoryOwners: w.territoryOwners ? new Uint32Array(w.territoryOwners) : null,
           fogOfWar: new Uint8Array(w.fogOfWar),
           exploredFogMemory: new Uint8Array(w.exploredFogMemory || w.fogOfWar),
           fogTexData: new Uint8Array(w.fogTexData)
@@ -18742,6 +19164,12 @@
         if (!rc.isForeign && rc.fixedProf === undefined) {
           rc.fixedProf = rc.starterBuilder ? 'builder' : (rc.prof !== 'unemployed' ? rc.prof : null);
         }
+        if (rc.hp === undefined || rc.maxHp === undefined) {
+          const baseHp = (rc.combat && rc.combat.maxHp) ? rc.combat.maxHp : rollCitizenHp();
+          rc.maxHp = rc.maxHp ?? baseHp;
+          rc.hp = rc.hp ?? ((rc.combat && rc.combat.hp !== undefined) ? rc.combat.hp : rc.maxHp);
+        }
+        if (rc.homeHealAccumMins === undefined) rc.homeHealAccumMins = 0;
         return rc;
       });
 
@@ -18753,6 +19181,10 @@
           if (ti >= 0 && ti < total) restoredBridgeElev[ti] = br.deckElev;
         }
       }
+
+      const restoredOwners = st.territoryOwners instanceof Uint32Array
+        ? new Uint32Array(st.territoryOwners)
+        : (st.territoryOwners ? Uint32Array.from(st.territoryOwners) : null);
 
       return {
         seed: st.seed,
@@ -18789,7 +19221,9 @@
         nationIntel: clonePlain(st.nationIntel || {}),
         purchasedTiles: clonePlain(st.purchasedTiles || []),
         territoryDirty: true,
-        territoryOwners: null,
+        territoryOwners: restoredOwners,
+        governableMasks: new Uint32Array(total),
+        bellWaves: [],
         relocateCount: st.relocateCount || 0,
         capitalPos: st.capitalPos ? clonePlain(st.capitalPos) : null,
         capitalBuildingId: st.capitalBuildingId ?? -1,
