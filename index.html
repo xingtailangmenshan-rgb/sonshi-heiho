@@ -2187,6 +2187,34 @@
       .start-cand-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .color-swatch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
+    .title-version {
+      position: fixed;
+      right: 18px;
+      bottom: 14px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: rgba(205, 160, 82, 0.88);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      user-select: none;
+    }
+    .fpv-citizen-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      background: rgba(16, 18, 22, 0.9);
+      border: 1px solid var(--gold);
+      color: var(--washi);
+      font-size: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+    .fpv-citizen-banner.visible { display: flex; }
   </style>
 </head>
 <body>
@@ -2205,6 +2233,7 @@
         <button type="button" class="title-menu-btn" id="btnTitleAchievements">実績</button>
       </div>
     </div>
+    <div class="title-version tabular">v0.33</div>
   </section>
 
   <!-- Performance Overlay (Top Right, toggled via Settings) -->
@@ -2349,6 +2378,7 @@
     <div class="job-row"><span><span class="job-swatch" style="background:#3e5980"></span>役人</span><span id="jobOfficial">0人</span></div>
     <div class="job-row"><span><span class="job-swatch" style="background:#5c8047"></span>農民</span><span id="jobFarmer">0人</span></div>
     <div class="job-row"><span><span class="job-swatch" style="background:#c49545"></span>商人</span><span id="jobMerchant">0人</span></div>
+    <div class="job-row"><span><span class="job-swatch" style="background:#6c7e8f"></span>職人</span><span id="jobArtisan">0人</span></div>
     <div class="job-row"><span><span class="job-swatch" style="background:#8a8478"></span>無職（自動就職待ち）</span><span id="jobUnemployed">0人</span></div>
   </div>
 
@@ -2411,10 +2441,12 @@
       <span id="inspTitle">町家（民家）</span>
       <button type="button" class="btn-sumi" id="btnCloseInspector">閉じる</button>
     </div>
-    <div class="report-row"><span id="inspLbl1">状態</span><span id="inspVal1">稼働中</span></div>
-    <div class="report-row"><span id="inspLbl2">耐久度</span><span id="inspVal2">100 / 100</span></div>
-    <div class="report-row"><span id="inspLbl3">配置・担当人数</span><span id="inspVal3">住民 4人</span></div>
+    <div class="report-row" id="inspRow1"><span id="inspLbl1">状態</span><span id="inspVal1">稼働中</span></div>
+    <div class="report-row" id="inspRow2"><span id="inspLbl2">耐久度</span><span id="inspVal2">100 / 100</span></div>
+    <div class="report-row" id="inspRow3"><span id="inspLbl3">配置・担当人数</span><span id="inspVal3">住民 4人</span></div>
     <div class="report-row" id="inspRow4" style="display:none;"><span id="inspLbl4">現在地</span><span id="inspVal4">-</span></div>
+    <div class="report-row" id="inspRowHome" style="display:none;"><span id="inspLblHome">自宅</span><span id="inspValHome">-</span></div>
+    <div class="report-row" id="inspRowWork" style="display:none;"><span id="inspLblWork">職場</span><span id="inspValWork">-</span></div>
     <div class="report-row" id="inspRowMoney" style="display:none;"><span id="inspLblMoney">所持金</span><span id="inspValMoney" style="color:var(--gold);">0銭</span></div>
     <div class="report-row" id="inspRowHp" style="display:none;"><span id="inspLblHp">体力 (HP)</span><span id="inspValHp" style="color:#6bd498;">100 / 100</span></div>
     <div class="report-row" id="inspRowSatisfaction" style="display:none;align-items:flex-start;gap:8px;"><span id="inspLblSatisfaction" style="white-space:nowrap;">満足度</span><span id="inspValSatisfaction" style="text-align:right;line-height:1.4;">75%</span></div>
@@ -2492,18 +2524,44 @@
       <button type="button" class="btn-sumi btn-gold" id="btnUpgradeBuilding" style="width:100%;">改築する</button>
     </div>
 
-    <div class="insp-action-row" id="inspFollowRow" style="display:none;">
-      <button type="button" class="btn-sumi btn-gold" id="btnFollowCitizen">追跡</button>
+    <!-- No.33: Manual Gate Open/Close Toggle -->
+    <div class="insp-subpanel" id="inspGatePanel" style="display:none;">
+      <div class="insp-subhead">城門：手動開閉制御</div>
+      <div class="report-row"><span>門の状態</span><strong id="inspGateStatus">開門</strong></div>
+      <button type="button" class="btn-sumi btn-gold" id="btnToggleGateOpen" style="width:100%;">門を閉鎖</button>
+    </div>
+
+    <!-- No.33: Prison (rougoku) Status -->
+    <div class="insp-subpanel" id="inspPrisonPanel" style="display:none;">
+      <div class="insp-subhead">牢獄：収容状況</div>
+      <div id="inspPrisonInfo" style="font-size:11px;color:var(--washi-muted);line-height:1.45;">収容 0 / 5人</div>
+    </div>
+
+    <!-- No.33: Job Center (tenshokusho) Status -->
+    <div class="insp-subpanel" id="inspJobCenterPanel" style="display:none;">
+      <div class="insp-subhead">転職所：受付状況</div>
+      <div id="inspJobCenterInfo" style="font-size:11px;color:var(--washi-muted);line-height:1.45;">入所 0 / 3人 · 待機列 0人</div>
+    </div>
+
+    <div class="insp-action-row" id="inspFollowRow" style="display:none;gap:6px;">
+      <button type="button" class="btn-sumi btn-gold" id="btnFollowCitizen" style="flex:1;">追跡</button>
+      <button type="button" class="btn-sumi" id="btnCitizenFpv" style="flex:1;">一人称</button>
     </div>
 
     <div class="insp-action-row" id="inspRelocateRow" style="display:none;">
       <button type="button" class="btn-sumi btn-gold" id="btnRelocateBuilding">移転する</button>
     </div>
 
-    <div class="report-row" style="color:var(--washi-muted);font-size:11px;">
+    <div class="report-row" id="inspRowFoot" style="color:var(--washi-muted);font-size:11px;">
       <span id="inspLblFoot">土地適性</span><span id="inspValFoot">平地</span>
     </div>
   </aside>
+
+  <!-- No.33: Fixed Citizen FPV Banner -->
+  <div class="fpv-citizen-banner tabular" id="citizenFpvBanner" aria-label="住民一人称視点中">
+    <span id="citizenFpvName">一人称視点</span>
+    <button type="button" class="btn-sumi btn-gold" id="btnExitCitizenFpv">視点解除</button>
+  </div>
 
   <!-- Camera & Coordinates Strip (Bottom-Left) -->
   <div class="lacquer camera-strip tabular">
@@ -3602,10 +3660,31 @@
       },
       kajiba: {
         id: 'kajiba', name: '鍛冶場', category: 'industry', w: 2, h: 2, maxLevel: 3,
-        cost: 95, days: 2.7, builders: 2, jobType: 'farmer', jobSlots: 3,
+        cost: 95, days: 2.7, builders: 2, jobType: 'artisan', jobSlots: 2,
         goldDay: 18, foodDay: -4, popCap: 0, foodCap: 0, moraleBonus: -1, troopCap: 4, maxHp: 170,
-        desc: '武器・防具を鍛えて販売する工房。選択すると販売中の武具一覧を確認でき、兵士が自由時間に自費で装備を買いに来る（Lv3まで改築可）。',
+        desc: '武器・防具を鍛えて販売する工房。職人が2名配属され、兵士が自由時間に自費で装備を買いに来る（Lv3まで改築可）。',
         suntzu: '「器械を修め、財用を足す」— 精巧な道具と武具の備えが長期戦を支える。'
+      },
+      tenshokusho: {
+        id: 'tenshokusho', name: '転職所', category: 'civil', w: 2, h: 2, maxLevel: 3,
+        cost: 55, days: 1.5, builders: 1, jobType: 'official', jobSlots: 2, maxInside: 3,
+        goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 160,
+        desc: '無職となった住民が新たな職へ就くための公設窓口。役人が2名勤務し、屋内は同時に3名まで受付（超過分は外に行列）。',
+        suntzu: '「人を用いては、その長ずる所を取る」— 適材適所の再配置が国家の活力を保つ。'
+      },
+      shufukusho: {
+        id: 'shufukusho', name: '修復所', category: 'industry', w: 3, h: 2, maxLevel: 3,
+        cost: 65, days: 1.8, builders: 2, jobType: 'artisan', jobSlots: 4,
+        goldDay: -3, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
+        desc: '損傷した建物を自動修復する職人の詰め所。職人が4名勤務し、30分ごとに最大耐久度の10%を修繕する。',
+        suntzu: '「守るに余りある者は城を固くす」— 速やかな修繕が長期の防戦を支える。'
+      },
+      rougoku: {
+        id: 'rougoku', name: '牢獄', category: 'military', w: 3, h: 2, maxLevel: 3,
+        cost: 70, days: 2.0, builders: 2, jobType: 'soldier', jobSlots: 2, maxPrisoners: 5,
+        goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 280,
+        desc: '暴動犯や治安を乱す者を収容する牢城。兵士が2名看守し、最大5名まで収監できる。',
+        suntzu: '「法を明らかにして令を厳にす」— 厳正な治安維持が都の平穏を守る。'
       },
       heisha: {
         id: 'heisha', name: '訓練所・兵舎', category: 'military', w: 4, h: 4, maxLevel: 3,
@@ -3728,12 +3807,52 @@
       }
     ];
 
+    // No.33: Weighted European Full Name Generator (50 surnames × 50 given names)
+    const EU_SURNAMES = [
+      ['Smith', 10], ['Johnson', 9], ['Williams', 8], ['Brown', 8], ['Jones', 7],
+      ['Miller', 7], ['Davis', 6], ['Garcia', 6], ['Rodriguez', 5], ['Wilson', 5],
+      ['Martinez', 5], ['Anderson', 5], ['Taylor', 4], ['Thomas', 4], ['Hernandez', 4],
+      ['Moore', 4], ['Martin', 4], ['Jackson', 4], ['Thompson', 3], ['White', 3],
+      ['Lopez', 3], ['Lee', 3], ['Gonzalez', 3], ['Harris', 3], ['Clark', 3],
+      ['Lewis', 3], ['Robinson', 3], ['Walker', 3], ['Perez', 2], ['Hall', 2],
+      ['Young', 2], ['Allen', 2], ['Sanchez', 2], ['Wright', 2], ['King', 2],
+      ['Scott', 2], ['Green', 2], ['Baker', 2], ['Adams', 2], ['Nelson', 2],
+      ['Hill', 2], ['Ramirez', 1], ['Campbell', 1], ['Mitchell', 1], ['Roberts', 1],
+      ['Carter', 1], ['Phillips', 1], ['Gower', 1], ['Sinclair', 1], ['Vance', 1]
+    ];
+    const EU_GIVEN_NAMES = [
+      ['James', 10], ['John', 10], ['Robert', 9], ['Michael', 9], ['William', 8],
+      ['David', 8], ['Richard', 7], ['Joseph', 7], ['Thomas', 6], ['Charles', 6],
+      ['Christopher', 5], ['Daniel', 5], ['Matthew', 5], ['Anthony', 5], ['Mark', 4],
+      ['Donald', 4], ['Steven', 4], ['Paul', 4], ['Andrew', 4], ['Joshua', 4],
+      ['Mary', 10], ['Patricia', 9], ['Jennifer', 9], ['Linda', 8], ['Elizabeth', 8],
+      ['Barbara', 7], ['Susan', 7], ['Jessica', 6], ['Sarah', 6], ['Karen', 5],
+      ['Lisa', 5], ['Nancy', 5], ['Betty', 4], ['Margaret', 4], ['Sandra', 4],
+      ['Ashley', 3], ['Kimberly', 3], ['Emily', 3], ['Donna', 3], ['Michelle', 3],
+      ['Edward', 2], ['George', 2], ['Arthur', 2], ['Henry', 2], ['Walter', 2],
+      ['Alice', 2], ['Eleanor', 2], ['Beatrice', 2], ['Evelyn', 1], ['Cordelia', 1]
+    ];
+    const EU_SURNAME_TOTAL_W = EU_SURNAMES.reduce((a, x) => a + x[1], 0);
+    const EU_GIVEN_TOTAL_W = EU_GIVEN_NAMES.reduce((a, x) => a + x[1], 0);
+    function pickWeightedName(list, totalW) {
+      let r = Math.random() * totalW;
+      for (let i = 0; i < list.length; i++) {
+        r -= list[i][1];
+        if (r <= 0) return list[i][0];
+      }
+      return list[0][0];
+    }
+    function generateEuropeanName() {
+      return `${pickWeightedName(EU_GIVEN_NAMES, EU_GIVEN_TOTAL_W)} ${pickWeightedName(EU_SURNAMES, EU_SURNAME_TOTAL_W)}`;
+    }
+
     const PROFESSIONS = {
       builder:    { id: 'builder',    name: '大工（普請方）', robe: '#8c5a32', accent: '#d9a441', hat: '#e0d2b4', tool: 'hammer' },
       soldier:    { id: 'soldier',    name: '兵士',           robe: '#8c2d24', accent: '#363a42', hat: '#4f5561', tool: 'spear' },
       official:   { id: 'official',   name: '役人',           robe: '#30476b', accent: '#cda052', hat: '#1e222b', tool: 'scroll' },
       merchant:   { id: 'merchant',   name: '商人',           robe: '#9b7128', accent: '#e4c26b', hat: '#403324', tool: 'pack' },
       farmer:     { id: 'farmer',     name: '農民',           robe: '#5b6b42', accent: '#8c7552', hat: '#cbb274', tool: 'hoe' },
+      artisan:    { id: 'artisan',    name: '職人',           robe: '#52606e', accent: '#d9934c', hat: '#2c333b', tool: 'hammer' },
       unemployed: { id: 'unemployed', name: '無職',           robe: '#736d63', accent: '#544f48', hat: '#3d362d', tool: 'none' }
     };
 
@@ -3813,6 +3932,7 @@
       builder: 20,
       soldier: 22,
       merchant: 18,
+      artisan: 21,
       official: 30
     };
 
@@ -3822,6 +3942,7 @@
       builder:    { workHour: 5.0, freeHour: 22.0, homeHour: 22.0 },
       official:   { workHour: 6.0, freeHour: 23.0, homeHour: 23.0 },
       merchant:   { workHour: 7.0, freeHour: 5.0,  homeHour: 22.0 },
+      artisan:    { workHour: 6.0, freeHour: 20.0, homeHour: 22.0 },
       soldier:    { workHour: 6.0, freeHour: 18.0, homeHour: 21.0 },
       unemployed: { workHour: 5.0, freeHour: 11.0, homeHour: 22.0 }
     };
@@ -6136,7 +6257,22 @@
         const initHp = rollCitizenHp();
         citizens.push({
           id: i,
+          name: generateEuropeanName(),
           prof,
+          noWorkplaceDays: 0,
+          showNoWorkBubble: false,
+          congestionMins: 0,
+          isCongested: false,
+          isRioter: false,
+          arrestedBySoldierId: -1,
+          imprisonedInId: -1,
+          homelessPose: i % 4,
+          wakeTimer: 0,
+          incapacitated: false,
+          incapDays: 0,
+          leanWall: false,
+          leanDirYaw: 0,
+          repairAccumMins: 0,
           fixedProf: i < 4 ? 'builder' : null,
           starterBuilder: i < 4,
           isForeign: false,
@@ -6710,7 +6846,14 @@
           localCitizenIds.push(fCid);
           citizens.push({
             id: fCid,
+            name: generateEuropeanName(),
             prof,
+            noWorkplaceDays: 0,
+            isCongested: false,
+            isRioter: false,
+            incapacitated: false,
+            incapDays: 0,
+            leanWall: false,
             isForeign: true,
             nationId,
             nationName: tmpl.name,
@@ -6940,6 +7083,86 @@
         return (rot % 2 === 1) ? { w: def.h, h: def.w } : { w: def.w, h: def.h };
       }
 
+      // No.33: Gate manual override helper (true = closed)
+      isGateClosed(bldg) {
+        if (!bldg) return false;
+        if (typeof bldg.manualClosed === 'boolean') return bldg.manualClosed;
+        return !bldg.isForeign && Boolean(this.world.gatesClosed);
+      }
+
+      toggleGateManual(bId) {
+        const b = this.world.buildings.find((x) => x.id === bId);
+        if (!b || !isGateType(b.type)) return { ok: false };
+        const nextClosed = !this.isGateClosed(b);
+        b.manualClosed = nextClosed;
+        this.rebuildLandRegions?.();
+        return { ok: true, closed: nextClosed };
+      }
+
+      // No.33: Door local side (+Z = south in rot=0) rotated by b.rot into world tile offset outside footprint
+      getBuildingDoorApproach(b) {
+        if (!b) return null;
+        const rot = ((b.rot || 0) % 4 + 4) % 4;
+        // rot=0 -> local +Z is world +Z (south)
+        // rot=1 -> local +Z is world +X (east)
+        // rot=2 -> local +Z is world -Z (north)
+        // rot=3 -> local +Z is world -X (west)
+        let tx = b.gx + Math.floor(b.w * 0.5);
+        let tz = b.gz + b.h;
+        if (rot === 1) { tx = b.gx + b.w; tz = b.gz + Math.floor(b.h * 0.5); }
+        else if (rot === 2) { tx = b.gx + Math.floor(b.w * 0.5); tz = b.gz - 1; }
+        else if (rot === 3) { tx = b.gx - 1; tz = b.gz + Math.floor(b.h * 0.5); }
+        return { tx, tz, x: tx + 0.5, z: tz + 0.5 };
+      }
+
+      // No.33: Compute watchtower visible tiles, blind-spot tiles (blocked by walls/terrain LOS), and yellow perimeter border segments
+      computeTowerVisionTiles(towerB) {
+        if (!towerB || towerB.type !== 'yagura' || towerB.state !== 'ACTIVE') return null;
+        const world = this.world;
+        const lv = towerB.level || 1;
+        const baseRange = getWatchtowerRange(lv);
+        const cx = towerB.gx + towerB.w * 0.5;
+        const cz = towerB.gz + towerB.h * 0.5;
+        const cGx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cx)));
+        const cGz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cz)));
+        const deckH = getWatchtowerDeckHeight(lv);
+        const topH = world.height[cGz * MAP_SIZE + cGx] + deckH;
+        const maxR = Math.min(34, Math.ceil(baseRange));
+        const visibleKeys = new Set();
+        const visibleTiles = [];
+        const blindTiles = [];
+
+        for (let dz = -maxR; dz <= maxR; dz++) {
+          for (let dx = -maxR; dx <= maxR; dx++) {
+            const gx = cGx + dx;
+            const gz = cGz + dz;
+            if (gx < 0 || gz < 0 || gx >= MAP_SIZE || gz >= MAP_SIZE) continue;
+            const tx = gx + 0.5;
+            const tz = gz + 0.5;
+            const d = Math.hypot(tx - cx, tz - cz);
+            if (d > baseRange + 0.35) continue;
+            const th = world.height[gz * MAP_SIZE + gx];
+            const los = this.hasLineOfSight(cx, cz, topH, tx, tz, th + 0.9);
+            const k = gz * MAP_SIZE + gx;
+            if (los) {
+              visibleKeys.add(k);
+              visibleTiles.push({ gx, gz, h: th });
+            } else {
+              blindTiles.push({ gx, gz, h: th });
+            }
+          }
+        }
+        const perimeterSegs = [];
+        for (const t of visibleTiles) {
+          const { gx, gz, h } = t;
+          if (!visibleKeys.has((gz - 1) * MAP_SIZE + gx)) perimeterSegs.push({ x1: gx, z1: gz, x2: gx + 1, z2: gz, h });
+          if (!visibleKeys.has((gz + 1) * MAP_SIZE + gx)) perimeterSegs.push({ x1: gx, z1: gz + 1, x2: gx + 1, z2: gz + 1, h });
+          if (!visibleKeys.has(gz * MAP_SIZE + (gx - 1))) perimeterSegs.push({ x1: gx, z1: gz, x2: gx, z2: gz + 1, h });
+          if (!visibleKeys.has(gz * MAP_SIZE + (gx + 1))) perimeterSegs.push({ x1: gx + 1, z1: gz, x2: gx + 1, z2: gz + 1, h });
+        }
+        return { visibleKeys, visibleTiles, blindTiles, perimeterSegs, range: baseRange, cx, cz };
+      }
+
       isWalkableLandTile(gx, gz) {
         if (gx < 1 || gz < 1 || gx >= MAP_SIZE - 1 || gz >= MAP_SIZE - 1) return false;
         const idx = gz * MAP_SIZE + gx;
@@ -6954,8 +7177,8 @@
           const bldg = this.world.buildings[bId];
           if (bldg && bldg.state !== 'DEMOLISHED') {
             if (isGateType(bldg.type)) {
-              // No.31: Closed gates during combat block passage
-              if (!bldg.isForeign && this.world.gatesClosed) return false;
+              // No.31 & No.33: Respect per-gate manual toggle & combat auto-close
+              if (this.isGateClosed(bldg)) return false;
               return true;
             }
             if (bldg.type !== 'suiden') return false;
@@ -6981,22 +7204,33 @@
         const dx = x2 - x1;
         const dz = z2 - z1;
         const dist = Math.hypot(dx, dz);
-        if (dist <= 3.5) return true;
-        const steps = Math.min(18, Math.ceil(dist));
+        if (dist <= 1.2) return true;
+        const steps = Math.min(36, Math.max(2, Math.ceil(dist * 1.5)));
         const inv = 1 / steps;
         const worldH = this.world.height;
+        const worldInf = this.world.infra;
+        const startGx = Math.floor(x1), startGz = Math.floor(z1);
+        const endGx = Math.floor(x2), endGz = Math.floor(z2);
         for (let s = 1; s < steps; s++) {
           const t = s * inv;
           const sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(x1 + dx * t)));
           const sz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(z1 + dz * t)));
-          const midH = worldH[sz * MAP_SIZE + sx];
+          if ((sx === startGx && sz === startGz) || (sx === endGx && sz === endGz)) continue;
+          const sIdx = sz * MAP_SIZE + sx;
+          // No.33: City walls (infra === 2) block line of sight & watchtower vision/arrows
+          if (worldInf && worldInf[sIdx] === 2) {
+            const wallTop = worldH[sIdx] + 2.3;
+            const rayH = h1 + (h2 - h1) * t;
+            if (rayH <= wallTop + 0.6) return false;
+          }
+          const midH = worldH[sIdx];
           const rayH = h1 + (h2 - h1) * t;
           if (midH > rayH + 1.25) return false;
         }
         return true;
       }
 
-      // Perimeter approach tile outside solid buildings (strictly prevents interior clipping)
+      // Perimeter approach tile outside solid buildings (No.33: prefers the building's visible door tile)
       getBuildingPerimeterApproach(b, fromX, fromZ) {
         if (!b) {
           const anchor = this.world.campAnchor || { x: 245.5, z: 250.5 };
@@ -7004,6 +7238,10 @@
         }
         if (b.type === 'suiden' || isGateType(b.type)) {
           return { x: b.gx + b.w * 0.5, z: b.gz + b.h * 0.5 };
+        }
+        const doorApp = this.getBuildingDoorApproach(b);
+        if (doorApp && this.isWalkableLandTile(doorApp.tx, doorApp.tz)) {
+          return { x: doorApp.x, z: doorApp.z };
         }
         let bestX = b.gx + b.w * 0.5;
         let bestZ = b.gz + b.h + 0.5;
@@ -7026,6 +7264,63 @@
         }
         if (bestScore < Infinity) return { x: bestX, z: bestZ };
         return findNearestPassableLand(this.world, b.gx + b.w * 0.5, b.gz + b.h + 1, 10);
+      }
+
+      // No.33: Unified damage handler with 15% HP Incapacitation (行動不能), 20% wall-lean pose, & civilian hit response
+      applyUnitDamage(target, dmg, attackerType = 'bandit') {
+        if (!target || dmg <= 0) return;
+        const maxHp = Math.max(1, target.maxHp || (target.combat ? target.combat.maxHp : 100));
+        const curHp = Math.max(0, (typeof target.hp === 'number' ? target.hp : maxHp) - dmg);
+        target.hp = curHp;
+        if (target.combat) target.combat.hp = curHp;
+        if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
+
+        const incapThreshold = Math.max(1, Math.round(maxHp * 0.15));
+        if (curHp <= incapThreshold && !target.incapacitated) {
+          target.incapacitated = true;
+          target.incapDays = 0;
+          target.hp = Math.max(1, curHp);
+          if (target.combat) target.combat.hp = target.hp;
+          target.fleeing = false;
+          target.isRioter = false;
+          target.path = [];
+          target._isMoving = false;
+          // 20% chance to lean against an adjacent wall/building if one exists
+          let wallYaw = null;
+          const gx = Math.floor(target.x), gz = Math.floor(target.z);
+          const dirs = [[0, -1, 0], [1, 0, -Math.PI * 0.5], [0, 1, Math.PI], [-1, 0, Math.PI * 0.5]];
+          for (const [dx, dz, yaw] of dirs) {
+            const nx = gx + dx, nz = gz + dz;
+            if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+            const nIdx = nz * MAP_SIZE + nx;
+            if (this.world.infra[nIdx] === 2 || this.world.buildingGrid[nIdx] !== -1) {
+              wallYaw = yaw;
+              break;
+            }
+          }
+          if (wallYaw !== null && Math.random() < 0.20) {
+            target.leanWall = true;
+            target.leanDirYaw = wallYaw;
+          } else {
+            target.leanWall = false;
+          }
+          this.spawnFloatingText(target.x, target.z, '行動不能', '#ff9e42');
+          return;
+        }
+
+        // Civilian reaction when struck while conscious
+        if (target.prof && target.prof !== 'soldier' && !target.incapacitated && !target.isForeign) {
+          const isHeavyEnemy = (attackerType === 'enemy_soldier' || attackerType === 'felon');
+          const fleeProb = isHeavyEnemy ? 0.90 : 0.70;
+          if (Math.random() < fleeProb) {
+            target.fleeing = true;
+            target.fleeTimer = 18;
+            target.isRioter = false;
+          } else {
+            target.combatState = 'COMBAT';
+            target.isRioter = true; // fights back against attacker
+          }
+        }
       }
 
       rebuildLandRegions() {
@@ -9648,11 +9943,31 @@
         }
       }
 
+      // No.33: Population-scaled bandit raid count formula
+      computeBanditRaidCount(pop) {
+        const P = Math.max(0, Math.floor(pop || 0));
+        if (P <= 10) return 0;
+        let minN = 2, maxN = 5;
+        if (P <= 25) { minN = 2; maxN = 5; }
+        else if (P <= 50) { minN = 4; maxN = 8; }
+        else if (P <= 75) { minN = 7; maxN = 12; }
+        else if (P <= 100) { minN = 10; maxN = 20; }
+        else {
+          const extra = P - 100;
+          minN = Math.round(10 + extra * 0.15);
+          maxN = Math.round(20 + extra * 0.25);
+        }
+        return minN + Math.floor(Math.random() * (maxN - minN + 1));
+      }
+
       spawnBanditRaid() {
         const world = this.world;
+        const playerPop = world.citizens.filter((c) => !c.isForeign).length;
+        const count = this.computeBanditRaidCount(playerPop);
+        world.nextBanditRaidDay = world.time.totalDays + 6 + Math.floor(Math.random() * 5);
+        if (count <= 0) return;
         const cap = world.capitalPos || world.campAnchor;
         world.lastDomesticIncidentDay = world.time.totalDays;
-        const count = 3 + Math.floor(Math.random() * 4);
         const angle = Math.random() * Math.PI * 2;
         const dist = 38 + Math.random() * 14;
         const camp = findNearestPassableLand(world, cap.x + Math.cos(angle) * dist, cap.z + Math.sin(angle) * dist, 24);
@@ -9677,7 +9992,6 @@
             pathGoalKey: ''
           });
         }
-        world.nextBanditRaidDay = world.time.totalDays + 6 + Math.floor(Math.random() * 5);
         world.banditHintShared = false;
       }
 
@@ -9969,6 +10283,60 @@
       updateBandits(simDt) {
         const world = this.world;
         const cap = world.capitalPos || world.campAnchor;
+        const tryBreakBlockingObstacle = (b, targetX, targetZ) => {
+          const dx = targetX - b.x, dz = targetZ - b.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          const checkX = Math.floor(b.x + (dx / dist) * 1.15);
+          const checkZ = Math.floor(b.z + (dz / dist) * 1.15);
+          if (checkX < 1 || checkZ < 1 || checkX >= MAP_SIZE - 1 || checkZ >= MAP_SIZE - 1) return false;
+          const idx = checkZ * MAP_SIZE + checkX;
+          // Break closed gates first
+          const bId = world.buildingGrid[idx];
+          if (bId !== -1) {
+            const bl = world.buildings[bId];
+            if (bl && isGateType(bl.type) && bl.state !== 'DEMOLISHED' && this.isGateClosed(bl)) {
+              if (b.cooldown <= 0) {
+                b.cooldown = 1.25;
+                bl.hp = Math.max(0, bl.hp - 36);
+                if (this.audio && this.audio.playBuildingHit) this.audio.playBuildingHit();
+                this.spawnFloatingText(checkX + 0.5, checkZ + 0.5, `城門損-36`, '#ff8a50');
+                if (bl.hp <= 0) {
+                  bl.manualClosed = false;
+                  bl.state = 'DEMOLISHED';
+                  for (let gz = 0; gz < bl.h; gz++) {
+                    for (let gx = 0; gx < bl.w; gx++) {
+                      world.buildingGrid[(bl.gz + gz) * MAP_SIZE + (bl.gx + gx)] = -1;
+                    }
+                  }
+                  this.ui?.showNotice?.('【盗賊被害】盗賊が城門を破壊して侵入しました！');
+                }
+              }
+              return true;
+            }
+          }
+          // Break city wall blocking route
+          if (world.infra[idx] === 2) {
+            if (b.cooldown <= 0) {
+              b.cooldown = 1.3;
+              if (!world._wallHp) world._wallHp = new Map();
+              const key = idx;
+              const cur = world._wallHp.has(key) ? world._wallHp.get(key) : 120;
+              const nxt = cur - 40;
+              world._wallHp.set(key, nxt);
+              if (this.audio && this.audio.playBuildingHit) this.audio.playBuildingHit();
+              this.spawnFloatingText(checkX + 0.5, checkZ + 0.5, `壁損-40`, '#ff8a50');
+              if (nxt <= 0) {
+                world.infra[idx] = 0;
+                world._wallHp.delete(key);
+                world.terrainDirty = true;
+                this.ui?.showNotice?.('【盗賊被害】盗賊が城壁を破壊しました！');
+              }
+            }
+            return true;
+          }
+          return false;
+        };
+
         for (let i = world.bandits.length - 1; i >= 0; i--) {
           const b = world.bandits[i];
           b._isMoving = false;
@@ -9985,7 +10353,9 @@
               world.bandits.splice(i, 1);
               continue;
             }
-            this.moveCitizenToward(b, b.spawnX, b.spawnZ, simDt);
+            if (!tryBreakBlockingObstacle(b, b.spawnX, b.spawnZ)) {
+              this.moveCitizenToward(b, b.spawnX, b.spawnZ, simDt);
+            }
             continue;
           }
 
@@ -9993,7 +10363,7 @@
           let nearSol = null;
           let nearSolD = 3.5;
           for (const c of world.citizens) {
-            if (!c.isForeign && c.prof === 'soldier' && !c.missionId && c.combat) {
+            if (!c.isForeign && !c.incapacitated && c.prof === 'soldier' && !c.missionId && c.combat) {
               const d = Math.hypot(c.x - b.x, c.z - b.z);
               if (d < nearSolD) {
                 nearSolD = d;
@@ -10007,16 +10377,10 @@
                 b.cooldown = 1.4;
                 const eff = getSoldierEffectiveStats(nearSol);
                 const dmg = Math.max(2, b.atk - Math.floor(eff.effDef * 0.55));
-                nearSol.combat.hp -= dmg;
-                nearSol.hp = nearSol.combat.hp;
-                if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
+                this.applyUnitDamage(nearSol, dmg, 'bandit');
                 this.spawnFloatingText(nearSol.x, nearSol.z, `-${dmg}`, '#ff5c5c');
-                if (nearSol.combat.hp <= 0) {
-                  this.killCitizenById(nearSol.id, '戦死');
-                  this.rebalanceProfessions();
-                }
               }
-            } else {
+            } else if (!tryBreakBlockingObstacle(b, nearSol.x, nearSol.z)) {
               this.moveCitizenToward(b, nearSol.x, nearSol.z, simDt);
             }
             continue;
@@ -10056,17 +10420,17 @@
                   b.retreating = true;
                 }
               }
-            } else {
+            } else if (!tryBreakBlockingObstacle(b, app.x, app.z)) {
               this.moveCitizenToward(b, app.x, app.z, simDt);
             }
             continue;
           }
 
-          // Priority 2: Rob outdoor non-soldier civilians or retreat
+          // Priority 2: Rob outdoor non-soldier civilians of ALL gold & equipment
           let victim = null;
           let vicDist = 26;
           for (const c of world.citizens) {
-            if (!c.isForeign && !c.insideHome && c.prof !== 'soldier' && !c.missionId) {
+            if (!c.isForeign && !c.insideHome && !c.incapacitated && c.prof !== 'soldier' && !c.missionId) {
               const d = Math.hypot(c.x - b.x, c.z - b.z);
               if (d < vicDist) {
                 vicDist = d;
@@ -10078,29 +10442,39 @@
             if (vicDist <= 1.6) {
               if (b.cooldown <= 0) {
                 b.cooldown = 1.4;
-                const steal = Math.min(Math.floor(victim.money), 24);
-                victim.money -= steal;
+                // No.33: Bandits rob ALL gold AND strip equipped weapon/armor
+                const steal = Math.max(0, Math.floor(victim.money || 0));
+                victim.money = 0;
                 b.stolenGold += steal;
-                victim.hp = (victim.hp ?? 50) - 22;
-                victim.fleeing = true;
-                victim.fleeTimer = 16;
+                let strippedGear = false;
+                if (victim.combat) {
+                  if (victim.combat.weaponId && victim.combat.weaponId !== 'unarmed') {
+                    victim.combat.weaponId = 'unarmed';
+                    strippedGear = true;
+                  }
+                  if (victim.combat.armorId && victim.combat.armorId !== 'cloth') {
+                    victim.combat.armorId = 'cloth';
+                    strippedGear = true;
+                  }
+                }
                 victim.lastWitnessDangerDay = world.time.totalDays;
                 world.lastDomesticIncidentDay = world.time.totalDays;
-                this.spawnFloatingText(victim.x, victim.z, steal > 0 ? `強奪-${steal}銭` : '-22', '#ff5c5c');
-                if (victim.hp <= 0) {
-                  this.killCitizenById(victim.id, '被害');
-                  this.rebalanceProfessions();
-                }
+                this.applyUnitDamage(victim, 22, 'bandit');
+                this.spawnFloatingText(
+                  victim.x, victim.z,
+                  steal > 0 ? `全額強奪-${steal}銭${strippedGear ? '＋装備' : ''}` : (strippedGear ? '装備強奪' : '-22'),
+                  '#ff5c5c'
+                );
                 if (b.stolenGold >= 60 || b.raidTimer > 38) {
                   b.retreating = true;
                 }
               }
-            } else {
+            } else if (!tryBreakBlockingObstacle(b, victim.x, victim.z)) {
               this.moveCitizenToward(b, victim.x, victim.z, simDt);
             }
           } else if (b.raidTimer > 38) {
             b.retreating = true;
-          } else {
+          } else if (!tryBreakBlockingObstacle(b, cap.x + 6, cap.z + 6)) {
             this.moveCitizenToward(b, cap.x + 6, cap.z + 6, simDt);
           }
         }
@@ -10327,7 +10701,14 @@
                 const fHp = rollCitizenHp();
                 world.citizens.push({
                   id: cid,
+                  name: generateEuropeanName(),
                   prof,
+                  noWorkplaceDays: 0,
+                  isCongested: false,
+                  isRioter: false,
+                  incapacitated: false,
+                  incapDays: 0,
+                  leanWall: false,
                   isForeign: true,
                   nationId: s.id,
                   nationName: s.name,
@@ -10558,9 +10939,10 @@
           this.updateSpyMissions(simDt);
           this.updateAbortCouriers(simDt);
           this.updateCitizens(simDt);
+          this.updateNo33CitizenSystems(simDt, gameDaysDelta);
           this.updateMigrants(simDt);
           this.updateForestStealthAndWatchtowers(simDt);
-          // No.31: Auto-close gates during active combat
+          // No.31 & No.33: Auto-close gates during active combat (manualClosed per-gate override preserved)
           const hasCombat = (world.bandits && world.bandits.some((b) => b.hp > 0))
             || (world.revoltGroups && world.revoltGroups.some((rg) => rg.members.some((m) => m.hp > 0)))
             || world.citizens.some((c) => !c.isForeign && c.prof === 'soldier' && c.combatState === 'COMBAT');
@@ -11032,6 +11414,221 @@
         }
       }
 
+      // No.33: Unemployment, tenshokusho queue, congestion, low-morale riots, soldier arrest -> rougoku, artisan repair, & incap recovery
+      updateNo33CitizenSystems(simDt, gameDaysDelta) {
+        const world = this.world;
+        const gameMinsDt = gameDaysDelta * 1440;
+        const jobCenters = world.buildings.filter((b) => !b.isForeign && b.type === 'tenshokusho' && b.state === 'ACTIVE');
+        const prisons = world.buildings.filter((b) => !b.isForeign && b.type === 'rougoku' && b.state === 'ACTIVE');
+        const damagedBldgs = world.buildings.filter((b) => !b.isForeign && b.state === 'ACTIVE' && b.hp < b.maxHp);
+
+        for (const jc of jobCenters) {
+          if (!Array.isArray(jc.insideCitizenIds)) jc.insideCitizenIds = [];
+          if (!Array.isArray(jc.queueCitizenIds)) jc.queueCitizenIds = [];
+          jc.insideCitizenIds = jc.insideCitizenIds.filter((id) => world.citizens.some((c) => c.id === id && c.prof === 'unemployed'));
+          jc.queueCitizenIds = jc.queueCitizenIds.filter((id) => world.citizens.some((c) => c.id === id && c.prof === 'unemployed'));
+        }
+        for (const pr of prisons) {
+          if (!Array.isArray(pr.prisonerIds)) pr.prisonerIds = [];
+          pr.prisonerIds = pr.prisonerIds.filter((id) => world.citizens.some((c) => c.id === id && c.imprisonedInId === pr.id));
+        }
+
+        const outdoor = world.citizens.filter((c) => !c.isForeign && !c.insideHome && c.imprisonedInId === -1);
+
+        // 1. Incapacitated recovery (3 days -> 30% HP), unemployment tracking, congestion & riot triggers
+        for (const c of world.citizens) {
+          if (c.isForeign) continue;
+          if (c.wakeTimer > 0) c.wakeTimer = Math.max(0, c.wakeTimer - simDt);
+
+          if (c.incapacitated) {
+            c.incapDays = (c.incapDays || 0) + gameDaysDelta;
+            if (c.incapDays >= 3.0) {
+              c.incapacitated = false;
+              c.incapDays = 0;
+              c.leanWall = false;
+              c.hp = Math.max(1, Math.round((c.maxHp || 100) * 0.30));
+              if (c.combat) c.combat.hp = c.hp;
+              this.spawnFloatingText(c.x, c.z, '復帰(30%)', '#73d498');
+            }
+            continue;
+          }
+
+          if (c.imprisonedInId >= 0) continue;
+
+          // Unemployment check: >=2 days no workplace -> "職場なし" bubble; >=4 days -> unemployed
+          if (c.prof !== 'unemployed' && c.workBuildingId === -1 && !c.starterBuilder && !c.missionId) {
+            c.noWorkplaceDays = (c.noWorkplaceDays || 0) + gameDaysDelta;
+            c.showNoWorkBubble = c.noWorkplaceDays >= 2.0;
+            if (c.noWorkplaceDays >= 4.0) {
+              c.prof = 'unemployed';
+              c.fixedProf = null;
+              c.showNoWorkBubble = false;
+              c.noWorkplaceDays = 0;
+              c.destLabel = '無職（転職所へ）';
+            }
+          } else {
+            c.noWorkplaceDays = 0;
+            c.showNoWorkBubble = false;
+          }
+
+          // Congestion check: >=8 citizens inside 3x3 square for >=5 in-game mins
+          if (!c.insideHome && c.state !== 'IDLE') {
+            let crowd = 0;
+            for (const o of outdoor) {
+              if (Math.abs(o.x - c.x) <= 1.5 && Math.abs(o.z - c.z) <= 1.5) crowd++;
+            }
+            if (crowd >= 8) {
+              c.congestionMins = (c.congestionMins || 0) + gameMinsDt;
+              if (c.congestionMins >= 5.0) c.isCongested = true;
+            } else {
+              c.congestionMins = Math.max(0, (c.congestionMins || 0) - gameMinsDt * 0.5);
+              if (c.congestionMins < 1.0) c.isCongested = false;
+            }
+          } else {
+            c.isCongested = false;
+            c.congestionMins = 0;
+          }
+
+          // Low satisfaction riot trigger: non-soldier, satisfaction <= 50, congested -> 25% chance
+          if (c.prof !== 'soldier' && !c.isRioter && c.isCongested && (c.satisfaction ?? 75) <= 50 && !c._riotChecked) {
+            c._riotChecked = true;
+            if (Math.random() < 0.25) {
+              c.isRioter = true;
+              c.combatState = 'COMBAT';
+              this.spawnFloatingText(c.x, c.z, '暴動!', '#ff4d4f');
+              this.ui?.showNotice?.(`【暴動発生】不満が高まった住民 ${c.name || ''} が暴徒化しました！`);
+            }
+          } else if (!c.isCongested) {
+            c._riotChecked = false;
+          }
+
+          // Rioter attacks nearby citizens
+          if (c.isRioter && c.arrestedBySoldierId < 0) {
+            let near = null;
+            let bestD = 8.0;
+            for (const o of outdoor) {
+              if (o.id === c.id || o.isRioter || o.incapacitated) continue;
+              const d = Math.hypot(o.x - c.x, o.z - c.z);
+              if (d < bestD) { bestD = d; near = o; }
+            }
+            if (near) {
+              if (bestD <= 1.4) {
+                c.combatCooldown = (c.combatCooldown || 0) - simDt;
+                if (c.combatCooldown <= 0) {
+                  c.combatCooldown = 1.5;
+                  this.applyUnitDamage(near, 9, 'civilian');
+                  this.spawnFloatingText(near.x, near.z, '暴徒-9', '#ff6e60');
+                }
+              } else {
+                this.moveCitizenToward(c, near.x, near.z, simDt);
+              }
+            }
+          }
+
+          // Unemployed visits active tenshokusho (max 3 inside, rest wait in queue)
+          if (c.prof === 'unemployed' && jobCenters.length > 0 && !c.isRioter) {
+            const jc = jobCenters[0];
+            const app = this.getBuildingPerimeterApproach(jc, c.x, c.z);
+            const dJc = Math.hypot(app.x - c.x, app.z - c.z);
+            const inList = jc.insideCitizenIds.includes(c.id);
+            const inQ = jc.queueCitizenIds.includes(c.id);
+            if (!inList && !inQ) {
+              if (jc.insideCitizenIds.length < (BUILDINGS.tenshokusho.maxInside || 3)) {
+                jc.insideCitizenIds.push(c.id);
+              } else {
+                jc.queueCitizenIds.push(c.id);
+              }
+            }
+            if (jc.insideCitizenIds.includes(c.id)) {
+              if (dJc <= 1.6) {
+                c._jobApplyMins = (c._jobApplyMins || 0) + gameMinsDt;
+                c.destLabel = '転職所で手続き中';
+                if (c._jobApplyMins >= 60) {
+                  c._jobApplyMins = 0;
+                  jc.insideCitizenIds = jc.insideCitizenIds.filter((id) => id !== c.id);
+                  const openJobs = ['artisan', 'farmer', 'builder', 'merchant', 'official', 'soldier'];
+                  c.prof = openJobs[Math.floor(Math.random() * openJobs.length)];
+                  c.fixedProf = c.prof;
+                  c.noWorkplaceDays = 0;
+                  this.rebalanceProfessions();
+                  this.spawnFloatingText(c.x, c.z, `転職:${PROFESSIONS[c.prof]?.name || c.prof}`, '#73d498');
+                  if (jc.queueCitizenIds.length > 0 && jc.insideCitizenIds.length < (BUILDINGS.tenshokusho.maxInside || 3)) {
+                    jc.insideCitizenIds.push(jc.queueCitizenIds.shift());
+                  }
+                }
+              } else {
+                this.moveCitizenToward(c, app.x, app.z, simDt);
+              }
+            } else {
+              const qi = jc.queueCitizenIds.indexOf(c.id);
+              c.destLabel = `転職所待機列 (${qi + 1}番目)`;
+              const qx = app.x + (qi % 3 - 1) * 0.85;
+              const qz = app.z + Math.floor(qi / 3) * 0.9 + 0.6;
+              if (Math.hypot(qx - c.x, qz - c.z) > 0.7) this.moveCitizenToward(c, qx, qz, simDt);
+            }
+          }
+
+          // Artisan at shufukusho auto-repairs damaged buildings (+10% maxHp per 30 mins)
+          if (c.prof === 'artisan' && c.workBuildingId >= 0 && damagedBldgs.length > 0) {
+            const wb = world.buildings[c.workBuildingId];
+            if (wb && wb.type === 'shufukusho' && wb.state === 'ACTIVE') {
+              const targetB = damagedBldgs[0];
+              const app = this.getBuildingPerimeterApproach(targetB, c.x, c.z);
+              if (Math.hypot(app.x - c.x, app.z - c.z) <= 1.8) {
+                c.repairAccumMins = (c.repairAccumMins || 0) + gameMinsDt;
+                c.destLabel = `${BUILDINGS[targetB.type]?.name || '建物'}を修復中`;
+                if (c.repairAccumMins >= 30) {
+                  c.repairAccumMins -= 30;
+                  const amt = Math.max(1, Math.round(targetB.maxHp * 0.10));
+                  targetB.hp = Math.min(targetB.maxHp, targetB.hp + amt);
+                  this.spawnFloatingText(targetB.gx + targetB.w * 0.5, targetB.gz + targetB.h * 0.5, `修復+${amt}`, '#6bd498');
+                }
+              } else {
+                this.moveCitizenToward(c, app.x, app.z, simDt);
+              }
+            }
+          }
+        }
+
+        // 2. Soldiers within 6 tiles arrest rioters and escort them to rougoku (max 5 prisoners)
+        for (const sol of outdoor) {
+          if (sol.prof !== 'soldier' || sol.incapacitated || sol.missionId) continue;
+          const captive = world.citizens.find((r) => r.arrestedBySoldierId === sol.id && r.imprisonedInId === -1);
+          if (captive) {
+            const pr = prisons.find((p) => (p.prisonerIds?.length || 0) < (BUILDINGS.rougoku.maxPrisoners || 5));
+            if (pr) {
+              const app = this.getBuildingPerimeterApproach(pr, sol.x, sol.z);
+              captive.x = sol.x + 0.45;
+              captive.z = sol.z;
+              sol.destLabel = '暴徒を牢獄へ護送中';
+              if (Math.hypot(app.x - sol.x, app.z - sol.z) <= 1.6) {
+                captive.arrestedBySoldierId = -1;
+                captive.isRioter = false;
+                captive.imprisonedInId = pr.id;
+                captive.insideHome = true;
+                pr.prisonerIds.push(captive.id);
+                this.spawnFloatingText(app.x, app.z, '収監完了', '#cda052');
+              } else {
+                this.moveCitizenToward(sol, app.x, app.z, simDt);
+              }
+            }
+            continue;
+          }
+          const nearRiot = outdoor.find((r) => r.isRioter && r.arrestedBySoldierId === -1 && Math.hypot(r.x - sol.x, r.z - sol.z) <= 6.0);
+          if (nearRiot) {
+            const d = Math.hypot(nearRiot.x - sol.x, nearRiot.z - sol.z);
+            sol.destLabel = '暴徒を鎮圧・逮捕中';
+            if (d <= 1.35) {
+              nearRiot.arrestedBySoldierId = sol.id;
+              nearRiot.isRioter = false;
+              this.spawnFloatingText(nearRiot.x, nearRiot.z, '逮捕!', '#52a8ff');
+            } else {
+              this.moveCitizenToward(sol, nearRiot.x, nearRiot.z, simDt);
+            }
+          }
+        }
+      }
+
       // No.21, No.25 & No.31: Watchtower (yagura) halved base range + Lv1-3 scaling + arrow attacks (Lv2=15, Lv3=30)
       updateForestStealthAndWatchtowers(simDt) {
         const world = this.world;
@@ -11256,7 +11853,22 @@
           const mHp = rollCitizenHp();
           world.citizens.push({
             id: cid,
+            name: generateEuropeanName(),
             prof: m.prof,
+            noWorkplaceDays: 0,
+            showNoWorkBubble: false,
+            congestionMins: 0,
+            isCongested: false,
+            isRioter: false,
+            arrestedBySoldierId: -1,
+            imprisonedInId: -1,
+            homelessPose: cid % 4,
+            wakeTimer: 0,
+            incapacitated: false,
+            incapDays: 0,
+            leanWall: false,
+            leanDirYaw: 0,
+            repairAccumMins: 0,
             fixedProf: m.prof === 'unemployed' ? null : m.prof,
             starterBuilder: false,
             isForeign: false,
@@ -11985,7 +12597,7 @@
           const bldg = this.world.buildings[bId];
           if (bldg && bldg.state !== 'DEMOLISHED') {
             if (isGateType(bldg.type)) {
-              if (!bldg.isForeign && this.world.gatesClosed) return false;
+              if (this.isGateClosed(bldg)) return false;
             } else if (bldg.type !== 'suiden') {
               return false;
             }
@@ -12011,8 +12623,8 @@
           const bldg = this.world.buildings[bId];
           if (bldg) {
             if (isGateType(bldg.type)) {
-              if (!bldg.isForeign && this.world.gatesClosed) {
-                return { ok: false, reason: '戦闘中のため城門は閉門されています' };
+              if (this.isGateClosed(bldg)) {
+                return { ok: false, reason: '城門は閉門されています' };
               }
             } else if (bldg.type !== 'suiden') {
               return { ok: false, reason: '建物の内部へは直接指示できません' };
@@ -12312,6 +12924,27 @@
             c.hp = h;
           }
           if (typeof c.hp !== 'number') c.hp = c.maxHp;
+
+          // No.33: Skip normal AI when incapacitated, imprisoned, arrested, or homeless sleeping at night
+          if (c.incapacitated || c.imprisonedInId >= 0 || c.arrestedBySoldierId >= 0) {
+            c._isMoving = false;
+            continue;
+          }
+          if (!c.isForeign && c.homeBuildingId === -1 && !c.insideHome && !c.fleeing && !c.isRioter && !c.missionId && c.combatState !== 'COMBAT') {
+            const hr = world.time.hour;
+            const isSleepTime = (hr >= 22 || hr < 5.5);
+            if (isSleepTime) {
+              c._homelessSleeping = true;
+              c._isMoving = false;
+              c.destLabel = (c.homelessPose === 0) ? '野宿（体育座り）' : '野宿（就寝中）';
+              continue;
+            } else if (c._homelessSleeping) {
+              c._homelessSleeping = false;
+              c.wakeTimer = 1.1; // get-up transition animation
+            }
+          } else {
+            c._homelessSleeping = false;
+          }
 
           // In-home automatic healing: +8% maxHp per in-game hour (60 mins)
           if (c.insideHome) {
@@ -14152,8 +14785,8 @@
         this.attachFogShader(this.bridgeMats.rail, 'br_rail');
         this.attachFogShader(this.bridgeMats.cap, 'br_cap');
 
-        const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.96, 2.3, TILE_SIZE * 0.96);
-        const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, roughness: 0.9, flatShading: true });
+        const wallGeo = new THREE.BoxGeometry(TILE_SIZE * 0.96, 2.35, TILE_SIZE * 0.96);
+        const wallMat = new THREE.MeshStandardMaterial({ map: this.atlas.textures.wall, color: 0xbcb5a8, roughness: 0.84, flatShading: true });
         this.attachFogShader(wallMat, 'wall');
         this.wallMesh = new THREE.InstancedMesh(wallGeo, wallMat, infraCap);
         this.wallMesh.castShadow = !this.isSoftwareGl;
@@ -14161,6 +14794,12 @@
         this.wallMesh.frustumCulled = false;
         this.wallMesh.count = 0;
         this.scene.add(this.wallMesh);
+        // No.33: Wall connector cap & stone crenelation instanced group for seamless wall-to-wall / wall-to-gate joins
+        const wallConnGeo = new THREE.BoxGeometry(TILE_SIZE * 0.56, 2.28, TILE_SIZE * 0.62);
+        this.wallConnMesh = new THREE.InstancedMesh(wallConnGeo, wallMat, Math.min(infraCap * 2, 16000));
+        this.wallConnMesh.frustumCulled = false;
+        this.wallConnMesh.count = 0;
+        this.scene.add(this.wallConnMesh);
 
         // Aptitude / Water-Fertility Highlight Overlay
         const aptCap = this.isTouchDevice ? 12000 : 15000;
@@ -14314,6 +14953,21 @@
         this.cursorLine.visible = false;
         this.scene.add(this.cursorLine);
 
+        // No.33: Placement Door Direction Arrow (points outward from door/road side)
+        const arrGrp = new THREE.Group();
+        const arrMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.94, depthTest: false });
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 1.35), arrMat);
+        shaft.position.set(0, 0.35, 0.65);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.72, 4), arrMat);
+        head.rotation.x = Math.PI * 0.5;
+        head.rotation.y = Math.PI * 0.25;
+        head.position.set(0, 0.35, 1.55);
+        arrGrp.add(shaft, head);
+        arrGrp.visible = false;
+        arrGrp.renderOrder = 12;
+        this.placementDoorArrow = arrGrp;
+        this.scene.add(arrGrp);
+
         // Yellow Rectangular Wireframe Selection Box for Selected Citizen
         const citBoxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.35, 2.25, 1.35));
         this.citizenSelBox = new THREE.LineSegments(citBoxGeo, new THREE.LineBasicMaterial({ color: 0xf7d53b }));
@@ -14428,6 +15082,12 @@
         twGroup.renderOrder = 6;
         this.towerVisionMesh = twGroup;
         this.scene.add(this.towerVisionMesh);
+        // No.33: Watchtower Tile-based Vision Overlay (white translucent visible tiles, black blind spots, yellow border)
+        this.towerVisionOverlayGroup = new THREE.Group();
+        this.towerVisionOverlayGroup.visible = false;
+        this.towerVisionOverlayGroup.renderOrder = 7;
+        this.scene.add(this.towerVisionOverlayGroup);
+        this._lastTowerVisionKey = '';
 
         // Per-nation colored territory border ribbons & fluorescent fill overlay + per-tile governable yellow perimeter
         this.territoryBorderGroup = new THREE.Group();
@@ -14713,12 +15373,96 @@
           builder: '#b88642',
           farmer: '#5c8047',
           merchant: '#c49545',
+          artisan: '#5a6e82',
           unemployed: '#8a8478',
           bandit: '#5c2620',
           rebel: '#7f2424',
           envoy: '#6f4a8e'
         };
         return map[prof] || '#8a8478';
+      }
+
+      // No.33: Build overhead text icon bubble sprite (cached by text)
+      getStatusBubbleTex(text, bg, fg) {
+        if (!this._bubbleTexCache) this._bubbleTexCache = new Map();
+        const k = `${text}|${bg}|${fg}`;
+        if (this._bubbleTexCache.has(k)) return this._bubbleTexCache.get(k);
+        const cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 44;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(4, 4, 120, 32);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(4, 4, 120, 32);
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 64, 21);
+        const tex = new THREE.CanvasTexture(cv);
+        this._bubbleTexCache.set(k, tex);
+        return tex;
+      }
+
+      // No.33: Rebuild watchtower yellow perimeter + white visible wash + black blind-spot mask
+      rebuildWatchtowerVisionOverlay(towerB, simObj) {
+        const grp = this.towerVisionOverlayGroup;
+        if (!grp) return;
+        const key = towerB ? `${towerB.id}_${towerB.level || 1}_${this.world.fogRev || 1}_${this.world.terrainDirty ? 1 : 0}` : '';
+        if (key === this._lastTowerVisionKey && grp.visible === Boolean(towerB)) return;
+        this._lastTowerVisionKey = key;
+        while (grp.children.length > 0) grp.remove(grp.children.pop());
+        if (!towerB || !simObj || typeof simObj.computeTowerVisionTiles !== 'function') {
+          grp.visible = false;
+          return;
+        }
+        const data = simObj.computeTowerVisionTiles(towerB);
+        if (!data) { grp.visible = false; return; }
+        const tileGeo = new THREE.PlaneGeometry(TILE_SIZE * 0.98, TILE_SIZE * 0.98);
+        tileGeo.rotateX(-Math.PI / 2);
+        const visMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+        const blindMat = new THREE.MeshBasicMaterial({ color: 0x050507, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide });
+        if (data.visibleTiles.length > 0) {
+          const visMesh = new THREE.InstancedMesh(tileGeo, visMat, data.visibleTiles.length);
+          for (let i = 0; i < data.visibleTiles.length; i++) {
+            const t = data.visibleTiles[i];
+            this.dummy.position.set((t.gx + 0.5) * TILE_SIZE, elevToWorldY(t.h) + 0.22, (t.gz + 0.5) * TILE_SIZE);
+            this.dummy.rotation.set(0, 0, 0);
+            this.dummy.scale.set(1, 1, 1);
+            this.dummy.updateMatrix();
+            visMesh.setMatrixAt(i, this.dummy.matrix);
+          }
+          visMesh.instanceMatrix.needsUpdate = true;
+          grp.add(visMesh);
+        }
+        if (data.blindTiles.length > 0) {
+          const blMesh = new THREE.InstancedMesh(tileGeo, blindMat, data.blindTiles.length);
+          for (let i = 0; i < data.blindTiles.length; i++) {
+            const t = data.blindTiles[i];
+            this.dummy.position.set((t.gx + 0.5) * TILE_SIZE, elevToWorldY(t.h) + 0.25, (t.gz + 0.5) * TILE_SIZE);
+            this.dummy.rotation.set(0, 0, 0);
+            this.dummy.scale.set(1, 1, 1);
+            this.dummy.updateMatrix();
+            blMesh.setMatrixAt(i, this.dummy.matrix);
+          }
+          blMesh.instanceMatrix.needsUpdate = true;
+          grp.add(blMesh);
+        }
+        if (data.perimeterSegs.length > 0) {
+          const pts = [];
+          for (const s of data.perimeterSegs) {
+            const y = elevToWorldY(s.h) + 0.36;
+            pts.push(s.x1 * TILE_SIZE, y, s.z1 * TILE_SIZE, s.x2 * TILE_SIZE, y, s.z2 * TILE_SIZE);
+          }
+          const lineGeo = new THREE.BufferGeometry();
+          lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+          const lineMat = new THREE.LineBasicMaterial({ color: 0xffff00, depthTest: false, transparent: true, opacity: 0.96 });
+          const borderLines = new THREE.LineSegments(lineGeo, lineMat);
+          borderLines.renderOrder = 9;
+          grp.add(borderLines);
+        }
+        grp.visible = true;
       }
 
       // 4x thick continuous quad-ribbon borders + per-tile overlapping fluorescent governable border + fill overlay
@@ -15720,6 +16464,45 @@
           roof.rotation.y = Math.PI / 4; roof.position.set(0, 3.05, -dSpan * 0.04); finGroup.add(roof);
           const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.34, 0.48, 0.14), goldMat);
           sign.position.set(0, 1.85, dSpan * 0.35); finGroup.add(sign);
+        } else if (b.type === 'tenshokusho') {
+          // No.33: Job Center (転職所) with slate timber roof & gold signage
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 1.75, dSpan * 0.72), plasterMat);
+          hall.position.set(0, 1.25, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          const roof = new THREE.Mesh(this.getCachedConeGeo(wSpan * 0.68, 1.1, 4), this.getHumMat('#355369'));
+          roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.65, 0); finGroup.add(roof);
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.36, 0.14), goldMat);
+          sign.position.set(0, 1.75, dSpan * 0.38); finGroup.add(sign);
+        } else if (b.type === 'shufukusho') {
+          // No.33: Repair Workshop (修復所) with stone base, timber frame & chimney/rack
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.65, dSpan * 0.72), stoneMat);
+          hall.position.set(0, 1.2, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          const roof = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.90, 0.32, dSpan * 0.82), kawaraMat);
+          roof.position.set(0, 2.15, 0); finGroup.add(roof);
+          const anvil = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.45, 0.42), this.getHumMat('#43474d'));
+          anvil.position.set(wSpan * 0.25, 0.65, dSpan * 0.44); finGroup.add(anvil);
+        } else if (b.type === 'rougoku') {
+          // No.33: Prison (牢獄) with dark gate-stone walls & iron-barred cell front
+          const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 2.05, dSpan * 0.78), stoneMat);
+          body.position.set(0, 1.4, 0); body.castShadow = !this.isSoftwareGl; finGroup.add(body);
+          const roof = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.92, 0.30, dSpan * 0.86), this.getHumMat('#2a2d32'));
+          roof.position.set(0, 2.55, 0); finGroup.add(roof);
+          const barMat = this.getHumMat('#1d1f24');
+          for (let bi = -2; bi <= 2; bi++) {
+            const bar = new THREE.Mesh(this.getCachedBoxGeo(0.08, 1.25, 0.08), barMat);
+            bar.position.set(bi * 0.32, 1.25, dSpan * 0.41);
+            finGroup.add(bar);
+          }
+        }
+
+        // No.33: Add visible wooden entry door + lintel on +Z face for every solid building (excluding gates/suiden)
+        if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura') {
+          const doorW = Math.min(0.92, wSpan * 0.32);
+          const doorH = 1.15;
+          const doorFrame = new THREE.Mesh(this.getCachedBoxGeo(doorW + 0.16, doorH + 0.14, 0.12), this.getHumMat('#5e432d'));
+          doorFrame.position.set(0, 0.36 + doorH * 0.5, dSpan * 0.40);
+          const doorPanel = new THREE.Mesh(this.getCachedBoxGeo(doorW, doorH, 0.16), this.getHumMat('#342317'));
+          doorPanel.position.set(0, 0.34 + doorH * 0.5, dSpan * 0.41);
+          finGroup.add(doorFrame, doorPanel);
         }
 
         // Visual evolution ornaments for Lv2 & Lv3 upgraded buildings (excluding custom-modeled yagura/gates/capital)
@@ -15828,13 +16611,14 @@
         for (const sh of this.roadAutoOrder) this.roadAutoMeshes[sh].visible = !isOverview;
         if (this.bridgeGroup) this.bridgeGroup.visible = !isOverview;
         this.wallMesh.visible = !isOverview;
+        if (this.wallConnMesh) this.wallConnMesh.visible = !isOverview;
         this.aptitudeMesh.visible = !isOverview;
         if (this.fogShroudMesh) {
-          this.fogShroudMesh.visible = this.cameraMode !== 'fpv';
+          this.fogShroudMesh.visible = this.cameraMode !== 'fpv' && (this.citizenFpvId === null || this.citizenFpvId === undefined);
           this.fogShroudMesh.position.y = isOverview ? 0.9 : 2.35;
         }
         if (this.fogCloudUpperMesh) {
-          this.fogCloudUpperMesh.visible = this.cameraMode !== 'fpv';
+          this.fogCloudUpperMesh.visible = this.cameraMode !== 'fpv' && (this.citizenFpvId === null || this.citizenFpvId === undefined);
           this.fogCloudUpperMesh.position.y = isOverview ? 1.5 : 3.4;
         }
 
@@ -15844,9 +16628,11 @@
           this.treeTopMesh.count = 0;
           for (const sh of this.roadAutoOrder) this.roadAutoMeshes[sh].count = 0;
           this.wallMesh.count = 0;
+          if (this.wallConnMesh) this.wallConnMesh.count = 0;
           this.aptitudeMesh.count = 0;
           return;
         }
+        this._wallConnCount = 0;
 
         this.syncBridges();
 
@@ -16015,11 +16801,32 @@
                 rMesh.setMatrixAt(roadCounts[shape]++, this.dummy.matrix);
               }
             } else if (inf === 2 && wallCount < this.wallMesh.instanceMatrix.count) {
-              this.dummy.position.set(wx, hY + 1.15, wz);
+              this.dummy.position.set(wx, hY + 1.18, wz);
               this.dummy.scale.set(1, 1, 1);
               this.dummy.rotation.set(0, 0, 0);
               this.dummy.updateMatrix();
               this.wallMesh.setMatrixAt(wallCount++, this.dummy.matrix);
+              // No.33: Auto-connect wall seamlessly to adjacent walls or gates on N/E/S/W
+              if (this.wallConnMesh) {
+                const isWallOrGate = (tx, tz) => {
+                  if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return false;
+                  const ni = tz * MAP_SIZE + tx;
+                  if (world.infra[ni] === 2) return true;
+                  const bid = world.buildingGrid[ni];
+                  return bid !== -1 && world.buildings[bid] && isGateType(world.buildings[bid].type);
+                };
+                if (typeof this._wallConnCount !== 'number') this._wallConnCount = 0;
+                const cDirs = [[0, -1, 0], [1, 0, Math.PI * 0.5], [0, 1, 0], [-1, 0, Math.PI * 0.5]];
+                for (const [cdx, cdz, ry] of cDirs) {
+                  if (isWallOrGate(x + cdx, z + cdz) && this._wallConnCount < this.wallConnMesh.instanceMatrix.count) {
+                    this.dummy.position.set(wx + cdx * TILE_SIZE * 0.34, hY + 1.14, wz + cdz * TILE_SIZE * 0.34);
+                    this.dummy.rotation.set(0, ry, 0);
+                    this.dummy.scale.set(1, 1, 1);
+                    this.dummy.updateMatrix();
+                    this.wallConnMesh.setMatrixAt(this._wallConnCount++, this.dummy.matrix);
+                  }
+                }
+              }
             }
 
             if (this.showOverlay && world.waterAptitude[idx] === 1 && world.buildable[idx] === 1 && aptCount < this.aptitudeMesh.instanceMatrix.count) {
@@ -16050,6 +16857,10 @@
         }
         this.wallMesh.count = wallCount;
         this.wallMesh.instanceMatrix.needsUpdate = true;
+        if (this.wallConnMesh) {
+          this.wallConnMesh.count = this._wallConnCount || 0;
+          this.wallConnMesh.instanceMatrix.needsUpdate = true;
+        }
         this.aptitudeMesh.count = aptCount;
         this.aptitudeMesh.instanceMatrix.needsUpdate = true;
         this.syncRoadStairs(minX, maxX, minZ, maxZ);
@@ -16149,12 +16960,29 @@
         }
       }
 
-      getActorGroundY(gx, gz) {
+      getActorGroundY(gx, gz, fx, fz) {
         const idx = gz * MAP_SIZE + gx;
         if (this.world.infra[idx] === 3 && this.world.bridgeElev && this.world.bridgeElev[idx] >= 0) {
           return elevToWorldY(this.world.bridgeElev[idx]) + 0.24;
         }
-        return elevToWorldY(this.world.height[idx]);
+        const baseElev = this.world.height[idx];
+        // No.33: Smooth step height on road stairs (elevation diff +0.5 to adjacent road/bridge)
+        if (this.world.infra[idx] === 1 && fx !== undefined && fz !== undefined) {
+          const lx = fx - gx;
+          const lz = fz - gz;
+          const dirs = [[0, -1, 1 - lz], [1, 0, lx], [0, 1, lz], [-1, 0, 1 - lx]];
+          for (const [dx, dz, prog] of dirs) {
+            const nx = gx + dx, nz = gz + dz;
+            if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+            const nIdx = nz * MAP_SIZE + nx;
+            if (this.world.infra[nIdx] !== 1 && this.world.infra[nIdx] !== 3) continue;
+            if (Math.abs((this.world.height[nIdx] - baseElev) - 0.5) < 0.06) {
+              const stepIdx = Math.min(2, Math.max(0, Math.floor(prog * 3)));
+              return elevToWorldY(baseElev) + 0.04 + ((stepIdx + 1) * (0.5 * ELEV_Y_SCALE)) / 3;
+            }
+          }
+        }
+        return elevToWorldY(baseElev);
       }
 
       updateBuildingsAndCitizens(uiState) {
@@ -16170,18 +16998,20 @@
         // Legacy smooth circular territoryRing disabled in favor of per-tile overlapping fluorescent yellow borders
         if (this.territoryRing) this.territoryRing.visible = false;
 
-        // Advance flying arrow projectiles
+        // Advance flying arrow projectiles (No.33: blocked/stopped by city walls infra === 2)
         if (this._arrows && this._arrows.length > 0) {
           for (let ai = this._arrows.length - 1; ai >= 0; ai--) {
             const a = this._arrows[ai];
             a.t += 0.016;
             const p = Math.min(1, a.t / a.dur);
-            a.mesh.position.set(
-              a.x0 + (a.x1 - a.x0) * p,
-              a.y0 + (a.y1 - a.y0) * p + Math.sin(p * Math.PI) * 0.65,
-              a.z0 + (a.z1 - a.z0) * p
-            );
-            if (p >= 1) {
+            const ax = a.x0 + (a.x1 - a.x0) * p;
+            const ay = a.y0 + (a.y1 - a.y0) * p + Math.sin(p * Math.PI) * 0.65;
+            const az = a.z0 + (a.z1 - a.z0) * p;
+            const agx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ax / TILE_SIZE)));
+            const agz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(az / TILE_SIZE)));
+            const hitWall = world.infra[agz * MAP_SIZE + agx] === 2 && ay <= elevToWorldY(world.height[agz * MAP_SIZE + agx]) + 2.55;
+            a.mesh.position.set(ax, ay, az);
+            if (p >= 1 || hitWall) {
               this.arrowGroup.remove(a.mesh);
               this._arrows.splice(ai, 1);
             }
@@ -16241,7 +17071,7 @@
             }
             if (isGateType(b.type) && b.meshGroup.userData.finGroup.userData.doorClosedMesh) {
               const fgUd = b.meshGroup.userData.finGroup.userData;
-              const isClosed = !b.isForeign && Boolean(world.gatesClosed);
+              const isClosed = (typeof b.manualClosed === 'boolean') ? b.manualClosed : (!b.isForeign && Boolean(world.gatesClosed));
               fgUd.doorClosedMesh.visible = isClosed;
               fgUd.doorOpenLeft.visible = !isClosed;
               fgUd.doorOpenRight.visible = !isClosed;
@@ -16263,23 +17093,16 @@
             selectedBldg.baseY + selH * 0.5,
             selectedBldg.gz * TILE_SIZE + dSpan * 0.5
           );
-          if (this.towerVisionMesh) {
-            if (selectedBldg.type === 'yagura' && selectedBldg.state === 'ACTIVE') {
-              const vr = getWatchtowerRange(selectedBldg.level || 1) * TILE_SIZE;
-              this.towerVisionMesh.visible = true;
-              this.towerVisionMesh.position.set(
-                selectedBldg.gx * TILE_SIZE + wSpan * 0.5,
-                selectedBldg.baseY + 0.35,
-                selectedBldg.gz * TILE_SIZE + dSpan * 0.5
-              );
-              this.towerVisionMesh.scale.set(vr, 1, vr);
-            } else {
-              this.towerVisionMesh.visible = false;
-            }
+          if (this.towerVisionMesh) this.towerVisionMesh.visible = false;
+          if (selectedBldg.type === 'yagura' && selectedBldg.state === 'ACTIVE') {
+            this.rebuildWatchtowerVisionOverlay(selectedBldg, typeof sim !== 'undefined' ? sim : null);
+          } else {
+            this.rebuildWatchtowerVisionOverlay(null, null);
           }
         } else {
           this.bldgSelBox.visible = false;
           if (this.towerVisionMesh) this.towerVisionMesh.visible = false;
+          this.rebuildWatchtowerVisionOverlay(null, null);
         }
 
         // Sync visible 3D Articulated Citizen Models (torso, legs, arms, head pivot ±75°, nation robes)
@@ -16330,7 +17153,7 @@
           hm.visible = true;
           hm.userData.kind = 'citizen';
           hm.userData.citizenId = c.id;
-          let gy = (c.worldY !== undefined && Number.isFinite(c.worldY)) ? c.worldY : this.getActorGroundY(gx, gz);
+          let gy = (c.worldY !== undefined && Number.isFinite(c.worldY)) ? c.worldY : this.getActorGroundY(gx, gz, c.x, c.z);
           const jumpOffset = (!c.isForeign && c.state === 'CELEBRATE') ? (c.celebrateJumpY || 0) : 0;
           let wx = c.x * TILE_SIZE, wz = c.z * TILE_SIZE;
           if (c._onTowerId !== null && c._onTowerId !== undefined && world.buildings[c._onTowerId]) {
@@ -16342,18 +17165,72 @@
               gy = tb.baseY + getWatchtowerDeckHeight(tb.level || 1);
             }
           }
+          // No.33: Hide citizen's own model while locked inside fixed Citizen FPV
+          if (this.citizenFpvId !== null && this.citizenFpvId === c.id) {
+            hm.visible = false;
+            continue;
+          }
           const simRunning = world.time.speed > 0 && (typeof isAnyBlockingModalOpen !== 'function' || !isAnyBlockingModalOpen());
-          const isMoving = simRunning && Boolean(c._isMoving) && c._onTowerId === null;
+          const isMoving = simRunning && Boolean(c._isMoving) && c._onTowerId === null && !c.incapacitated && !c._homelessSleeping;
           const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
           const swing = isMoving ? Math.sin(nowMs * (inCombat ? 0.019 : 0.012) + i) * 0.48 : 0;
 
-          hm.position.set(wx, gy + jumpOffset, wz);
-          hm.rotation.y = c.facingYaw || 0;
+          // No.33: Incapacitated (prone / 20% leanWall), Homeless sleep poses (0=hug knees sit, 1/2/3=lying), & wake transition
+          let poseRotX = 0, poseRotZ = 0, poseYOff = 0;
+          if (c.incapacitated) {
+            if (c.leanWall) {
+              poseRotX = -0.32;
+              poseYOff = -0.45;
+              hm.rotation.y = c.leanDirYaw || (c.facingYaw || 0);
+            } else {
+              poseRotX = Math.PI * 0.5;
+              poseYOff = 0.22;
+              hm.rotation.y = c.facingYaw || 0;
+            }
+          } else if (c._homelessSleeping) {
+            const hpz = c.homelessPose || 0;
+            if (hpz === 0) { poseRotX = -0.22; poseYOff = -0.48; }
+            else if (hpz === 1) { poseRotX = -Math.PI * 0.5; poseYOff = 0.22; }
+            else if (hpz === 2) { poseRotZ = Math.PI * 0.5; poseYOff = 0.22; }
+            else { poseRotX = Math.PI * 0.5; poseYOff = 0.22; }
+            hm.rotation.y = c.facingYaw || 0;
+          } else if (c.wakeTimer > 0) {
+            const wt = Math.min(1, c.wakeTimer / 1.1);
+            poseRotX = -0.45 * wt;
+            poseYOff = -0.32 * wt;
+            hm.rotation.y = c.facingYaw || 0;
+          } else {
+            hm.rotation.y = c.facingYaw || 0;
+          }
+
+          hm.position.set(wx, gy + jumpOffset + poseYOff, wz);
+          hm.rotation.x = poseRotX;
+          hm.rotation.z = poseRotZ;
           const ud = hm.userData;
           if (ud.headPivot) ud.headPivot.rotation.y = c.headYaw || 0;
           if (ud.legL) {
-            ud.legL.rotation.x = swing;
-            ud.legR.rotation.x = -swing;
+            ud.legL.rotation.x = (c._homelessSleeping && c.homelessPose === 0) ? -1.35 : swing;
+            ud.legR.rotation.x = (c._homelessSleeping && c.homelessPose === 0) ? -1.35 : -swing;
+          }
+          // Overhead icon bubbles for "職場なし" and "渋滞"
+          if (!ud.statusBubble) {
+            ud.statusBubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+            ud.statusBubble.scale.set(1.55, 0.54, 1);
+            ud.statusBubble.position.set(0, 2.55, 0);
+            ud.statusBubble.visible = false;
+            hm.add(ud.statusBubble);
+          }
+          if (!c.isForeign && c.isCongested) {
+            ud.statusBubble.material.map = this.getStatusBubbleTex('渋滞', 'rgba(70,22,18,0.92)', '#ffd268');
+            ud.statusBubble.visible = true;
+          } else if (!c.isForeign && c.showNoWorkBubble) {
+            ud.statusBubble.material.map = this.getStatusBubbleTex('職場なし', 'rgba(30,28,24,0.92)', '#ff9e42');
+            ud.statusBubble.visible = true;
+          } else if (!c.isForeign && c.incapacitated) {
+            ud.statusBubble.material.map = this.getStatusBubbleTex('行動不能', 'rgba(60,18,16,0.92)', '#ff6e60');
+            ud.statusBubble.visible = true;
+          } else {
+            ud.statusBubble.visible = false;
           }
 
           let robeCol = this.getRoleBaseColor(c.prof);
@@ -17076,6 +17953,25 @@
       }
 
       updateCamera() {
+        // No.33: Fixed Citizen FPV (locks camera to citizen's eye & facing direction; no manual override)
+        if (this.citizenFpvId !== null && this.citizenFpvId !== undefined) {
+          const fc = this.world.citizens.find((x) => x.id === this.citizenFpvId);
+          if (fc && !fc.insideHome) {
+            const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fc.x)));
+            const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(fc.z)));
+            const gy = this.getActorGroundY(gx, gz);
+            const eyeY = gy + (fc.incapacitated ? 0.45 : fc._homelessSleeping ? 0.55 : 1.32);
+            const ex = fc.x * TILE_SIZE;
+            const ez = fc.z * TILE_SIZE;
+            const yaw = (fc.facingYaw || 0) + (fc.headYaw || 0);
+            const lx = Math.sin(yaw);
+            const lz = Math.cos(yaw);
+            this.fpvCamera.position.set(ex, eyeY, ez);
+            this.fpvCamera.lookAt(ex + lx * 16, eyeY - 0.05, ez + lz * 16);
+            this.camTarget.set(ex, gy, ez);
+            return;
+          }
+        }
         if (this.cameraMode === 'fpv') {
           const p = this.fpvPose;
           const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(p.x)));
@@ -17169,6 +18065,7 @@
         const rot = uiState.placingRot;
         if (!hoverTile || !placingId) {
           this.ghostMesh.count = 0;
+          if (this.placementDoorArrow) this.placementDoorArrow.visible = false;
           if (hoverTile && this.world.gameStarted) {
             const h = elevToWorldY(this.world.height[hoverTile.gz * MAP_SIZE + hoverTile.gx]);
             this.cursorLine.visible = true;
@@ -17243,6 +18140,19 @@
         }
         this.ghostMesh.count = count;
         this.ghostMesh.instanceMatrix.needsUpdate = true;
+        // No.33: Show yellow direction arrow pointing outward from the building's door side
+        if (this.placementDoorArrow && !isGateType(placingId) && placingId !== 'wall' && placingId !== 'suiden') {
+          const cx = (hoverTile.gx + w * 0.5) * TILE_SIZE;
+          const cz = (hoverTile.gz + h * 0.5) * TILE_SIZE;
+          const ry = (rot * Math.PI) / 2;
+          const th = elevToWorldY(this.world.height[Math.min(MAP_SIZE - 1, Math.max(0, hoverTile.gz)) * MAP_SIZE + Math.min(MAP_SIZE - 1, Math.max(0, hoverTile.gx))]);
+          const offDist = Math.max(w, h) * TILE_SIZE * 0.5 + 0.15;
+          this.placementDoorArrow.position.set(cx + Math.sin(ry) * offDist * 0.45, th + 0.35, cz + Math.cos(ry) * offDist * 0.45);
+          this.placementDoorArrow.rotation.y = ry;
+          this.placementDoorArrow.visible = true;
+        } else if (this.placementDoorArrow) {
+          this.placementDoorArrow.visible = false;
+        }
       }
 
       pickInteractiveEntity(clientX, clientY) {
@@ -17400,9 +18310,11 @@
         }
         this.waterUniforms.uTime.value = performance.now() * 0.001;
         this.updateCamera();
-        this.camera.updateMatrixWorld();
+        const useFpvCam = (this.cameraMode === 'fpv') || (this.citizenFpvId !== null && this.citizenFpvId !== undefined);
+        const activeCam = useFpvCam && this.fpvCamera ? this.fpvCamera : this.camera;
+        activeCam.updateMatrixWorld();
         this.syncVisibleChunks(typeof uiState !== 'undefined' ? uiState : null);
-        this.renderer.render(this.scene, this.camera);
+        this.renderer.render(this.scene, activeCam);
       }
     }
 
@@ -18105,10 +19017,14 @@
       jobOfficial: document.getElementById('jobOfficial'),
       jobMerchant: document.getElementById('jobMerchant'),
       jobFarmer: document.getElementById('jobFarmer'),
+      jobArtisan: document.getElementById('jobArtisan'),
       jobUnemployed: document.getElementById('jobUnemployed'),
       noticeBar: document.getElementById('noticeBar'),
       inspectorCard: document.getElementById('inspectorCard'),
       inspTitle: document.getElementById('inspTitle'),
+      inspRow1: document.getElementById('inspRow1'),
+      inspRow2: document.getElementById('inspRow2'),
+      inspRow3: document.getElementById('inspRow3'),
       inspLbl1: document.getElementById('inspLbl1'),
       inspVal1: document.getElementById('inspVal1'),
       inspLbl2: document.getElementById('inspLbl2'),
@@ -18118,11 +19034,27 @@
       inspRow4: document.getElementById('inspRow4'),
       inspLbl4: document.getElementById('inspLbl4'),
       inspVal4: document.getElementById('inspVal4'),
+      inspRowHome: document.getElementById('inspRowHome'),
+      inspValHome: document.getElementById('inspValHome'),
+      inspRowWork: document.getElementById('inspRowWork'),
+      inspValWork: document.getElementById('inspValWork'),
       inspRowMoney: document.getElementById('inspRowMoney'),
       inspLblMoney: document.getElementById('inspLblMoney'),
       inspValMoney: document.getElementById('inspValMoney'),
       inspRowHp: document.getElementById('inspRowHp'),
       inspValHp: document.getElementById('inspValHp'),
+      inspRowFoot: document.getElementById('inspRowFoot'),
+      inspGatePanel: document.getElementById('inspGatePanel'),
+      inspGateStatus: document.getElementById('inspGateStatus'),
+      btnToggleGateOpen: document.getElementById('btnToggleGateOpen'),
+      inspPrisonPanel: document.getElementById('inspPrisonPanel'),
+      inspPrisonInfo: document.getElementById('inspPrisonInfo'),
+      inspJobCenterPanel: document.getElementById('inspJobCenterPanel'),
+      inspJobCenterInfo: document.getElementById('inspJobCenterInfo'),
+      btnCitizenFpv: document.getElementById('btnCitizenFpv'),
+      citizenFpvBanner: document.getElementById('citizenFpvBanner'),
+      citizenFpvName: document.getElementById('citizenFpvName'),
+      btnExitCitizenFpv: document.getElementById('btnExitCitizenFpv'),
       inspRowSatisfaction: document.getElementById('inspRowSatisfaction'),
       inspValSatisfaction: document.getElementById('inspValSatisfaction'),
       inspProgressWrap: document.getElementById('inspProgressWrap'),
@@ -19722,7 +20654,7 @@
       dom.hudTroops.textContent = r.troops;
       dom.hudConstructing.textContent = `${world.buildings.filter((b) => !b.isForeign && b.state === 'BUILDING').length}件`;
 
-      const counts = { builder: 0, soldier: 0, official: 0, merchant: 0, farmer: 0, unemployed: 0 };
+      const counts = { builder: 0, soldier: 0, official: 0, merchant: 0, farmer: 0, artisan: 0, unemployed: 0 };
       for (const c of world.citizens) {
         if (!c.isForeign) counts[c.prof] = (counts[c.prof] || 0) + 1;
       }
@@ -19731,6 +20663,7 @@
       dom.jobOfficial.textContent = `${counts.official}人`;
       dom.jobMerchant.textContent = `${counts.merchant}人`;
       dom.jobFarmer.textContent = `${counts.farmer}人`;
+      if (dom.jobArtisan) dom.jobArtisan.textContent = `${counts.artisan}人`;
       dom.jobUnemployed.textContent = `${counts.unemployed}人`;
 
       const inCombatOrFleeing = world.citizens.some(
@@ -19904,40 +20837,45 @@
             const homeTxt = home && home.state !== 'DEMOLISHED' ? BUILDINGS[home.type].name : (c.isForeign ? '拠点住居' : '野営・仮宿');
             const workTxt = work && work.state !== 'DEMOLISHED' ? BUILDINGS[work.type].name : '未配属';
 
-            const shiftBadge = (!c.isForeign && c.prof === 'soldier')
-              ? ` · ${c.shiftType === 'night' ? '夜勤' : '昼勤'}(${c.soldierDutyMode === 'train' ? '訓練番' : '巡回番'})`
-              : '';
-            dom.inspTitle.textContent = c.isForeign
-              ? `${profInfo.name}（${c.nationName}の民）`
-              : `${profInfo.name}（都民 #${c.id + 1}${shiftBadge}）`;
-            dom.inspLbl1.textContent = '現在の行動';
-            dom.inspVal1.textContent = c.insideHome ? '自宅内（休息・就寝）'
+            // No.33: Exact 8-item Citizen Inspector Order (HP removed from right panel; bottom green bar stays)
+            // (1) 名前, (2) 行動, (3) 自宅, (4) 職場, (5) 所持金, (6) 満足度, (7) 追跡ボタン, (8) 一人称ボタン
+            const dispName = c.name || `${profInfo.name} #${c.id + 1}`;
+            const roleTag = c.isForeign ? `${c.nationName}` : profInfo.name;
+            dom.inspTitle.textContent = `${dispName}（${roleTag}）`;
+
+            if (dom.inspRow1) dom.inspRow1.style.display = 'flex';
+            if (dom.inspRow2) dom.inspRow2.style.display = 'none';
+            if (dom.inspRow3) dom.inspRow3.style.display = 'none';
+            if (dom.inspRow4) dom.inspRow4.style.display = 'none';
+            if (dom.inspRowHp) dom.inspRowHp.style.display = 'none';
+            if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'none';
+
+            dom.inspLbl1.textContent = '行動';
+            const baseAct = c.incapacitated ? '行動不能（3日後に30%回復）'
+              : (c.imprisonedInId >= 0) ? '牢獄に収監中'
+              : (c.arrestedBySoldierId >= 0) ? '逮捕・護送中'
+              : c.isRioter ? '暴動中！'
+              : c._homelessSleeping ? (c.homelessPose === 0 ? '野宿（体育座り）' : '野宿（就寝中）')
+              : c.insideHome ? '自宅内（休息・就寝）'
               : c.fleeing ? '緊急避難中'
               : (c.prof === 'soldier' && c.combatState === 'COMBAT') ? '戦闘・迎撃中'
               : (c.prof === 'soldier' && c.combatState === 'COMBAT_END_PATROL') ? '戦闘終了伝達巡回中'
               : (actLabels[c.state] || '移動中');
-            dom.inspLbl2.textContent = '目的地';
-            dom.inspVal2.textContent = c.destLabel || (c.isForeign ? c.nationName : '都内');
-            dom.inspLbl3.textContent = '現在地・速度';
-            dom.inspVal3.textContent = c.insideHome
-              ? `${homeTxt} 屋内 · (${gx},${gz})`
-              : `${onRoad ? '街道上 (1.5倍速)' : inSwamp ? '沼地 (0.5倍速)' : bName} · (${gx},${gz})`;
-            dom.inspRow4.style.display = 'flex';
-            dom.inspLbl4.textContent = '所属（自宅/職場）';
-            dom.inspVal4.textContent = `${homeTxt} / ${workTxt}`;
+            const destSuffix = (c.destLabel && !c.incapacitated && c.imprisonedInId < 0) ? ` → ${c.destLabel}` : '';
+            dom.inspVal1.textContent = `${baseAct}${destSuffix}`;
 
-            if (dom.inspRowHp && dom.inspValHp) {
-              const hpCur = Math.max(0, Math.round(c.hp ?? c.maxHp ?? 100));
-              const hpMax = Math.max(1, Math.round(c.maxHp ?? 100));
-              const hpRatio = hpCur / hpMax;
-              dom.inspRowHp.style.display = 'flex';
-              dom.inspValHp.textContent = `${hpCur} / ${hpMax}`;
-              dom.inspValHp.style.color = hpRatio >= 0.65 ? '#6bd498' : hpRatio >= 0.35 ? 'var(--gold)' : '#e06e60';
+            if (dom.inspRowHome && dom.inspValHome) {
+              dom.inspRowHome.style.display = 'flex';
+              dom.inspValHome.textContent = homeTxt;
+            }
+            if (dom.inspRowWork && dom.inspValWork) {
+              dom.inspRowWork.style.display = 'flex';
+              dom.inspValWork.textContent = workTxt;
             }
 
             if (!c.isForeign) {
               dom.inspRowMoney.style.display = 'flex';
-              dom.inspLblMoney.textContent = '所持金（個人の財布）';
+              dom.inspLblMoney.textContent = '所持金';
               const dayWage = world.economy.wages[c.prof] || 0;
               dom.inspValMoney.textContent = `${Math.floor(c.money || 0)} 銭（日給 ${dayWage}銭）`;
 
@@ -19964,29 +20902,19 @@
             dom.inspMarketTrade.style.display = 'none';
             if (dom.inspLibraryPanel) dom.inspLibraryPanel.style.display = 'none';
             if (dom.inspUpgradePanel) dom.inspUpgradePanel.style.display = 'none';
+            if (dom.inspGatePanel) dom.inspGatePanel.style.display = 'none';
+            if (dom.inspPrisonPanel) dom.inspPrisonPanel.style.display = 'none';
+            if (dom.inspJobCenterPanel) dom.inspJobCenterPanel.style.display = 'none';
             if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
             if (dom.inspFollowRow && dom.btnFollowCitizen) {
               dom.inspFollowRow.style.display = 'flex';
               dom.btnFollowCitizen.textContent = (uiState.followCitizenId === c.id) ? '追跡解除' : '追跡';
             }
-
-            if (c.prof === 'soldier' && c.combat) {
-              dom.inspSoldierStats.style.display = 'flex';
-              const eff = getSoldierEffectiveStats(c);
-              dom.solStatHp.textContent = `${c.combat.hp} / ${c.combat.maxHp}`;
-              dom.solStatSpd.textContent = `${eff.effSpd.toFixed(1)}`;
-              dom.solStatAtk.textContent = `${c.combat.atk} (+${eff.w.atk}) 射${eff.w.range}`;
-              dom.solStatDef.textContent = `${c.combat.def} (+${eff.a.def})`;
-              dom.solStatWeapon.textContent = eff.w.name;
-              dom.solStatArmor.textContent = eff.a.name;
-            } else {
-              dom.inspSoldierStats.style.display = 'none';
+            if (dom.btnCitizenFpv) {
+              dom.btnCitizenFpv.style.display = c.insideHome ? 'none' : 'inline-flex';
+              dom.btnCitizenFpv.textContent = (sceneRenderer.citizenFpvId === c.id) ? '視点解除' : '一人称';
             }
-
-            dom.inspLblFoot.textContent = c.isForeign ? '所属勢力' : '指示・出自';
-            dom.inspValFoot.textContent = c.isForeign
-              ? `${c.nationName}（観覧のみ）`
-              : (c.tempOrder ? '移動指示実行中（後で自動復帰）' : '地図クリックで一時移動を指示可');
+            dom.inspSoldierStats.style.display = 'none';
             dom.inspectorCard.classList.add('visible');
           }
         } else if (uiState.selectedEntity.kind === 'bandit' || uiState.selectedEntity.kind === 'rebel' || uiState.selectedEntity.kind === 'envoy') {
@@ -20035,6 +20963,12 @@
           } else {
             const egx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ent.x)));
             const egz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(ent.z)));
+            if (dom.inspRow1) dom.inspRow1.style.display = 'flex';
+            if (dom.inspRow2) dom.inspRow2.style.display = 'flex';
+            if (dom.inspRow3) dom.inspRow3.style.display = 'flex';
+            if (dom.inspRowHome) dom.inspRowHome.style.display = 'none';
+            if (dom.inspRowWork) dom.inspRowWork.style.display = 'none';
+            if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
             dom.inspTitle.textContent = entTitle;
             dom.inspLbl1.textContent = '状態';
             dom.inspVal1.textContent = entState;
@@ -20060,6 +20994,9 @@
             dom.inspSoldierStats.style.display = 'none';
             if (dom.inspLibraryPanel) dom.inspLibraryPanel.style.display = 'none';
             if (dom.inspUpgradePanel) dom.inspUpgradePanel.style.display = 'none';
+            if (dom.inspGatePanel) dom.inspGatePanel.style.display = 'none';
+            if (dom.inspPrisonPanel) dom.inspPrisonPanel.style.display = 'none';
+            if (dom.inspJobCenterPanel) dom.inspJobCenterPanel.style.display = 'none';
             if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
             if (dom.inspFollowRow) dom.inspFollowRow.style.display = 'none';
             if (dom.inspPriorityRow) dom.inspPriorityRow.style.display = 'none';
@@ -20075,6 +21012,12 @@
           } else {
             const def = BUILDINGS[b.type];
             const bLv = b.level || 1;
+            if (dom.inspRow1) dom.inspRow1.style.display = 'flex';
+            if (dom.inspRow2) dom.inspRow2.style.display = 'flex';
+            if (dom.inspRow3) dom.inspRow3.style.display = 'flex';
+            if (dom.inspRowHome) dom.inspRowHome.style.display = 'none';
+            if (dom.inspRowWork) dom.inspRowWork.style.display = 'none';
+            if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
             dom.inspTitle.textContent = b.isForeign ? `${def.name} Lv.${bLv}（${b.nationName}）` : `${def.name}${def.maxLevel ? ` Lv.${bLv}` : ''}`;
             dom.inspLbl1.textContent = '稼働状態';
             dom.inspLbl2.textContent = '耐久度';
@@ -20088,6 +21031,39 @@
             dom.inspKanjoshoPanel.style.display = 'none';
             dom.inspBlacksmithPanel.style.display = 'none';
             if (dom.inspFollowRow) dom.inspFollowRow.style.display = 'none';
+            // No.33: Manual Gate Open/Close toggle panel
+            if (dom.inspGatePanel && dom.inspGateStatus && dom.btnToggleGateOpen) {
+              if (!b.isForeign && isGateType(b.type) && b.state === 'ACTIVE') {
+                const isClosed = sim.isGateClosed(b);
+                dom.inspGatePanel.style.display = 'flex';
+                dom.inspGateStatus.textContent = isClosed ? '閉鎖中' : '開門中';
+                dom.inspGateStatus.style.color = isClosed ? '#e06e60' : '#6bd498';
+                dom.btnToggleGateOpen.textContent = isClosed ? '門を開錠する' : '門を閉鎖する';
+              } else {
+                dom.inspGatePanel.style.display = 'none';
+              }
+            }
+            // No.33: Prison status panel
+            if (dom.inspPrisonPanel && dom.inspPrisonInfo) {
+              if (!b.isForeign && b.type === 'rougoku' && b.state === 'ACTIVE') {
+                const pCnt = Array.isArray(b.prisonerIds) ? b.prisonerIds.length : 0;
+                dom.inspPrisonPanel.style.display = 'flex';
+                dom.inspPrisonInfo.textContent = `収容犯 ${pCnt} / ${BUILDINGS.rougoku.maxPrisoners || 5}人 · 看守兵士 ${b.assignedWorkers || 0} / 2人`;
+              } else {
+                dom.inspPrisonPanel.style.display = 'none';
+              }
+            }
+            // No.33: Job Center status panel
+            if (dom.inspJobCenterPanel && dom.inspJobCenterInfo) {
+              if (!b.isForeign && b.type === 'tenshokusho' && b.state === 'ACTIVE') {
+                const inCnt = Array.isArray(b.insideCitizenIds) ? b.insideCitizenIds.length : 0;
+                const qCnt = Array.isArray(b.queueCitizenIds) ? b.queueCitizenIds.length : 0;
+                dom.inspJobCenterPanel.style.display = 'flex';
+                dom.inspJobCenterInfo.textContent = `入所 ${inCnt} / ${BUILDINGS.tenshokusho.maxInside || 3}人 · 外待機列 ${qCnt}人 · 担当役人 ${b.assignedWorkers || 0} / 2人`;
+              } else {
+                dom.inspJobCenterPanel.style.display = 'none';
+              }
+            }
             dom.inspLblFoot.textContent = b.isForeign ? '勢力区分' : '土地適性';
             dom.inspValFoot.textContent = b.isForeign
               ? `${b.nationName}・${b.tierName || '拠点'}（他国領）`
@@ -20124,14 +21100,14 @@
                   if (dom.inspUpgradeEffect) {
                     dom.inspUpgradeEffect.textContent = b.type === 'yagura'
                       ? (bLv === 1 ? '石造塔化・視界18.3・弓攻撃15解禁' : '高層塔化・視界30.6・弓攻撃30強化')
-                      : `耐久度・効果量が向上（Lv.${spec.targetLv}）`;
+                      : `耐久度・効果量が向上（Lv.${spec.nextLv}）`;
                   }
                   if (dom.inspUpgradeCost) dom.inspUpgradeCost.textContent = `銭 ${spec.cost}`;
                   if (dom.inspUpgradeDaysBuilders) dom.inspUpgradeDaysBuilders.textContent = `${spec.days.toFixed(1)}日 / 大工${spec.builders}人`;
                   if (dom.btnUpgradeBuilding) {
                     const canAfford = (world.cheats?.infiniteGold) || world.resources.gold >= spec.cost;
                     dom.btnUpgradeBuilding.disabled = !canAfford;
-                    dom.btnUpgradeBuilding.textContent = canAfford ? `Lv.${spec.targetLv}へ改築する` : '資金不足';
+                    dom.btnUpgradeBuilding.textContent = canAfford ? `Lv.${spec.nextLv}へ改築する` : '資金不足';
                   }
                 } else if (!b.isForeign && def.maxLevel && bLv >= def.maxLevel) {
                   dom.inspUpgradePanel.style.display = 'flex';
@@ -22958,6 +23934,50 @@
         uiState.followCitizenId = (uiState.followCitizenId === cid) ? null : cid;
         dom.btnFollowCitizen.textContent = (uiState.followCitizenId === cid) ? '追跡解除' : '追跡';
         uiController.showNotice(uiState.followCitizenId === cid ? '選択した人物をカメラ追跡します' : 'カメラ追跡を解除しました');
+      });
+    }
+    // No.33: Fixed Citizen FPV enter/exit listeners
+    const exitCitizenFpv = () => {
+      sceneRenderer.citizenFpvId = null;
+      if (dom.citizenFpvBanner) dom.citizenFpvBanner.classList.remove('visible');
+      updateHUD();
+    };
+    if (dom.btnCitizenFpv) {
+      dom.btnCitizenFpv.addEventListener('click', () => {
+        audio.playClack();
+        if (!uiState.selectedEntity || uiState.selectedEntity.kind !== 'citizen') return;
+        const cid = uiState.selectedEntity.id;
+        if (sceneRenderer.citizenFpvId === cid) {
+          exitCitizenFpv();
+        } else {
+          const fc = world.citizens.find((x) => x.id === cid);
+          if (!fc || fc.insideHome) {
+            uiController.showNotice('屋外にいる住民のみ一人称視点に切り替えできます');
+            return;
+          }
+          sceneRenderer.citizenFpvId = cid;
+          if (dom.citizenFpvBanner) dom.citizenFpvBanner.classList.add('visible');
+          if (dom.citizenFpvName) dom.citizenFpvName.textContent = `${fc.name || `都民 #${fc.id + 1}`} の一人称視点（固定）`;
+          updateHUD();
+        }
+      });
+    }
+    if (dom.btnExitCitizenFpv) {
+      dom.btnExitCitizenFpv.addEventListener('click', () => {
+        audio.playClack();
+        exitCitizenFpv();
+      });
+    }
+    // No.33: Manual Gate Open/Close toggle listener
+    if (dom.btnToggleGateOpen) {
+      dom.btnToggleGateOpen.addEventListener('click', () => {
+        audio.playClack();
+        if (!uiState.selectedEntity || uiState.selectedEntity.kind !== 'building') return;
+        const res = sim.toggleGateManual(uiState.selectedEntity.id);
+        if (res.ok) {
+          uiController.showNotice(res.closed ? '城門を手動で閉鎖しました' : '城門を手動で開錠しました');
+          updateHUD();
+        }
       });
     }
     const syncBuildModeButtons = () => {
