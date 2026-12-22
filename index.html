@@ -2931,17 +2931,62 @@
             <button type="button" class="btn-sumi btn-gold" id="btnOpenSpyModal">潜伏隊を編成</button>
           </div>
         </div>
-        <div class="military-action-card disabled">
-          <h3>侵略（未解放／準備中）</h3>
-          <p>他国の拠点へ本格侵攻する作戦機能です。今後の拡張にて解放予定です。</p>
+        <div class="military-action-card">
+          <h3>侵略（遠征）</h3>
+          <p>派遣兵士数と任務日数を指定し、他国へ遠征軍を送り込みます。到着後は敵兵・施設を攻撃し、物資を奪取して帰還します。</p>
           <div style="margin-top:auto;display:flex;justify-content:flex-end;">
-            <button type="button" class="btn-sumi" disabled>準備中</button>
+            <button type="button" class="btn-sumi btn-cinnabar" id="btnOpenInvasionModal">侵略軍を編成</button>
           </div>
         </div>
       </div>
       <div class="report-box tabular" style="margin-top:4px;">
-        <h3>活動中の偵察・潜伏部隊</h3>
+        <h3>活動中の偵察・潜伏・侵略部隊</h3>
         <div id="milActiveScoutsList" style="font-size:12px;color:var(--washi-muted);line-height:1.5;">現在派遣中の部隊はありません。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invasion Formation Modal -->
+  <div class="modal-backdrop hidden" id="invasionModal" role="dialog" aria-modal="true" aria-labelledby="invasionTitle" style="z-index:67;">
+    <div class="lacquer modal-card" style="width:min(560px,100%);">
+      <div class="modal-head">
+        <h2 class="modal-title" id="invasionTitle">侵略遠征軍の編成</h2>
+        <button type="button" class="btn-sumi" id="btnCloseInvasionModal">戻る (Z)</button>
+      </div>
+      <div class="report-box tabular" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="settings-row">
+          <span>侵略対象国</span>
+          <select id="invTargetNation" class="insp-select" style="width:220px;"></select>
+        </div>
+        <div class="settings-row">
+          <span>派遣兵士数（利用可：<strong id="invAvailSoldiers">0</strong>名）</span>
+          <div class="scout-stepper">
+            <button type="button" class="btn-sumi" id="btnInvSolMinus">－</button>
+            <input type="number" id="invSoldiersInput" min="1" max="50" value="3" />
+            <button type="button" class="btn-sumi" id="btnInvSolPlus">＋</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span>任務期間（日数：3〜60日）</span>
+          <div class="scout-stepper">
+            <button type="button" class="btn-sumi" id="btnInvDaysMinus">－</button>
+            <input type="number" id="invDaysInput" min="3" max="60" value="10" />
+            <button type="button" class="btn-sumi" id="btnInvDaysPlus">＋</button>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border-sumi);padding-top:8px;display:flex;flex-direction:column;gap:4px;">
+          <div class="report-row"><span>必要兵糧（兵数×期間＋帰路予備）</span><strong id="invFoodCost" style="color:var(--gold);">0石（在庫 0石）</strong></div>
+          <div class="report-row"><span>軍資金（支度費）</span><strong id="invGoldCost" style="color:var(--gold);">0銭</strong></div>
+        </div>
+        <div id="invValidationMsg" style="font-size:11px;color:#e08a7c;min-height:16px;"></div>
+        <div style="font-size:11px;color:var(--washi-muted);line-height:1.6;">
+          ※出陣と同時に相手国は即時敵対状態（関係-25・同盟/通商破棄）となります。<br />
+          ※任務期間満了または帰路分を除く兵糧が尽きると自動撤退します。敵本拠を陥落させると国家滅亡・併合となります。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sumi" id="btnCancelInvasion">キャンセル</button>
+        <button type="button" class="btn-sumi btn-cinnabar" id="btnDispatchInvasion">出陣させる</button>
       </div>
     </div>
   </div>
@@ -3272,7 +3317,7 @@
             <div id="diploActiveMissionWrap" style="display:none;flex-direction:column;gap:6px;border-top:1px solid var(--border-sumi);padding-top:8px;">
               <div class="report-row"><span>派遣中の使者</span><span id="diploActiveMissionText" style="color:var(--gold);">-</span></div>
               <button type="button" class="btn-sumi btn-gold" id="btnOpenActiveNeg" style="display:none;">到着済み：交渉を開始する</button>
-              <button type="button" class="btn-sumi btn-cinnabar" id="btnAbortDiplomacyMission" style="display:none;">中止（役人を派遣）</button>
+              <button type="button" class="btn-sumi btn-cinnabar" id="btnAbortDiplomacyMission" style="display:none;">中止</button>
             </div>
           </div>
         </div>
@@ -6455,6 +6500,8 @@
         nextScoutMissionId: 1,
         spyMissions: [],
         nextSpyMissionId: 1,
+        invasionMissions: [],
+        nextInvasionMissionId: 1,
         nationIntel: {},
         purchasedTiles: [],
         territoryDirty: true,
@@ -6864,11 +6911,36 @@
           minBx = Math.max(6, minBx); maxBx = Math.min(MAP_SIZE - 7, maxBx);
           minBz = Math.max(6, minBz); maxBz = Math.min(MAP_SIZE - 7, maxBz);
 
+          const hasPerpRoad = (gx, gz, horiz) => {
+            if (horiz) {
+              const nIdx = (gz - 1) * MAP_SIZE + gx;
+              const sIdx = (gz + 1) * MAP_SIZE + gx;
+              const nRoad = gz > 1 && infra[nIdx] === 1;
+              const sRoad = gz < MAP_SIZE - 2 && infra[sIdx] === 1;
+              const nPass = gz > 1 && buildable[nIdx] === 1 && buildingGrid[nIdx] === -1;
+              const sPass = gz < MAP_SIZE - 2 && buildable[sIdx] === 1 && buildingGrid[sIdx] === -1;
+              return (nRoad && sRoad) || (nRoad && sPass) || (sRoad && nPass);
+            } else {
+              const wIdx = gz * MAP_SIZE + (gx - 1);
+              const eIdx = gz * MAP_SIZE + (gx + 1);
+              const wRoad = gx > 1 && infra[wIdx] === 1;
+              const eRoad = gx < MAP_SIZE - 2 && infra[eIdx] === 1;
+              const wPass = gx > 1 && buildable[wIdx] === 1 && buildingGrid[wIdx] === -1;
+              const ePass = gx < MAP_SIZE - 2 && buildable[eIdx] === 1 && buildingGrid[eIdx] === -1;
+              return (wRoad && eRoad) || (wRoad && ePass) || (eRoad && wPass);
+            }
+          };
+          const hasNearbyGate = (gx, gz) => localBuildings.some(
+            (b) => (b.type === 'gate' || b.type === 'gate_s') && Math.hypot(b.gx - gx, b.gz - gz) <= 3.5
+          );
           const placePerimeterTile = (wx, wz, isHorizontalWall) => {
             const idx = wz * MAP_SIZE + wx;
             if (biome[idx] === BIOME.WATER || biome[idx] === BIOME.MOUNTAIN) return;
             if (buildingGrid[idx] !== -1) return;
             if (infra[idx] === 1) {
+              if (!hasPerpRoad(wx, wz, isHorizontalWall) || hasNearbyGate(wx, wz)) {
+                return;
+              }
               const gRot = isHorizontalWall ? 0 : 1;
               const gw = gRot === 0 ? 2 : 1;
               const gh = gRot === 0 ? 1 : 2;
@@ -7555,9 +7627,10 @@
 
         // Mark each foreign nation reachable iff its capital perimeter is reachable by land
         for (const s of world.foreignSettlements) {
+          if (s.defeated) { s.reachable = false; continue; }
           const fCap = world.buildings[s.capitalBuildingId];
           let isReach = false;
-          if (fCap) {
+          if (fCap && fCap.state !== 'DEMOLISHED') {
             for (let dz = -2; dz <= fCap.h + 1 && !isReach; dz++) {
               for (let dx = -2; dx <= fCap.w + 1 && !isReach; dx++) {
                 const tx = fCap.gx + dx, tz = fCap.gz + dz;
@@ -7899,11 +7972,11 @@
       }
 
       getNationTerritoryRelationColor(nation) {
-        if (!nation) return '#94a3b8';
-        if (nation.militaryAllied) return '#16a34a'; // Green
-        if (nation.allied) return '#a3e635';         // Yellow-green
-        if (nation.tradeActive) return '#facc15';    // Yellow
-        return '#ef4444';                            // Red (hostile / unrelated)
+        if (!nation || nation.defeated) return '#94a3b8';
+        if (nation.hostile || nation.relation <= 30) return '#ef4444'; // 敵対国: 赤
+        if (nation.militaryAllied) return '#16a34a';                    // 軍事同盟: 緑
+        if (nation.allied) return '#a3e635';                            // 同盟: 黄緑
+        return '#facc15';                                               // 通商・中立・未条約: 黄色
       }
 
       severRelations(nationId) {
@@ -8013,10 +8086,10 @@
 
       dispatchSpyMission(nationId, count) {
         const world = this.world;
-        const nation = world.foreignSettlements.find((s) => s.id === nationId && s.discovered);
+        const nation = world.foreignSettlements.find((s) => s.id === nationId && s.discovered && !s.defeated);
         if (!nation) return { ok: false, reason: '発見済みの対象国を選択してください' };
         if (!nation.reachable) return { ok: false, reason: '陸路で到達できない国には潜伏できません' };
-        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.incapacitated && c.imprisonedInId === -1);
+        const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1);
         const take = Math.max(1, Math.min(avail.length, Math.floor(count || 1)));
         if (avail.length === 0) return { ok: false, reason: '派遣可能な待機兵士がいません' };
 
@@ -8040,6 +8113,383 @@
         return { ok: true, missionId, count: take, nationName: nation.name };
       }
 
+      getAvailableInvasionSoldiers() {
+        return this.world.citizens.filter(
+          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier &&
+            (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined &&
+            !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1 && (c.hp === undefined || c.hp > 0)
+        );
+      }
+
+      getInvasionMissionParams(soldierCount, durationDays) {
+        const sc = Math.max(1, Math.floor(soldierCount || 1));
+        const days = Math.max(3, Math.min(60, Math.floor(durationDays || 10)));
+        const foodPerDay = sc * 2.5;
+        const reserveFood = Math.ceil(foodPerDay * 2.5);
+        const foodCost = Math.ceil(foodPerDay * days) + reserveFood;
+        const goldCost = 50 + sc * 20;
+        return { soldierCount: sc, durationDays: days, foodPerDay, reserveFood, foodCost, goldCost };
+      }
+
+      dispatchInvasionMission(nationId, soldierCount, durationDays) {
+        const world = this.world;
+        if (!this.hasActiveCapital()) {
+          return { ok: false, reason: '皇城の竣工後に侵略遠征軍を派遣できます' };
+        }
+        const nation = world.foreignSettlements.find((s) => s.id === nationId && !s.defeated && s.discovered);
+        if (!nation) return { ok: false, reason: '対象国が見つかりません（発見済み・存続中の国のみ可）' };
+        if (!nation.reachable || !nation.fogReachable) {
+          return { ok: false, reason: '相手国までの陸路が到達可能かつ踏破済みである必要があります' };
+        }
+        const avail = this.getAvailableInvasionSoldiers();
+        const params = this.getInvasionMissionParams(soldierCount, durationDays);
+        if (avail.length < params.soldierCount) {
+          return { ok: false, reason: `派遣可能な待機兵士が不足しています（利用可: ${avail.length}名）` };
+        }
+        if (!(world.cheats && world.cheats.infiniteGold) && world.resources.gold < params.goldCost) {
+          return { ok: false, reason: `軍資金が不足しています（必要: ${params.goldCost}銭）` };
+        }
+        if (world.resources.food < params.foodCost) {
+          return { ok: false, reason: `兵糧が不足しています（必要: ${params.foodCost}石）` };
+        }
+
+        const capBldg = world.buildings[world.capitalBuildingId];
+        const fCap = world.buildings[nation.capitalBuildingId];
+        if (!capBldg || capBldg.state === 'DEMOLISHED') return { ok: false, reason: '自国皇城が確認できません' };
+        const startPt = this.getBuildingPerimeterApproach(capBldg, nation.cx + 0.5, nation.cz + 0.5);
+        const targetPt = (fCap && fCap.state !== 'DEMOLISHED')
+          ? this.getBuildingPerimeterApproach(fCap, startPt.x, startPt.z)
+          : { x: nation.cx + 0.5, z: nation.cz + 0.5 };
+        const initialPath = this.findGlobalLongPath(startPt.x, startPt.z, targetPt.x, targetPt.z, 90000);
+        if (!initialPath || initialPath.length === 0) {
+          return { ok: false, reason: '対象国への遠征ルートを探索できませんでした' };
+        }
+
+        if (world.cheats && world.cheats.infiniteGold) world.resources.gold = 999999;
+        else world.resources.gold -= params.goldCost;
+        world.resources.food -= params.foodCost;
+        this.recordLedger('gold', 'militaryOut', params.goldCost);
+        this.recordLedger('food', 'militaryOut', params.foodCost);
+
+        // Immediately declare war / hostile state on dispatch
+        nation.relation = Math.max(0, (nation.relation ?? 50) - 25);
+        nation.hostile = true;
+        nation.tradeActive = false;
+        nation.allied = false;
+        nation.militaryAllied = false;
+        world.territoryDirty = true;
+        world._nameplatesDirty = true;
+
+        if (!world.invasionMissions) world.invasionMissions = [];
+        const missionId = world.nextInvasionMissionId = (world.nextInvasionMissionId || 1);
+        world.nextInvasionMissionId++;
+        const chosen = avail.slice(0, params.soldierCount);
+        const memberIds = [];
+        for (let i = 0; i < chosen.length; i++) {
+          const s = chosen[i];
+          s.invasionMissionId = missionId;
+          s.insideHome = false;
+          s._homelessSleeping = false;
+          s.imprisonedInId = -1;
+          s.tempOrder = null;
+          s.path = initialPath.map((p) => ({ x: p.x + ((i % 3) - 1) * 0.4, z: p.z + (Math.floor(i / 3) - 0.5) * 0.4 }));
+          s.pathGoalKey = `inv_${missionId}`;
+          s.state = 'INVASION';
+          s.destLabel = `${nation.name} へ遠征中`;
+          memberIds.push(s.id);
+        }
+
+        world.invasionMissions.push({
+          id: missionId,
+          nationId: nation.id,
+          nationName: nation.name,
+          memberIds,
+          durationDays: params.durationDays,
+          elapsedDays: 0,
+          carriedFood: params.foodCost,
+          reserveFood: params.reserveFood,
+          foodPerDay: params.foodPerDay,
+          lootGold: 0,
+          lootFood: 0,
+          startX: startPt.x,
+          startZ: startPt.z,
+          targetX: targetPt.x,
+          targetZ: targetPt.z,
+          state: 'MARCHING' // MARCHING -> RAIDING -> RETURNING
+        });
+        this.recomputeAllCitizensSatisfaction();
+        if (this.ui?.onDiplomacyChanged) this.ui.onDiplomacyChanged();
+        return { ok: true, missionId, count: memberIds.length, nationName: nation.name, durationDays: params.durationDays };
+      }
+
+      markForeignNationDefeated(loser, byPlayer = false) {
+        const world = this.world;
+        if (!loser) return;
+        loser.defeated = true;
+        loser.discovered = false;
+        loser.reachable = false;
+        loser.fogReachable = false;
+        loser.tradeActive = false;
+        loser.allied = false;
+        loser.militaryAllied = false;
+        loser.hostile = false;
+        loser.wars = [];
+        loser.allies = [];
+        for (const n of (world.foreignSettlements || [])) {
+          n.wars = (n.wars || []).filter((id) => id !== loser.id);
+          n.allies = (n.allies || []).filter((id) => id !== loser.id);
+        }
+        // Clear any leftover territory ownership bit belonging to defeated nation
+        const loseBit = this.getNationBitById(loser.id);
+        if (loseBit && world.territoryOwners) {
+          for (let i = 0; i < world.territoryOwners.length; i++) {
+            if ((world.territoryOwners[i] & loseBit) !== 0) {
+              world.territoryOwners[i] &= ~loseBit;
+            }
+          }
+        }
+        // Remove any lingering envoys/expeditions of the defeated nation
+        if (world.foreignEnvoys) {
+          world.foreignEnvoys = world.foreignEnvoys.filter((e) => e.nationId !== loser.id);
+        }
+        if (world.foreignExpeditions) {
+          world.foreignExpeditions = world.foreignExpeditions.filter((ex) => ex.attackerId !== loser.id);
+        }
+        // Recall player diplomacy, spy & invasion missions targeting loser
+        for (const m of (world.diplomacy?.missions || [])) {
+          if (m.nationId === loser.id && m.state !== 'RETURNING' && m.state !== 'DONE') {
+            m.state = 'RETURNING';
+          }
+        }
+        for (const sm of (world.spyMissions || [])) {
+          if (sm.nationId === loser.id && sm.state === 'INFILTRATING') {
+            sm.state = 'RETREATING';
+          }
+        }
+        if (!byPlayer) {
+          for (const im of (world.invasionMissions || [])) {
+            if (im.nationId === loser.id && im.state !== 'RETURNING') im.state = 'RETURNING';
+          }
+        }
+        // Stop market exports targeting loser
+        for (const b of (world.buildings || [])) {
+          if (!b.isForeign && b.marketExport && b.marketExport.partnerNationId === loser.id) {
+            b.marketExport.active = false;
+          }
+        }
+        world.territoryDirty = true;
+        world.territoryBordersDirty = true;
+        world._nameplatesDirty = true;
+        if (this.ui?.onDiplomacyChanged) this.ui.onDiplomacyChanged();
+      }
+
+      updateInvasionMissions(simDt, gameDaysDelta) {
+        const world = this.world;
+        const missions = world.invasionMissions || [];
+        if (missions.length === 0) return;
+        const capAnchor = world.capitalPos || world.campAnchor || { x: 250, z: 250 };
+
+        for (let mi = missions.length - 1; mi >= 0; mi--) {
+          const m = missions[mi];
+          const members = [];
+          for (const sid of (m.memberIds || [])) {
+            const s = world.citizens.find((c) => c.id === sid && !c.isForeign && !c.incapacitated && (c.hp === undefined || c.hp > 0));
+            if (s) members.push(s);
+          }
+          if (members.length === 0) {
+            for (const sid of (m.memberIds || [])) {
+              const s = world.citizens.find((c) => c.id === sid);
+              if (s) delete s.invasionMissionId;
+            }
+            this.ui?.showNotice?.(`【侵略失敗】${m.nationName}への遠征軍#${m.id}が行動不能となりました`);
+            missions.splice(mi, 1);
+            continue;
+          }
+
+          m.elapsedDays = (m.elapsedDays || 0) + (gameDaysDelta || 0);
+          m.carriedFood = Math.max(0, (m.carriedFood || 0) - members.length * 2.5 * (gameDaysDelta || 0));
+          const targetNation = world.foreignSettlements.find((s) => s.id === m.nationId);
+
+          if (m.state !== 'RETURNING') {
+            if (!targetNation || targetNation.defeated || m.elapsedDays >= m.durationDays || m.carriedFood <= (m.reserveFood || 5)) {
+              m.state = 'RETURNING';
+              for (const s of members) {
+                s.path = [];
+                s.pathGoalKey = '';
+                s.combatState = 'PATROL';
+                s.destLabel = `${m.nationName} 遠征より帰還中`;
+              }
+            }
+          }
+
+          if (m.state === 'MARCHING' || m.state === 'RAIDING') {
+            // Find nearest active building of targetNation
+            let targetBldg = null;
+            let bestBldgDist = Infinity;
+            const lead = members[0];
+            for (const b of (world.buildings || [])) {
+              if (!b.isForeign || b.nationId !== m.nationId || b.state === 'DEMOLISHED') continue;
+              const d = Math.hypot((b.gx + b.w * 0.5) - lead.x, (b.gz + b.h * 0.5) - lead.z);
+              if (d < bestBldgDist) { bestBldgDist = d; targetBldg = b; }
+            }
+            if (!targetBldg && targetNation && !targetNation.defeated) {
+              this.markForeignNationDefeated(targetNation, true);
+              this.ui?.showNotice?.(`【侵略勝利】${targetNation.name}の拠点を制圧し、国家を滅亡させました！`);
+              m.state = 'RETURNING';
+              continue;
+            }
+            const approach = targetBldg
+              ? this.getBuildingPerimeterApproach(targetBldg, lead.x, lead.z)
+              : { x: m.targetX, z: m.targetZ };
+
+            for (const s of members) {
+              s.insideHome = false;
+              s._homelessSleeping = false;
+              this.revealFogCircle(s.x, s.z, 10);
+
+              // Check nearby hostile foreign defenders within 7 tiles
+              let foe = null;
+              let foeDist = 7.0;
+              for (const other of world.citizens) {
+                if (!other.isForeign || other.nationId !== m.nationId || other.incapacitated || other.hp <= 0) continue;
+                const d = Math.hypot(other.x - s.x, other.z - s.z);
+                if (d < foeDist) { foeDist = d; foe = other; }
+              }
+              const eff = getSoldierEffectiveStats(s);
+              const atkRange = eff.w.range || 1.6;
+              if (foe) {
+                s.combatState = 'COMBAT';
+                s.destLabel = `${m.nationName}兵と交戦中`;
+                s.gazeFocusPos = { x: foe.x, z: foe.z };
+                if (foeDist <= atkRange + 0.5) {
+                  s.yaw = Math.atan2(foe.x - s.x, foe.z - s.z);
+                  if ((s._attackCooldown || 0) <= 0) {
+                    const dmg = Math.max(4, (eff.atk || 12) + Math.floor(Math.random() * 4));
+                    foe.hp = Math.max(0, (foe.hp ?? 60) - dmg);
+                    s.attackAnimTimer = 0.35;
+                    s._attackCooldown = eff.w.id === 'short_bow' || eff.w.id === 'long_bow' ? 2.0 : 1.0;
+                    if (foe.hp <= 0) {
+                      foe.incapacitated = true;
+                      foe.destLabel = '負傷・行動不能';
+                      m.lootGold = (m.lootGold || 0) + 8;
+                    }
+                  }
+                } else {
+                  this.moveAlongCachedPath(s, foe.x, foe.z, simDt, 1.45);
+                }
+                continue;
+              }
+
+              // Attack enemy building when in RAIDING or within 4 tiles of targetBldg
+              if (targetBldg) {
+                const bx = targetBldg.gx + targetBldg.w * 0.5;
+                const bz = targetBldg.gz + targetBldg.h * 0.5;
+                const bEdgeDist = Math.max(0, Math.hypot(bx - s.x, bz - s.z) - Math.max(targetBldg.w, targetBldg.h) * 0.5);
+                if (bEdgeDist <= 3.6) {
+                  m.state = 'RAIDING';
+                  s.combatState = 'COMBAT';
+                  s.destLabel = `${m.nationName}施設を攻撃中`;
+                  s.yaw = Math.atan2(bx - s.x, bz - s.z);
+                  if ((s._attackCooldown || 0) <= 0) {
+                    const bDmg = Math.max(8, (eff.atk || 12) + 4);
+                    targetBldg.hp = Math.max(0, (targetBldg.hp ?? 100) - bDmg);
+                    s.attackAnimTimer = 0.38;
+                    s._attackCooldown = 1.1;
+                    if (targetBldg.hp <= 0) {
+                      targetBldg.state = 'DEMOLISHED';
+                      for (let dz = 0; dz < targetBldg.h; dz++) {
+                        for (let dx = 0; dx < targetBldg.w; dx++) {
+                          const gi = (targetBldg.gz + dz) * MAP_SIZE + (targetBldg.gx + dx);
+                          if (world.buildingGrid[gi] === targetBldg.id) world.buildingGrid[gi] = -1;
+                        }
+                      }
+                      const stolenG = Math.min(targetNation ? Math.floor(targetNation.resources.gold * 0.35) : 40, 220);
+                      const stolenF = Math.min(targetNation ? Math.floor(targetNation.resources.food * 0.25) : 25, 160);
+                      if (targetNation) {
+                        targetNation.resources.gold = Math.max(0, targetNation.resources.gold - stolenG);
+                        targetNation.resources.food = Math.max(0, targetNation.resources.food - stolenF);
+                      }
+                      m.lootGold = (m.lootGold || 0) + Math.max(15, stolenG);
+                      m.lootFood = (m.lootFood || 0) + Math.max(10, stolenF);
+                      world.terrainDirty = true;
+                      world.territoryDirty = true;
+                      world._nameplatesDirty = true;
+
+                      // Check if nation lost all hubs (capital/kanga) or needs capital relocation
+                      if (targetNation) {
+                        const remHubs = (world.buildings || []).filter((hb) =>
+                          hb.isForeign && hb.nationId === targetNation.id && hb.state !== 'DEMOLISHED' && (hb.type === 'capital' || hb.type === 'kanga')
+                        );
+                        if (remHubs.length === 0) {
+                          this.markForeignNationDefeated(targetNation, true);
+                          this.ui?.showNotice?.(`【侵略勝利・国家滅亡】${targetNation.name}の本拠地を陥落させました！（戦利品: 銭+${m.lootGold}・兵糧+${m.lootFood}）`);
+                          m.state = 'RETURNING';
+                        } else if (targetBldg.type === 'capital') {
+                          const newCap = remHubs[0];
+                          newCap.type = 'capital';
+                          newCap.cityLabel = null;
+                          newCap._labelKey = '__force_refresh__';
+                          targetNation.capitalBuildingId = newCap.id;
+                          targetNation.cx = Math.floor(newCap.gx + newCap.w * 0.5);
+                          targetNation.cz = Math.floor(newCap.gz + newCap.h * 0.5);
+                          this.syncNationCities(targetNation);
+                          this.ui?.showNotice?.(`【皇城陥落】${targetNation.name}の皇城を破壊しました！敵は残存役所へ遷都`);
+                        } else {
+                          this.syncNationCities(targetNation);
+                          this.ui?.showNotice?.(`【施設破壊】${targetNation.name}の${BUILDINGS[targetBldg.type]?.name || '拠点'}を撃破（銭+${m.lootGold}）`);
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  s.combatState = 'PATROL';
+                  s.destLabel = `${m.nationName} へ進軍中`;
+                  this.moveAlongCachedPath(s, approach.x, approach.z, simDt, 1.38);
+                }
+              }
+            }
+          } else {
+            // RETURNING home
+            let returnedCount = 0;
+            for (const s of members) {
+              s.insideHome = false;
+              s.combatState = 'PATROL';
+              s.destLabel = '遠征より帰還中';
+              this.revealFogCircle(s.x, s.z, 8);
+              if (Math.hypot(capAnchor.x - s.x, capAnchor.z - s.z) < 5.5) {
+                returnedCount++;
+              } else {
+                this.moveAlongCachedPath(s, capAnchor.x, capAnchor.z, simDt, 1.45);
+              }
+            }
+            if (returnedCount >= members.length) {
+              const remFood = Math.floor(m.carriedFood || 0);
+              const lGold = Math.floor(m.lootGold || 0);
+              const lFood = Math.floor(m.lootFood || 0);
+              if (world.cheats?.infiniteGold) world.resources.gold = 999999;
+              else world.resources.gold += lGold;
+              world.resources.food = Math.min(world.resources.foodCap || 99999, world.resources.food + remFood + lFood);
+              if (lGold > 0) this.recordLedger('gold', 'militaryIn', lGold);
+              if (lFood > 0) this.recordLedger('food', 'militaryIn', lFood);
+              for (const sid of (m.memberIds || [])) {
+                const s = world.citizens.find((c) => c.id === sid);
+                if (s) {
+                  delete s.invasionMissionId;
+                  s.state = 'IDLE';
+                  s.combatState = 'PATROL';
+                  s.path = [];
+                  s.pathGoalKey = '';
+                  s.destLabel = '遠征帰還';
+                }
+              }
+              this.ui?.showNotice?.(`【遠征帰還】${m.nationName}遠征軍#${m.id}が帰還しました（戦利品 銭+${lGold}・返還/奪取兵糧+${remFood + lFood}石）`);
+              if (this.audio?.playComplete) this.audio.playComplete();
+              missions.splice(mi, 1);
+            }
+          }
+        }
+      }
+
       isPointInVisionCone(ox, oz, yaw, targetX, targetZ, radius = 10, halfAngleRad = (30 * Math.PI) / 180) {
         const dx = targetX - ox;
         const dz = targetZ - oz;
@@ -8061,9 +8511,18 @@
 
         for (let i = missions.length - 1; i >= 0; i--) {
           const m = missions[i];
-          const nation = world.foreignSettlements.find((s) => s.id === m.nationId);
-          const members = m.memberIds.map((id) => world.citizens.find((c) => c.id === id)).filter(Boolean);
+          const nation = world.foreignSettlements.find((s) => s.id === m.nationId && !s.defeated);
+          const members = m.memberIds.map((id) => world.citizens.find((c) => c.id === id && !c.incapacitated)).filter(Boolean);
           if (!nation || members.length === 0) {
+            for (const id of (m.memberIds || [])) {
+              const c = world.citizens.find((x) => x.id === id);
+              if (c) {
+                delete c.spyMissionId;
+                c.path = [];
+                c.pathGoalKey = '';
+                c.destLabel = '帰還完了';
+              }
+            }
             missions.splice(i, 1);
             continue;
           }
@@ -8071,11 +8530,19 @@
           if (m.state === 'INFILTRATING') {
             const tx = nation.cx + 0.5, tz = nation.cz + 0.5;
             let detected = false;
-            const foreignSoldiers = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id && c.prof === 'soldier');
+            const foreignSoldiers = world.citizens.filter((c) => c.isForeign && c.nationId === nation.id && c.prof === 'soldier' && !c.incapacitated);
             const foreignWatchtowers = world.buildings.filter((b) => b.isForeign && b.nationId === nation.id && b.type === 'yagura' && b.state === 'ACTIVE');
 
             for (const sp of members) {
-              this.moveCitizenToward(sp, tx, tz, simDt * 1.1);
+              sp.insideHome = false;
+              sp._homelessSleeping = false;
+              sp.destLabel = `${nation.name} へ潜伏移動中`;
+              const gKey = `spy_go_${m.id}_${Math.floor(tx)}_${Math.floor(tz)}`;
+              if (!sp.path || sp.path.length === 0 || sp.pathGoalKey !== gKey) {
+                sp.pathGoalKey = gKey;
+                sp.path = this.findGlobalLongPath(sp.x, sp.z, tx, tz, 90000) || [];
+              }
+              this.moveAlongCachedPath(sp, tx, tz, simDt, 1.15);
               // Check foreign soldier 60° / 10-tile vision cone
               for (const fs of foreignSoldiers) {
                 const fsYaw = (fs.facingYaw ?? 0) + (fs.headYaw ?? 0);
@@ -8103,6 +8570,8 @@
               for (const sp of members) {
                 sp.destLabel = `${nation.name} から撤退中`;
                 sp.alertBubbleTimer = 2.0;
+                sp.path = this.findGlobalLongPath(sp.x, sp.z, anchor.x, anchor.z, 90000) || [];
+                sp.pathGoalKey = `spy_ret_${m.id}`;
               }
               if (this.ui) this.ui.showNotice(`${nation.name} で潜伏部隊が発見！撤退開始（関係 -10）`);
               continue;
@@ -8126,18 +8595,29 @@
               m.state = 'RETREATING';
               for (const sp of members) {
                 sp.destLabel = `${nation.name} 調査完了・帰還中`;
+                sp.path = this.findGlobalLongPath(sp.x, sp.z, anchor.x, anchor.z, 90000) || [];
+                sp.pathGoalKey = `spy_ret_${m.id}`;
               }
               if (this.ui) this.ui.showNotice(`${nation.name} の諜報情報を取得しました（${dateLabel} 時点）`);
             }
           } else if (m.state === 'RETREATING') {
             let allHome = true;
             for (const sp of members) {
-              this.moveCitizenToward(sp, anchor.x, anchor.z, simDt * 1.25);
+              sp.insideHome = false;
+              sp._homelessSleeping = false;
+              const gKey = `spy_ret_${m.id}`;
+              if (!sp.path || sp.path.length === 0 || sp.pathGoalKey !== gKey) {
+                sp.pathGoalKey = gKey;
+                sp.path = this.findGlobalLongPath(sp.x, sp.z, anchor.x, anchor.z, 90000) || [];
+              }
+              this.moveAlongCachedPath(sp, anchor.x, anchor.z, simDt, 1.25);
               if (Math.hypot(sp.x - anchor.x, sp.z - anchor.z) > 6.0) allHome = false;
             }
             if (allHome) {
               for (const sp of members) {
                 delete sp.spyMissionId;
+                sp.path = [];
+                sp.pathGoalKey = '';
                 sp.destLabel = '待機';
               }
               missions.splice(i, 1);
@@ -8214,7 +8694,7 @@
       }
 
       revealNationSurroundings(nation, radius = 10, notify = true) {
-        if (!nation) return;
+        if (!nation || nation.defeated) return;
         const wasDiscovered = nation.discovered;
         this.revealFogCircle(nation.cx + 0.5, nation.cz + 0.5, radius);
         nation.discovered = true;
@@ -8231,6 +8711,12 @@
         let discoveryChanged = false;
 
         for (const s of world.foreignSettlements) {
+          if (s.defeated) {
+            if (s.discovered) { s.discovered = false; discoveryChanged = true; }
+            s.reachable = false;
+            s.fogReachable = false;
+            continue;
+          }
           if (!s.discovered) {
             let spotted = false;
             for (let dz = -5; dz <= 5 && !spotted; dz += 2) {
@@ -8298,9 +8784,10 @@
         }
 
         for (const s of world.foreignSettlements) {
+          if (s.defeated) { s.fogReachable = false; continue; }
           const fCap = world.buildings[s.capitalBuildingId];
           let isFogReach = false;
-          if (s.discovered && s.reachable && fCap) {
+          if (s.discovered && s.reachable && fCap && fCap.state !== 'DEMOLISHED') {
             for (let dz = -2; dz <= fCap.h + 1 && !isFogReach; dz++) {
               for (let dx = -2; dx <= fCap.w + 1 && !isFogReach; dx++) {
                 const tx = fCap.gx + dx, tz = fCap.gz + dz;
@@ -8347,14 +8834,15 @@
         return false;
       }
 
-      // Fast 500x500 Min-Heap Global A* for Envoy Marches & Trade Caravans
-      findGlobalLongPath(sx, sz, tx, tz, maxNodes = 36000) {
+      // Fast 500x500 Min-Heap Global A* for Envoy Marches, Scouts, Spies, Rescue & Invasion Expeditions
+      findGlobalLongPath(sx, sz, tx, tz, maxNodes = 90000) {
+        const clampedMax = Math.max(maxNodes, 90000);
         const startPos = this.isWalkableLandTile(Math.floor(sx), Math.floor(sz))
           ? { x: Math.floor(sx), z: Math.floor(sz) }
-          : (() => { const p = findNearestPassableLand(this.world, sx, sz, 10); return { x: Math.floor(p.x), z: Math.floor(p.z) }; })();
+          : (() => { const p = findNearestPassableLand(this.world, sx, sz, 12); return { x: Math.floor(p.x), z: Math.floor(p.z) }; })();
         const goalPos = this.isWalkableLandTile(Math.floor(tx), Math.floor(tz))
           ? { x: Math.floor(tx), z: Math.floor(tz) }
-          : (() => { const p = findNearestPassableLand(this.world, tx, tz, 10); return { x: Math.floor(p.x), z: Math.floor(p.z) }; })();
+          : (() => { const p = findNearestPassableLand(this.world, tx, tz, 12); return { x: Math.floor(p.x), z: Math.floor(p.z) }; })();
 
         const startIdx = startPos.z * MAP_SIZE + startPos.x;
         const goalIdx = goalPos.z * MAP_SIZE + goalPos.x;
@@ -8368,7 +8856,8 @@
         state.fill(0);
 
         gArr[startIdx] = 0;
-        fArr[startIdx] = Math.hypot(goalPos.x - startPos.x, goalPos.z - startPos.z);
+        const initDist = Math.hypot(goalPos.x - startPos.x, goalPos.z - startPos.z);
+        fArr[startIdx] = initDist * 1.15;
         parent[startIdx] = -1;
         state[startIdx] = 1;
 
@@ -8405,7 +8894,7 @@
 
         heapPush(startIdx);
         let bestClosest = startIdx;
-        let bestClosestDist = fArr[startIdx];
+        let bestClosestDist = initDist;
         let expanded = 0;
 
         const dirs = [
@@ -8413,7 +8902,7 @@
           [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]
         ];
 
-        while (heapLen > 0 && expanded < maxNodes) {
+        while (heapLen > 0 && expanded < clampedMax) {
           const cur = heapPop();
           if (state[cur] === 2) continue;
           state[cur] = 2;
@@ -8454,7 +8943,8 @@
             if (state[nIdx] === 0 || tentativeG < gArr[nIdx]) {
               parent[nIdx] = cur;
               gArr[nIdx] = tentativeG;
-              fArr[nIdx] = tentativeG + Math.hypot(goalPos.x - nx, goalPos.z - nz) * 1.02;
+              const hRem = Math.hypot(goalPos.x - nx, goalPos.z - nz);
+              fArr[nIdx] = tentativeG + hRem * (hRem > 45 ? 1.18 : 1.04);
               state[nIdx] = 1;
               heapPush(nIdx);
             }
@@ -8464,23 +8954,30 @@
         const raw = [];
         let trace = bestClosest;
         let safety = 0;
-        while (trace !== -1 && trace !== startIdx && safety++ < 4000) {
+        while (trace !== -1 && trace !== startIdx && safety++ < 6000) {
           const rx = trace % MAP_SIZE;
           const rz = (trace - rx) / MAP_SIZE;
           raw.push({ x: rx + 0.5, z: rz + 0.5 });
           trace = parent[trace];
         }
         raw.reverse();
-        if (raw.length === 0) return [{ x: tx, z: tz }];
+        if (raw.length === 0) return [{ x: goalPos.x + 0.5, z: goalPos.z + 0.5 }];
 
-        // Thin out collinear tiles slightly while keeping corners intact
-        const out = [];
-        for (let i = 0; i < raw.length; i++) {
-          if (i === 0 || i === raw.length - 1 || i % 2 === 0) {
-            out.push(raw[i]);
+        // Preserve every corner/direction inflection while merging straight collinear segments
+        const out = [raw[0]];
+        let run = 0;
+        for (let i = 1; i < raw.length - 1; i++) {
+          const prev = raw[i - 1], cur = raw[i], next = raw[i + 1];
+          const dx1 = Math.sign(cur.x - prev.x), dz1 = Math.sign(cur.z - prev.z);
+          const dx2 = Math.sign(next.x - cur.x), dz2 = Math.sign(next.z - cur.z);
+          if (dx1 !== dx2 || dz1 !== dz2 || run >= 2) {
+            out.push(cur);
+            run = 0;
+          } else {
+            run++;
           }
         }
-        out[out.length - 1] = { x: goalPos.x + 0.5, z: goalPos.z + 0.5 };
+        out.push({ x: goalPos.x + 0.5, z: goalPos.z + 0.5 });
         return out;
       }
 
@@ -8537,7 +9034,7 @@
             const sl = world.slope ? world.slope[idx] : 0;
             const tileH = world.height[idx];
 
-            if (bType === BIOME.WATER) {
+            if (bType === BIOME.WATER && buildingId !== 'road') {
               return { ok: false, reason: '海域・河川の上には建設できません' };
             }
             if (buildingId !== 'road') {
@@ -8577,7 +9074,7 @@
             }
             const inf = world.infra[idx];
             if (buildingId === 'road' && inf !== 0) {
-              return { ok: false, reason: inf === 1 ? '既に道があります' : '城壁の上には道を敷けません' };
+              return { ok: false, reason: inf === 1 ? '既に道があります' : inf === 3 ? '既に橋があります' : '城壁の上には道を敷けません' };
             }
             if (buildingId === 'wall' && inf !== 0) {
               return { ok: false, reason: inf === 2 ? '既に城壁があります' : '道の上には城壁を築けません' };
@@ -8716,6 +9213,120 @@
         return { ok: true, fee, building: b };
       }
 
+      getRoadBatchBreakdown(tiles) {
+        const world = this.world;
+        let landCount = 0;
+        let waterCount = 0;
+        const landCostUnit = BUILDINGS.road.cost;
+        const bridgeCostUnit = BUILDINGS.bridge ? BUILDINGS.bridge.cost : 20;
+        for (const t of (tiles || [])) {
+          const idx = t.gz * MAP_SIZE + t.gx;
+          if (world.biome[idx] === BIOME.WATER) waterCount++;
+          else landCount++;
+        }
+        return {
+          landCount,
+          waterCount,
+          totalCount: landCount + waterCount,
+          totalCost: landCount * landCostUnit + waterCount * bridgeCostUnit
+        };
+      }
+
+      createAutoBridgesForWaterTiles(waterTiles) {
+        const world = this.world;
+        if (!waterTiles || waterTiles.length === 0) return 0;
+        if (!world.bridges) world.bridges = [];
+        const waterSet = new Map();
+        for (const t of waterTiles) {
+          const idx = t.gz * MAP_SIZE + t.gx;
+          if (world.biome[idx] === BIOME.WATER && world.infra[idx] === 0 && world.buildingGrid[idx] === -1) {
+            waterSet.set(`${t.gx},${t.gz}`, { gx: t.gx, gz: t.gz });
+          }
+        }
+        if (waterSet.size === 0) return 0;
+
+        let createdBridges = 0;
+        const remaining = new Map(waterSet);
+        while (remaining.size > 0) {
+          const first = remaining.values().next().value;
+          // Measure maximal X-run vs Z-run passing through first tile
+          let minX = first.gx, maxX = first.gx;
+          while (remaining.has(`${minX - 1},${first.gz}`)) minX--;
+          while (remaining.has(`${maxX + 1},${first.gz}`)) maxX++;
+          const xLen = maxX - minX + 1;
+
+          let minZ = first.gz, maxZ = first.gz;
+          while (remaining.has(`${first.gx},${minZ - 1}`)) minZ--;
+          while (remaining.has(`${first.gx},${maxZ + 1}`)) maxZ++;
+          const zLen = maxZ - minZ + 1;
+
+          const axis = xLen >= zLen ? 'x' : 'z';
+          const startLong = axis === 'x' ? minX : minZ;
+          const endLong = axis === 'x' ? maxX : maxZ;
+          const perp0 = axis === 'x' ? first.gz : first.gx;
+          // Detect adjacent parallel width up to 3 lanes for wider road widths
+          let width = 1;
+          while (width < 3) {
+            let fullLane = true;
+            for (let lp = startLong; lp <= endLong; lp++) {
+              const gx = axis === 'x' ? lp : perp0 + width;
+              const gz = axis === 'x' ? perp0 + width : lp;
+              if (!remaining.has(`${gx},${gz}`)) { fullLane = false; break; }
+            }
+            if (!fullLane) break;
+            width++;
+          }
+
+          const runTiles = [];
+          let maxWaterH = SEA_LEVEL;
+          let minAdjLandH = 999;
+          for (let lp = startLong; lp <= endLong; lp++) {
+            for (let lane = 0; lane < width; lane++) {
+              const gx = axis === 'x' ? lp : perp0 + lane;
+              const gz = axis === 'x' ? perp0 + lane : lp;
+              remaining.delete(`${gx},${gz}`);
+              const idx = gz * MAP_SIZE + gx;
+              const wh = world.waterHeight && world.waterHeight[idx] > SEA_LEVEL ? world.waterHeight[idx] : SEA_LEVEL;
+              if (wh > maxWaterH) maxWaterH = wh;
+              for (const [nx, nz] of [[gx - 1, gz], [gx + 1, gz], [gx, gz - 1], [gx, gz + 1]]) {
+                if (nx >= 0 && nz >= 0 && nx < MAP_SIZE && nz < MAP_SIZE) {
+                  const ni = nz * MAP_SIZE + nx;
+                  if (world.biome[ni] !== BIOME.WATER && world.height[ni] >= SEA_LEVEL) {
+                    if (world.height[ni] < minAdjLandH) minAdjLandH = world.height[ni];
+                  }
+                }
+              }
+              runTiles.push({ gx, gz });
+            }
+          }
+          const deckElev = (minAdjLandH < 900 && minAdjLandH >= maxWaterH && (minAdjLandH - maxWaterH) <= 0.6)
+            ? minAdjLandH
+            : maxWaterH;
+          const bridgeId = world.nextBridgeId = (world.nextBridgeId || 1) + 1;
+          world.bridges.push({
+            id: bridgeId,
+            axis,
+            width,
+            length: endLong - startLong + 1,
+            startX: axis === 'x' ? startLong : perp0,
+            startZ: axis === 'x' ? perp0 : startLong,
+            endX: axis === 'x' ? endLong : perp0,
+            endZ: axis === 'x' ? perp0 : endLong,
+            deckElev,
+            tiles: runTiles
+          });
+          for (const t of runTiles) {
+            const idx = t.gz * MAP_SIZE + t.gx;
+            world.infra[idx] = 3;
+            if (world.bridgeElev) world.bridgeElev[idx] = deckElev;
+            this.revealFogCircle(t.gx + 0.5, t.gz + 0.5, 4);
+          }
+          createdBridges++;
+        }
+        this.rebuildBridgeElev();
+        return createdBridges;
+      }
+
       placeRoadsBatch(tiles) {
         if (!tiles || tiles.length === 0) return { ok: false, reason: '敷設候補がありません' };
         if (!this.hasActiveCapital()) {
@@ -8728,7 +9339,8 @@
           }
         }
         if (validTiles.length === 0) return { ok: false, reason: '敷設可能な候補がありません' };
-        const totalCost = validTiles.length * BUILDINGS.road.cost;
+        const bd = this.getRoadBatchBreakdown(validTiles);
+        const totalCost = bd.totalCost;
         if (!(this.world.cheats && this.world.cheats.infiniteGold) && this.world.resources.gold < totalCost) {
           return { ok: false, reason: `銭が不足しています（必要: ${totalCost}）` };
         }
@@ -8738,14 +9350,35 @@
           this.world.resources.gold -= totalCost;
         }
         this.recordLedger('gold', 'otherOut', totalCost);
+        const landTiles = [];
+        const waterTiles = [];
         for (const t of validTiles) {
           const idx = t.gz * MAP_SIZE + t.gx;
-          this.world.infra[idx] = 1;
-          if (this.world.biome[idx] === BIOME.FOREST) this.world.biome[idx] = BIOME.PLAINS;
+          if (this.world.biome[idx] === BIOME.WATER) {
+            waterTiles.push(t);
+          } else {
+            landTiles.push(t);
+            this.world.infra[idx] = 1;
+            if (this.world.biome[idx] === BIOME.FOREST) this.world.biome[idx] = BIOME.PLAINS;
+          }
         }
+        let bridgeSegments = 0;
+        if (waterTiles.length > 0) {
+          bridgeSegments = this.createAutoBridgesForWaterTiles(waterTiles);
+          this.computeLandReachability();
+          this.computeFogDiscoveriesAndReachability();
+        }
+        this.world.terrainDirty = true;
         this.audio.playBuild();
         if (this.ui?.markUnsaved) this.ui.markUnsaved();
-        return { ok: true, count: validTiles.length, cost: totalCost };
+        return {
+          ok: true,
+          count: validTiles.length,
+          landCount: landTiles.length,
+          waterCount: waterTiles.length,
+          bridgeSegments,
+          cost: totalCost
+        };
       }
 
       rebuildBridgeElev() {
@@ -9606,7 +10239,7 @@
         const hasOngoingDanger = (world.bandits && world.bandits.length > 0) || (world.revoltGroups && world.revoltGroups.length > 0);
         const daysSinceIncident = world.time.totalDays - (world.lastDomesticIncidentDay ?? -10);
 
-        const discoveredNations = world.foreignSettlements.filter((s) => s.discovered);
+        const discoveredNations = world.foreignSettlements.filter((s) => s.discovered && !s.defeated);
         let diploScore = 1; // No.31: stricter baseline (was 2)
         if (discoveredNations.length > 0) {
           let relSum = 0;
@@ -10050,7 +10683,7 @@
             let targetSol = null;
             let bestSolD = 4.5;
             for (const c of world.citizens) {
-              if (!c.isForeign && c.prof === 'soldier' && !c.missionId && c.combat) {
+              if (!c.isForeign && !c.incapacitated && c.prof === 'soldier' && !c.missionId && c.combat) {
                 const d = Math.hypot(c.x - r.x, c.z - r.z);
                 if (d < bestSolD) {
                   bestSolD = d;
@@ -10167,7 +10800,7 @@
 
       getAvailableScoutSoldiers() {
         return this.world.citizens.filter(
-          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.spyMissionId === undefined && (!c.scoutMissionId || c.scoutMissionId === -1) && c.hp > 0
+          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.spyMissionId === undefined && !c.invasionMissionId && (!c.scoutMissionId || c.scoutMissionId === -1) && !c.incapacitated && c.hp > 0
         );
       }
 
@@ -10659,7 +11292,7 @@
 
         // Periodic diplomatic envoys from trade / allied / military-allied reachable nations
         for (const s of world.foreignSettlements) {
-          if (!s.reachable || !(s.tradeActive || s.allied || s.militaryAllied)) continue;
+          if (s.defeated || !s.reachable || !(s.tradeActive || s.allied || s.militaryAllied)) continue;
           if (world.time.totalDays >= s.nextEnvoyDay) {
             s.nextEnvoyDay = world.time.totalDays + 5 + Math.floor(Math.random() * 4);
             const activeCount = world.foreignEnvoys.filter((e) => e.nationId === s.id).length;
@@ -10693,7 +11326,7 @@
           this.revealFogCircle(e.x, e.z, 6);
           if (e.state === 'TO_PLAYER') {
             if (Math.hypot(e.targetX - e.x, e.targetZ - e.z) < 2.5) {
-              const nation = world.foreignSettlements.find((s) => s.id === e.nationId);
+              const nation = world.foreignSettlements.find((s) => s.id === e.nationId && !s.defeated);
               if (e.envoyKind === 'trade_suspend' && nation) {
                 // No.32: Trade suspension notice envoy triggers dedicated diplomatic event
                 world.pendingTradeSuspension = { nationId: nation.id, nationName: nation.name };
@@ -10709,7 +11342,7 @@
                   world.banditHintShared = true;
                   this.ui.showNotice(`【友好使節・密報】${nation.name}の使節：「近日中に賊の一団が貴領へ迫る兆しがあります！」`);
                 } else {
-                  const unknown = world.foreignSettlements.filter((n) => !n.discovered);
+                  const unknown = world.foreignSettlements.filter((n) => !n.discovered && !n.defeated);
                   if (unknown.length > 0 && Math.random() < 0.45) {
                     const pick = unknown[Math.floor(Math.random() * unknown.length)];
                     this.revealNationSurroundings(pick, 7, true);
@@ -11001,20 +11634,33 @@
         let cx = Math.floor(x0), cz = Math.floor(z0);
         const tx = Math.floor(x1), tz = Math.floor(z1);
         let placed = 0;
+        const waterSteps = [];
         for (let step = 0; step < maxTiles * 2 && (cx !== tx || cz !== tz); step++) {
           const dx = tx - cx, dz = tz - cz;
           if (Math.abs(dx) >= Math.abs(dz)) cx += Math.sign(dx);
           else cz += Math.sign(dz);
           if (cx < 3 || cz < 3 || cx >= MAP_SIZE - 3 || cz >= MAP_SIZE - 3) break;
           const idx = cz * MAP_SIZE + cx;
-          if (world.biome[idx] === BIOME.WATER || world.biome[idx] === BIOME.MOUNTAIN) continue;
+          if (world.biome[idx] === BIOME.MOUNTAIN) continue;
           if (world.buildingGrid[idx] !== -1) continue;
+          if (world.biome[idx] === BIOME.WATER) {
+            if (world.infra[idx] === 0 && waterSteps.length < 18) {
+              waterSteps.push({ gx: cx, gz: cz });
+              placed++;
+              if (placed >= maxTiles) break;
+            }
+            continue;
+          }
           if (world.infra[idx] === 0 && world.buildable[idx] === 1) {
             world.infra[idx] = 1;
             if (world.biome[idx] === BIOME.FOREST) world.biome[idx] = BIOME.PLAINS;
             placed++;
             if (placed >= maxTiles) break;
           }
+        }
+        if (waterSteps.length > 0) {
+          this.createAutoBridgesForWaterTiles(waterSteps);
+          this.computeLandReachability();
         }
         if (placed > 0) world.terrainDirty = true;
         return placed;
@@ -11251,7 +11897,30 @@
           city.wallPlanned = true;
         }
 
-        // Incrementally construct 3 wall tiles per day (auto-converting road crossings into gates!)
+        // Incrementally construct 3 wall tiles per day (only convert genuine perpendicular road crossings into gates)
+        const hasPerpRoadCrossing = (gx, gz, horiz) => {
+          if (horiz) {
+            const nIdx = (gz - 1) * MAP_SIZE + gx;
+            const sIdx = (gz + 1) * MAP_SIZE + gx;
+            const nRoad = gz > 1 && world.infra[nIdx] === 1;
+            const sRoad = gz < MAP_SIZE - 2 && world.infra[sIdx] === 1;
+            const nPass = gz > 1 && world.buildable[nIdx] === 1 && world.buildingGrid[nIdx] === -1;
+            const sPass = gz < MAP_SIZE - 2 && world.buildable[sIdx] === 1 && world.buildingGrid[sIdx] === -1;
+            return (nRoad && sRoad) || (nRoad && sPass) || (sRoad && nPass);
+          } else {
+            const wIdx = gz * MAP_SIZE + (gx - 1);
+            const eIdx = gz * MAP_SIZE + (gx + 1);
+            const wRoad = gx > 1 && world.infra[wIdx] === 1;
+            const eRoad = gx < MAP_SIZE - 2 && world.infra[eIdx] === 1;
+            const wPass = gx > 1 && world.buildable[wIdx] === 1 && world.buildingGrid[wIdx] === -1;
+            const ePass = gx < MAP_SIZE - 2 && world.buildable[eIdx] === 1 && world.buildingGrid[eIdx] === -1;
+            return (wRoad && eRoad) || (wRoad && ePass) || (eRoad && wPass);
+          }
+        };
+        const hasNearbyGate = (gx, gz) => (world.buildings || []).some(
+          (b) => b.state !== 'DEMOLISHED' && (b.type === 'gate' || b.type === 'gate_s') && Math.hypot(b.gx - gx, b.gz - gz) <= 3.5
+        );
+
         let built = 0;
         const plan = city.wallPlan;
         while (city.wallProgressIdx < plan.length && built < 3) {
@@ -11264,7 +11933,16 @@
           if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) continue;
 
           if (world.infra[idx] === 1) {
-            // Road intersects perimeter -> automatically place a gate (large gate if flat 2-tile clear, else gate_s)
+            if (!hasPerpRoadCrossing(wx, wz, step.horiz) || hasNearbyGate(wx, wz)) {
+              // Parallel road edge or duplicate adjacent gate -> convert to clean stone wall if buildable
+              if (world.buildable[idx] === 1 && !hasNearbyGate(wx, wz)) {
+                world.infra[idx] = 2;
+                nation.resources.gold -= 10;
+                world.terrainDirty = true;
+                built++;
+              }
+              continue;
+            }
             const gRot = step.horiz ? 0 : 1;
             const gw = gRot === 0 ? 2 : 1;
             const gh = gRot === 0 ? 1 : 2;
@@ -11285,7 +11963,7 @@
               this.spawnForeignBuildingRecord(nation, 'gate', wx, wz, gh0, gRot, { state: 'ACTIVE' });
               nation.resources.gold -= 30;
               built++;
-            } else if (BUILDINGS.gate_s) {
+            } else if (BUILDINGS.gate_s && world.buildable[idx] === 1) {
               world.infra[idx] = 0;
               this.spawnForeignBuildingRecord(nation, 'gate_s', wx, wz, gh0, gRot, { state: 'ACTIVE' });
               nation.resources.gold -= 18;
@@ -11369,22 +12047,18 @@
           b.isForeign && b.nationId === loser.id && b.state !== 'DEMOLISHED' && (b.type === 'capital' || b.type === 'kanga')
         );
         if (remainingHubs.length === 0) {
-          loser.defeated = true;
-          loser.wars = [];
-          loser.allies = [];
-          for (const n of (world.foreignSettlements || [])) {
-            n.wars = (n.wars || []).filter((id) => id !== loser.id);
-            n.allies = (n.allies || []).filter((id) => id !== loser.id);
-          }
+          const wasAnyDiscovered = winner.discovered || loser.discovered;
+          this.markForeignNationDefeated(loser, false);
           // Annex any straggler buildings
           for (const b of (world.buildings || [])) {
             if (b.isForeign && b.nationId === loser.id && b.state !== 'DEMOLISHED') {
               b.nationId = winner.id;
               b.nationName = winner.name;
               b._labelKey = '__force_refresh__';
+              if (!winner.buildingIds.includes(b.id)) winner.buildingIds.push(b.id);
             }
           }
-          if (winner.discovered || loser.discovered) {
+          if (wasAnyDiscovered) {
             this.ui?.showNotice?.(`【国家滅亡・併合】${winner.name}が${loser.name}の最終拠点を陥落させ、全土を併合しました！`);
           }
         } else if (wasCapital) {
@@ -11530,13 +12204,14 @@
           const tz = targetB.gz + targetB.h * 0.5;
           const dx = tx - ex.x, dz = tz - ex.z;
           const dist = Math.hypot(dx, dz);
-          if (dist > 3.2) {
-            const speed = 1.65;
-            const step = Math.min(dist, speed * simDt);
-            ex.x += (dx / dist) * step;
-            ex.z += (dz / dist) * step;
-            ex.facingYaw = Math.atan2(dx, dz);
-            ex._isMoving = true;
+          if (dist > 3.6) {
+            ex.speed = ex.speed || 1.65;
+            const gKey = `fexp_${ex.id}_${Math.floor(tx)}_${Math.floor(tz)}`;
+            if (!ex.path || ex.path.length === 0 || ex.pathGoalKey !== gKey) {
+              ex.pathGoalKey = gKey;
+              ex.path = this.findGlobalLongPath(ex.x, ex.z, tx, tz, 90000) || [];
+            }
+            this.moveAlongCachedPath(ex, tx, tz, simDt, 1.0);
           } else {
             ex._isMoving = false;
             ex.attackTimer = (ex.attackTimer || 0) + simDt;
@@ -11921,6 +12596,7 @@
           this.updateBandits(simDt);
           this.updateScoutMissions(simDt, gameDaysDelta);
           this.updateSpyMissions(simDt);
+          this.updateInvasionMissions(simDt, gameDaysDelta);
           this.updateAbortCouriers(simDt);
           this.updateCitizens(simDt);
           this.updateNo33CitizenSystems(simDt, gameDaysDelta);
@@ -12332,7 +13008,7 @@
         const world = this.world;
         const actors = [];
         for (const c of world.citizens) {
-          if (!c.insideHome && c.hp > 0 && !c._onTowerId) actors.push(c);
+          if (!c.insideHome && c.hp > 0 && !c._onTowerId && !c._carriedByTeam) actors.push(c);
         }
         for (const bd of (world.bandits || [])) {
           if (bd.hp > 0) actors.push(bd);
@@ -12374,6 +13050,7 @@
                 const j = bucket[bi];
                 if (j <= i) continue;
                 const b = actors[j];
+                if (a.incapacitated && b.incapacitated) continue;
                 let ddx = b.x - a.x;
                 let ddz = b.z - a.z;
                 let dSq = ddx * ddx + ddz * ddz;
@@ -12386,12 +13063,16 @@
                 const d = Math.sqrt(dSq);
                 const push = Math.min(0.14, (minDist - d) * 0.5);
                 const nx = ddx / d, nz = ddz / d;
-                const ax = Math.max(1.2, Math.min(MAP_SIZE - 1.2, a.x - nx * push));
-                const az = Math.max(1.2, Math.min(MAP_SIZE - 1.2, a.z - nz * push));
-                const bx = Math.max(1.2, Math.min(MAP_SIZE - 1.2, b.x + nx * push));
-                const bz = Math.max(1.2, Math.min(MAP_SIZE - 1.2, b.z + nz * push));
-                if (this.isWalkableLandTile(Math.floor(ax), Math.floor(az))) { a.x = ax; a.z = az; }
-                if (this.isWalkableLandTile(Math.floor(bx), Math.floor(bz))) { b.x = bx; b.z = bz; }
+                if (!a.incapacitated) {
+                  const ax = Math.max(1.2, Math.min(MAP_SIZE - 1.2, a.x - nx * push));
+                  const az = Math.max(1.2, Math.min(MAP_SIZE - 1.2, a.z - nz * push));
+                  if (this.isWalkableLandTile(Math.floor(ax), Math.floor(az))) { a.x = ax; a.z = az; }
+                }
+                if (!b.incapacitated) {
+                  const bx = Math.max(1.2, Math.min(MAP_SIZE - 1.2, b.x + nx * push));
+                  const bz = Math.max(1.2, Math.min(MAP_SIZE - 1.2, b.z + nz * push));
+                  if (this.isWalkableLandTile(Math.floor(bx), Math.floor(bz))) { b.x = bx; b.z = bz; }
+                }
               }
             }
           }
@@ -12658,34 +13339,69 @@
           if (team.phase === 'TO_PATIENT') {
             c1.destLabel = `担架出動（${pat.name || '負傷者'}へ）`;
             c2.destLabel = `担架出動（${pat.name || '負傷者'}へ）`;
+            team.waitSec = (team.waitSec || 0) + simDt;
+            const slot1 = findNearestPassableLand(world, pat.x - 0.55, pat.z, 4);
+            const slot2 = findNearestPassableLand(world, pat.x + 0.55, pat.z, 4);
             const d1 = Math.hypot(pat.x - c1.x, pat.z - c1.z);
             const d2 = Math.hypot(pat.x - c2.x, pat.z - c2.z);
-            this.moveCitizenToward(c1, pat.x - 0.55, pat.z, simDt * 1.15 * craftBoost);
-            this.moveCitizenToward(c2, pat.x + 0.55, pat.z, simDt * 1.15 * craftBoost);
+            if (!c1.path || c1.path.length === 0) {
+              c1.path = this.findGlobalLongPath(c1.x, c1.z, slot1.x, slot1.z, 30000) || [];
+              c1.pathGoalKey = `med_${team.id}_1`;
+            }
+            if (!c2.path || c2.path.length === 0) {
+              c2.path = this.findGlobalLongPath(c2.x, c2.z, slot2.x, slot2.z, 30000) || [];
+              c2.pathGoalKey = `med_${team.id}_2`;
+            }
+            if (d1 > 1.35) this.moveAlongCachedPath(c1, slot1.x, slot1.z, simDt, 1.22 * craftBoost);
+            if (d2 > 1.35) this.moveAlongCachedPath(c2, slot2.x, slot2.z, simDt, 1.22 * craftBoost);
             team.x = (c1.x + c2.x) * 0.5;
             team.z = (c1.z + c2.z) * 0.5;
             team.yaw = Math.atan2(c2.x - c1.x, c2.z - c1.z);
-            if (d1 <= 1.8 && d2 <= 2.4) {
+            const bothReady = (d1 <= 2.2 && d2 <= 2.8) || (d2 <= 2.2 && d1 <= 2.8);
+            const oneCloseWait = Math.min(d1, d2) <= 2.4 && team.waitSec >= 6.0;
+            if (bothReady || oneCloseWait) {
               team.phase = 'CARRY_BACK';
+              team.x = pat.x;
+              team.z = pat.z;
+              team.path = [];
+              team.pathGoalKey = '';
+              team.speed = Math.min(c1.speed || 1.4, c2.speed || 1.4);
               pat._carriedByTeam = true;
+              c1.path = [];
+              c2.path = [];
               this.spawnFloatingText(pat.x, pat.z, '担架収容!', '#6bd498');
             }
           } else {
-            const app = this.getBuildingPerimeterApproach(clinic, c1.x, c1.z);
+            const app = this.getBuildingPerimeterApproach(clinic, team.x, team.z);
             c1.destLabel = `担架搬送中（${pat.name || '負傷者'}）`;
             c2.destLabel = `担架搬送中（${pat.name || '負傷者'}）`;
-            const dx = app.x - team.x, dz = app.z - team.z;
-            const dGoal = Math.hypot(dx, dz) || 1;
-            const moveStep = 1.05 * craftBoost * Math.min(0.25, simDt);
-            const dirX = dx / dGoal, dirZ = dz / dGoal;
-            team.yaw = Math.atan2(dirX, dirZ);
-            if (dGoal > 1.35) {
-              team.x += dirX * Math.min(moveStep, dGoal);
-              team.z += dirZ * Math.min(moveStep, dGoal);
-              // Keep both artisans front & back of the 3D stretcher
-              c1.x = team.x + dirX * 0.72; c1.z = team.z + dirZ * 0.72; c1.facingYaw = team.yaw; c1._isMoving = true;
-              c2.x = team.x - dirX * 0.72; c2.z = team.z - dirZ * 0.72; c2.facingYaw = team.yaw; c2._isMoving = true;
+            const dGoal = Math.hypot(app.x - team.x, app.z - team.z);
+            if (dGoal > 1.65) {
+              const gKey = `carry_${team.id}_${Math.floor(app.x)}_${Math.floor(app.z)}`;
+              if (!team.path || team.path.length === 0 || team.pathGoalKey !== gKey) {
+                team.pathGoalKey = gKey;
+                team.path = this.findGlobalLongPath(team.x, team.z, app.x, app.z, 36000) || [];
+              }
+              const prevX = team.x, prevZ = team.z;
+              team.speed = team.speed || 1.35;
+              this.moveAlongCachedPath(team, app.x, app.z, simDt, 0.92 * craftBoost);
+              const mdx = team.x - prevX, mdz = team.z - prevZ;
+              const mLen = Math.hypot(mdx, mdz);
+              const dirX = mLen > 0.0005 ? (mdx / mLen) : Math.sin(team.yaw || 0);
+              const dirZ = mLen > 0.0005 ? (mdz / mLen) : Math.cos(team.yaw || 0);
+              if (mLen > 0.0005) team.yaw = Math.atan2(dirX, dirZ);
+              const c1x = Math.max(1.2, Math.min(MAP_SIZE - 1.2, team.x + dirX * 0.70));
+              const c1z = Math.max(1.2, Math.min(MAP_SIZE - 1.2, team.z + dirZ * 0.70));
+              const c2x = Math.max(1.2, Math.min(MAP_SIZE - 1.2, team.x - dirX * 0.70));
+              const c2z = Math.max(1.2, Math.min(MAP_SIZE - 1.2, team.z - dirZ * 0.70));
+              c1.x = this.isWalkableLandTile(Math.floor(c1x), Math.floor(c1z)) ? c1x : team.x;
+              c1.z = this.isWalkableLandTile(Math.floor(c1x), Math.floor(c1z)) ? c1z : team.z;
+              c2.x = this.isWalkableLandTile(Math.floor(c2x), Math.floor(c2z)) ? c2x : team.x;
+              c2.z = this.isWalkableLandTile(Math.floor(c2x), Math.floor(c2z)) ? c2z : team.z;
+              c1.facingYaw = team.yaw; c1._isMoving = mLen > 0.0005;
+              c2.facingYaw = team.yaw; c2._isMoving = mLen > 0.0005;
               pat.x = team.x; pat.z = team.z; pat.facingYaw = team.yaw;
+              pat._isMoving = false;
             } else {
               // Delivered to clinic -> Full 100% HP recovery!
               pat.incapacitated = false;
@@ -12697,6 +13413,8 @@
               pat.destLabel = '救護完了（全快）';
               c1._stretcherTeamId = 0;
               c2._stretcherTeamId = 0;
+              c1.path = [];
+              c2.path = [];
               this.spawnFloatingText(app.x, app.z, '救護完了(100%)', '#4ade80');
               this.ui?.showNotice?.(`【救護完了】${pat.name || '住民'}が救護施設で全快しました！`);
               world.stretcherTeams.splice(ti, 1);
@@ -13054,7 +13772,7 @@
           world.banditHintShared = true;
           this.ui.showNotice('【移住民の噂】「ここへ来る途中、武装した賊の群れが都の方角へ向かうのを見かけました…」');
         } else {
-          const unknown = world.foreignSettlements.filter((n) => !n.discovered);
+          const unknown = world.foreignSettlements.filter((n) => !n.discovered && !n.defeated);
           if (unknown.length > 0 && Math.random() < 0.35) {
             const pick = unknown[Math.floor(Math.random() * unknown.length)];
             this.revealNationSurroundings(pick, 7, true);
@@ -13083,7 +13801,7 @@
           b.marketExport = { partnerNationId: partnerNationId || -1, mode: mode || 'recurring', active: false };
           return { ok: true, msg: '米の貿易輸出を停止しました' };
         }
-        const nation = this.world.foreignSettlements.find((s) => s.id === partnerNationId);
+        const nation = this.world.foreignSettlements.find((s) => s.id === partnerNationId && !s.defeated);
         if (!nation || !nation.discovered || !nation.tradeActive) {
           return { ok: false, reason: '発見済み・通商条約済みの相手国を選択してください' };
         }
@@ -13102,21 +13820,21 @@
       }
 
       getCapitalDisplayColor(nation) {
-        if (!nation || nation === 'SELF') return '#2f7de1'; // Blue: Self
-        if (nation.hostile || nation.relation <= 30) return '#d93829'; // Red: Hostile
-        if (nation.allied || nation.militaryAllied) return '#279e4b'; // Green: Allied
-        if (nation.tradeActive) return '#d9a416'; // Yellow: Trade
-        return '#14161a'; // Black: Neutral / No treaty
+        if (!nation || nation === 'SELF') return '#2f7de1';            // 自国: 青
+        if (nation.hostile || nation.relation <= 30) return '#ef4444'; // 敵対国: 赤
+        if (nation.militaryAllied) return '#16a34a';                   // 軍事同盟: 緑
+        if (nation.allied) return '#a3e635';                           // 同盟: 黄緑
+        return '#facc15';                                              // 通商・中立・未条約: 黄色
       }
 
       getAvailableEnvoyPersonnel() {
-        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined);
-        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined);
+        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId);
+        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId);
         return { officials, soldiers };
       }
 
       dispatchEnvoyMission(nationId, missionType, officialCount, escortCount, tradeQuota = 100, tradeDurationDays = 30) {
-        const nation = this.world.foreignSettlements.find((s) => s.id === nationId);
+        const nation = this.world.foreignSettlements.find((s) => s.id === nationId && !s.defeated);
         if (!nation || !nation.discovered) return { ok: false, reason: '未発見の国です（霧を晴らして発見してください）' };
         if (!this.hasActiveCapital()) return { ok: false, reason: '皇城の竣工後に使節を派遣できます' };
         if (!nation.reachable) return { ok: false, reason: '海や大河・険山で隔てられており陸路で到達できません' };
@@ -13275,18 +13993,12 @@
         }
       }
 
-      isAbortCourierActive(courierId) {
-        if (!courierId) return false;
-        return this.world.citizens.some(
-          (c) => c.id === courierId && !c.isForeign && (c.hp === undefined || c.hp > 0) && Boolean(c.abortCourier)
-        );
+      isAbortCourierActive() {
+        return false;
       }
 
       getAvailableAbortOfficial() {
-        return this.world.citizens.find(
-          (c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder &&
-            (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && (c.hp === undefined || c.hp > 0)
-        ) || null;
+        return null;
       }
 
       getMissionCenterPos(kind, mission) {
@@ -13307,7 +14019,7 @@
           for (const mc of alive) { sx += mc.x; sz += mc.z; }
           return { x: sx / alive.length, z: sz / alive.length };
         }
-        if (kind === 'diplomacy' && mission.targetX !== undefined) {
+        if ((kind === 'diplomacy' || kind === 'invasion') && mission.targetX !== undefined) {
           return { x: mission.targetX, z: mission.targetZ };
         }
         if (kind === 'spy') {
@@ -13328,169 +14040,97 @@
           mission = (world.scoutMissions || []).find((m) => m.id === missionId && m.state !== 'RETURNING');
         } else if (kind === 'spy') {
           mission = (world.spyMissions || []).find((m) => m.id === missionId && m.state === 'INFILTRATING');
+        } else if (kind === 'invasion') {
+          mission = (world.invasionMissions || []).find((m) => m.id === missionId && m.state !== 'RETURNING');
         }
         if (!mission) {
           return { ok: false, reason: '中止できる進行中の任務がありません' };
         }
-        if (this.isAbortCourierActive(mission.abortCourierId)) {
-          return { ok: false, reason: '既に中止命令を運ぶ役人が向かっています' };
-        }
-        const official = this.getAvailableAbortOfficial();
-        if (!official) {
-          return { ok: false, reason: '伝令として派遣できる待機中の役人がいません' };
+        mission.abortCourierId = null;
+        const center = this.getMissionCenterPos(kind, mission);
+
+        if (kind === 'diplomacy') {
+          mission.state = 'RETURNING';
+          if (world.diplomacy.activeNegotiation && world.diplomacy.activeNegotiation.missionId === mission.id) {
+            world.diplomacy.activeNegotiation = null;
+            if (this.ui?.onNegotiationAborted) this.ui.onNegotiationAborted(mission.id);
+          }
+          const rx = center ? center.x : mission.targetX;
+          const rz = center ? center.z : mission.targetZ;
+          const retPath = this.findGlobalLongPath(rx, rz, mission.startX, mission.startZ, 90000) || [];
+          for (let mi = 0; mi < (mission.memberIds || []).length; mi++) {
+            const mc = world.citizens.find((cit) => cit.id === mission.memberIds[mi]);
+            if (mc) {
+              mc.path = retPath.map((p) => ({ x: p.x + ((mi % 3) - 1) * 0.4, z: p.z }));
+              mc.pathGoalKey = `envoy_ret_${mission.id}`;
+              mc.state = 'ENVOY_RETURN';
+              mc.destLabel = '中止命令により皇城へ帰還中';
+            }
+          }
+          if (this.ui?.showNotice) {
+            this.ui.showNotice('【外交中止】使者団に即時帰還命令を伝達しました');
+          }
+        } else if (kind === 'scout') {
+          mission.state = 'RETURNING';
+          mission.subState = 'MARCHING';
+          for (const mid of (mission.memberIds || [])) {
+            const mc = world.citizens.find((cit) => cit.id === mid);
+            if (mc) {
+              mc.path = [];
+              mc.pathGoalKey = '';
+              mc.destLabel = '中止命令により帰還中';
+            }
+          }
+          if (this.ui?.showNotice) {
+            this.ui.showNotice(`【偵察中止】偵察隊#${mission.id}に即時帰還命令を伝達しました`);
+          }
+        } else if (kind === 'spy') {
+          mission.state = 'RETREATING';
+          for (const mid of (mission.memberIds || [])) {
+            const mc = world.citizens.find((cit) => cit.id === mid);
+            if (mc) {
+              mc.path = [];
+              mc.pathGoalKey = '';
+              mc.destLabel = `${mission.nationName} 中止により帰還中`;
+            }
+          }
+          if (this.ui?.showNotice) {
+            this.ui.showNotice(`【潜伏中止】潜伏隊#${mission.id}に即時帰還命令を伝達しました`);
+          }
+        } else if (kind === 'invasion') {
+          mission.state = 'RETURNING';
+          for (const mid of (mission.memberIds || [])) {
+            const mc = world.citizens.find((cit) => cit.id === mid);
+            if (mc) {
+              mc.combatState = 'PATROL';
+              mc.targetEntity = null;
+              mc.targetBuildingId = -1;
+              mc.path = [];
+              mc.pathGoalKey = '';
+              mc.destLabel = '侵略中止・皇城へ帰還中';
+            }
+          }
+          if (this.ui?.showNotice) {
+            this.ui.showNotice(`【侵略中止】遠征軍#${mission.id}に即時撤退命令を伝達しました`);
+          }
         }
 
-        const targetPos = this.getMissionCenterPos(kind, mission);
-        if (!targetPos) {
-          return { ok: false, reason: '部隊の現在位置を特定できませんでした' };
-        }
-
-        official.abortCourier = { kind, missionId };
-        official.insideHome = false;
-        official.tempOrder = null;
-        official.fleeing = false;
-        official.fleeTimer = 0;
-        const gPath = this.findGlobalLongPath(official.x, official.z, targetPos.x, targetPos.z, 26000);
-        official.path = (gPath && gPath.length > 0) ? gPath : [];
-        official.pathGoalKey = `abort_${kind}_${missionId}_${Math.floor(targetPos.x)}_${Math.floor(targetPos.z)}`;
-        official._abortGoalX = targetPos.x;
-        official._abortGoalZ = targetPos.z;
-        official.state = 'ABORT_COURIER';
-        official.destLabel = kind === 'diplomacy'
-          ? '使節へ中止命令を伝達中'
-          : kind === 'scout'
-          ? `偵察隊#${mission.id}へ中止命令を伝達中`
-          : `潜伏隊#${mission.id}へ中止命令を伝達中`;
-        mission.abortCourierId = official.id;
-
-        if (this.audio?.playClack) this.audio.playClack();
-        if (this.ui?.showNotice) {
-          const label = kind === 'diplomacy' ? '使者団' : kind === 'scout' ? `偵察隊#${mission.id}` : `潜伏隊#${mission.id}`;
-          this.ui.showNotice(`【伝令派遣】役人が${label}へ中止命令を届けに向かいました`);
-        }
+        if (this.audio?.playComplete) this.audio.playComplete();
         if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
-        return { ok: true, courierId: official.id };
+        return { ok: true, instant: true };
       }
 
-      updateAbortCouriers(simDt) {
+      updateAbortCouriers() {
+        // Legacy cleanup: release any citizen still flagged from pre-No.35 saves
         const world = this.world;
         for (let ci = world.citizens.length - 1; ci >= 0; ci--) {
           const c = world.citizens[ci];
           if (!c || c.isForeign || !c.abortCourier) continue;
-          const { kind, missionId } = c.abortCourier;
-          const mission = kind === 'diplomacy'
-            ? (world.diplomacy?.missions || []).find((m) => m.id === missionId)
-            : kind === 'scout'
-            ? (world.scoutMissions || []).find((m) => m.id === missionId)
-            : (world.spyMissions || []).find((m) => m.id === missionId);
-
-          const alreadyReturning = !mission ||
-            (kind === 'diplomacy' && (mission.state === 'RETURNING' || mission.state === 'DONE')) ||
-            (kind === 'scout' && mission.state === 'RETURNING') ||
-            (kind === 'spy' && mission.state !== 'INFILTRATING');
-
-          if (alreadyReturning) {
-            if (mission && mission.abortCourierId === c.id) mission.abortCourierId = null;
-            c.abortCourier = null;
-            c.state = 'IDLE';
-            c.path = [];
-            c.pathGoalKey = '';
-            c.destLabel = '任務終了につき帰還';
-            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
-            continue;
-          }
-
-          this.revealFogCircle(c.x, c.z, 6);
-          const targetPos = this.getMissionCenterPos(kind, mission);
-          if (!targetPos) {
-            if (mission.abortCourierId === c.id) mission.abortCourierId = null;
-            c.abortCourier = null;
-            c.state = 'IDLE';
-            c.path = [];
-            c.pathGoalKey = '';
-            c.destLabel = '対象部隊不在につき帰還';
-            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
-            continue;
-          }
-
-          const dist = Math.hypot(targetPos.x - c.x, targetPos.z - c.z);
-          if (dist <= 2.4) {
-            mission.abortCourierId = null;
-            c.abortCourier = null;
-            c.state = 'IDLE';
-            c.path = [];
-            c.pathGoalKey = '';
-            c.destLabel = '中止伝達完了・帰還';
-
-            if (kind === 'diplomacy') {
-              mission.state = 'RETURNING';
-              if (world.diplomacy.activeNegotiation && world.diplomacy.activeNegotiation.missionId === mission.id) {
-                world.diplomacy.activeNegotiation = null;
-                if (this.ui?.onNegotiationAborted) this.ui.onNegotiationAborted(mission.id);
-              }
-              const retPath = this.findGlobalLongPath(targetPos.x, targetPos.z, mission.startX, mission.startZ, 26000) || [];
-              for (let mi = 0; mi < (mission.memberIds || []).length; mi++) {
-                const mc = world.citizens.find((cit) => cit.id === mission.memberIds[mi]);
-                if (mc) {
-                  mc.path = retPath.map((p) => ({ x: p.x + ((mi % 3) - 1) * 0.4, z: p.z }));
-                  mc.pathGoalKey = `envoy_ret_${mission.id}`;
-                  mc.state = 'ENVOY_RETURN';
-                  mc.destLabel = '中止命令により皇城へ帰還中';
-                }
-              }
-              if (this.ui?.showNotice) {
-                this.ui.showNotice('【外交中止】伝令が使者団に到達し、使節は皇城へ帰還を開始しました');
-              }
-            } else if (kind === 'scout') {
-              mission.state = 'RETURNING';
-              mission.subState = 'MARCHING';
-              for (const mid of (mission.memberIds || [])) {
-                const mc = world.citizens.find((cit) => cit.id === mid);
-                if (mc) {
-                  mc.path = [];
-                  mc.pathGoalKey = '';
-                  mc.destLabel = '中止命令により帰還中';
-                }
-              }
-              if (this.ui?.showNotice) {
-                this.ui.showNotice(`【偵察中止】伝令が偵察隊#${mission.id}に到達し、部隊は帰還を開始しました`);
-              }
-            } else if (kind === 'spy') {
-              mission.state = 'RETREATING';
-              for (const mid of (mission.memberIds || [])) {
-                const mc = world.citizens.find((cit) => cit.id === mid);
-                if (mc) {
-                  mc.path = [];
-                  mc.pathGoalKey = '';
-                  mc.destLabel = `${mission.nationName} 中止により撤収中`;
-                }
-              }
-              if (this.ui?.showNotice) {
-                this.ui.showNotice(`【潜伏中止】伝令が潜伏隊#${mission.id}に到達し、部隊は撤収・帰還を開始しました`);
-              }
-            }
-
-            if (this.audio?.playComplete) this.audio.playComplete();
-            if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
-            continue;
-          }
-
-          c.insideHome = false;
-          c.fleeing = false;
-          c.state = 'ABORT_COURIER';
-          c.destLabel = kind === 'diplomacy'
-            ? '使節へ中止命令を伝達中'
-            : kind === 'scout'
-            ? `偵察隊#${mission.id}へ中止命令を伝達中`
-            : `潜伏隊#${mission.id}へ中止命令を伝達中`;
-          const goalDrift = Math.hypot((c._abortGoalX ?? targetPos.x) - targetPos.x, (c._abortGoalZ ?? targetPos.z) - targetPos.z);
-          if (!c.path || c.path.length === 0 || goalDrift > 4.5) {
-            c._abortGoalX = targetPos.x;
-            c._abortGoalZ = targetPos.z;
-            c.path = this.findGlobalLongPath(c.x, c.z, targetPos.x, targetPos.z, 26000) || [];
-            c.pathGoalKey = `abort_${kind}_${missionId}_${Math.floor(targetPos.x)}_${Math.floor(targetPos.z)}`;
-          }
-          this.moveAlongCachedPath(c, targetPos.x, targetPos.z, simDt, 1.55);
+          c.abortCourier = null;
+          c.state = 'IDLE';
+          c.path = [];
+          c.pathGoalKey = '';
+          c.destLabel = '待機中';
         }
       }
 
@@ -14263,8 +14903,8 @@
             }
           }
 
-          // Envoy, Scout, Spy & Abort Courier missions are driven by their own dedicated controllers
-          if (c.missionId || c.abortCourier || (c.scoutMissionId && c.scoutMissionId !== -1) || c.spyMissionId !== undefined) {
+          // Envoy, Scout, Spy, Invasion & Abort Courier missions are driven by their own dedicated controllers
+          if (c.missionId || c.abortCourier || (c.scoutMissionId && c.scoutMissionId !== -1) || c.spyMissionId !== undefined || c.invasionMissionId) {
             c.insideHome = false;
             continue;
           }
@@ -15026,12 +15666,40 @@
       }
 
       moveAlongCachedPath(c, fallbackX, fallbackZ, simDt, speedFactor = 1.0) {
-        if (!c.path || c.path.length === 0) {
-          this.moveCitizenToward(c, fallbackX, fallbackZ, simDt);
-          return;
-        }
+        if (c.incapacitated) return;
         const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
         const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.z)));
+        if (!this.isWalkableLandTile(gx, gz)) {
+          const safe = findNearestPassableLand(this.world, c.x, c.z, 12);
+          c.x = safe.x; c.z = safe.z;
+          c.path = [];
+        }
+
+        if (!c.path || c.path.length === 0) {
+          const remDist = Math.hypot(fallbackX - c.x, fallbackZ - c.z);
+          if (remDist > 12) {
+            c.path = this.findGlobalLongPath(c.x, c.z, fallbackX, fallbackZ, 90000) || [];
+          }
+          if (!c.path || c.path.length === 0) {
+            this.moveCitizenToward(c, fallbackX, fallbackZ, simDt);
+            return;
+          }
+        }
+
+        // Periodic global stuck check: recompute FULL path toward fallbackX/fallbackZ without losing route
+        c._globalStuckTimer = (c._globalStuckTimer || 0) + simDt;
+        if (c._globalStuckTimer >= 2.0) {
+          const movedDist = Math.hypot(c.x - (c._gLastX ?? c.x), c.z - (c._gLastZ ?? c.z));
+          c._gLastX = c.x;
+          c._gLastZ = c.z;
+          c._globalStuckTimer = 0;
+          if (movedDist < 0.35 && this.pathsComputedThisFrame < 14) {
+            this.pathsComputedThisFrame++;
+            c.path = this.findGlobalLongPath(c.x, c.z, fallbackX, fallbackZ, 90000) || [];
+            if (c.path.length === 0) return;
+          }
+        }
+
         const idx = gz * MAP_SIZE + gx;
         const _bIdP = this.world.buildingGrid[idx];
         const _onGateP = _bIdP !== -1 && this.world.buildings[_bIdP] && isGateType(this.world.buildings[_bIdP].type);
@@ -15041,32 +15709,58 @@
         const terrainMult = onRoad ? 1.5 : (inSwamp ? 0.5 : 1.0);
         const fogMult = inFog ? 0.7 : 1.0;
         const speedMult = terrainMult * fogMult * speedFactor;
-        const stepDist = c.speed * speedMult * Math.min(0.25, simDt);
+        const stepDist = (c.speed || 1.4) * speedMult * Math.min(0.25, simDt);
         if (!c.isForeign) {
           c.moveTicksTotal = (c.moveTicksTotal || 0) + simDt;
           if (onRoad) c.moveTicksOnRoad = (c.moveTicksOnRoad || 0) + simDt;
         }
 
-        let wp = c.path[0];
-        if (c.path.length > 1 && Math.hypot(wp.x - c.x, wp.z - c.z) < 0.75) {
-          c.path.shift();
-          wp = c.path[0];
+        // Advance cleanly through reached or newly blocked intermediate waypoints
+        while (c.path.length > 1) {
+          const curWp = c.path[0];
+          const nxtWp = c.path[1];
+          const dCur = Math.hypot(curWp.x - c.x, curWp.z - c.z);
+          const dNxt = Math.hypot(nxtWp.x - c.x, nxtWp.z - c.z);
+          if (dCur < 0.95 || dNxt < dCur * 0.9 || !this.isWalkableLandTile(Math.floor(curWp.x), Math.floor(curWp.z))) {
+            c.path.shift();
+          } else {
+            break;
+          }
         }
+        const wp = c.path[0];
         const dx = wp.x - c.x, dz = wp.z - c.z;
         const len = Math.hypot(dx, dz);
         if (len < 0.01) return;
+
+        // Local obstacle-avoidance angle sweep WITHOUT overwriting c.path!
+        const baseAngle = Math.atan2(dz, dx);
+        const angles = [0, 0.45, -0.45, 0.95, -0.95, 1.45, -1.45, 2.05, -2.05];
+        let moveDirX = dx / len, moveDirZ = dz / len;
+        let foundDir = false;
+        for (const off of angles) {
+          const ang = baseAngle + off;
+          const sx = Math.cos(ang), sz = Math.sin(ang);
+          const probe = Math.min(0.88, Math.max(stepDist, 0.45));
+          const px = Math.floor(c.x + sx * probe);
+          const pz = Math.floor(c.z + sz * probe);
+          if (this.isWalkableLandTile(px, pz)) {
+            moveDirX = sx;
+            moveDirZ = sz;
+            foundDir = true;
+            break;
+          }
+        }
+        if (!foundDir) return;
+
         const move = Math.min(stepDist, len);
-        const nx = Math.max(1, Math.min(MAP_SIZE - 2, c.x + (dx / len) * move));
-        const nz = Math.max(1, Math.min(MAP_SIZE - 2, c.z + (dz / len) * move));
+        const nx = Math.max(1, Math.min(MAP_SIZE - 2, c.x + moveDirX * move));
+        const nz = Math.max(1, Math.min(MAP_SIZE - 2, c.z + moveDirZ * move));
         if (this.isWalkableLandTile(Math.floor(nx), Math.floor(nz))) {
           const _px = c.x, _pz = c.z;
           c.x = nx;
           c.z = nz;
           if (Math.hypot(nx - _px, nz - _pz) > 0.0004) c._isMoving = true;
           this.updateCitizenHeadGaze(c, simDt, _px, _pz);
-        } else {
-          // Local obstacle avoidance if new player building intersected cached long path
-          this.moveCitizenToward(c, wp.x, wp.z, simDt);
         }
       }
 
@@ -16796,7 +17490,7 @@
         // Foreign territories colored by diplomacy relation
         for (let ni = 0; ni < nations.length && ni < 30; ni++) {
           const n = nations[ni];
-          if (!n.discovered) continue;
+          if (!n.discovered || n.defeated) continue;
           const col = sim.getNationTerritoryRelationColor(n);
           buildBorderForBit(1 << (ni + 1), col);
         }
@@ -17277,10 +17971,14 @@
         const group = new THREE.Group();
         const lv = b.level || 1;
         b._renderedLevel = lv;
-        const wSpan = b.w * TILE_SIZE;
-        const dSpan = b.h * TILE_SIZE;
-        const ox = b.gx * TILE_SIZE + wSpan * 0.5;
-        const oz = b.gz * TILE_SIZE + dSpan * 0.5;
+        const worldW = b.w * TILE_SIZE;
+        const worldD = b.h * TILE_SIZE;
+        // No.35 FIX: Build mesh in UNROTATED local dims (def.w × def.h) so group.rotation.y aligns strictly to b.w × b.h footprint & bldgSelBox!
+        const defB = BUILDINGS[b.type];
+        const wSpan = (defB ? defB.w : b.w) * TILE_SIZE;
+        const dSpan = (defB ? defB.h : b.h) * TILE_SIZE;
+        const ox = b.gx * TILE_SIZE + worldW * 0.5;
+        const oz = b.gz * TILE_SIZE + worldD * 0.5;
         group.position.set(ox, b.baseY, oz);
         group.rotation.y = (b.rot * Math.PI) / 2;
 
@@ -17321,24 +18019,35 @@
         const crossRedMat = this.getHumMat('#c82f27');
         const hayMat = this.getHumMat('#cbb47a');
 
-        // Helper closures for rich multi-tiered East-Asian architecture (zero tofu boxes!)
+        // Helper closures for crisp voxel stepped rectangular Kawara roofs (zero diagonal cones!)
         const addFlaredRoof = (rw, rd, ry, rh, mat) => {
-          const skirt = new THREE.Mesh(this.getCachedBoxGeo(rw * 1.12, 0.16, rd * 1.12), mat);
-          skirt.position.y = ry - rh * 0.42;
-          skirt.castShadow = !this.isSoftwareGl;
-          finGroup.add(skirt);
-          const cap = new THREE.Mesh(this.getCachedConeGeo(Math.max(rw, rd) * 0.78, rh, 4), mat);
-          cap.scale.set(rw / Math.max(rw, rd), 1, rd / Math.max(rw, rd));
-          cap.rotation.y = Math.PI / 4;
-          cap.position.y = ry;
-          cap.castShadow = !this.isSoftwareGl;
-          finGroup.add(cap);
-          const ridge = new THREE.Mesh(this.getCachedBoxGeo(rw * 0.56, 0.20, 0.22), darkWoodMat);
-          ridge.position.y = ry + rh * 0.44;
+          const baseY = ry - rh * 0.44;
+          const fascia = new THREE.Mesh(this.getCachedBoxGeo(rw * 1.02, 0.12, rd * 1.02), darkWoodMat);
+          fascia.position.y = baseY - 0.04;
+          finGroup.add(fascia);
+          const tierCount = 4;
+          const tierH = (rh * 0.90) / tierCount;
+          const alongX = rw >= rd;
+          for (let ti = 0; ti < tierCount; ti++) {
+            const p = ti / (tierCount - 1);
+            const sx = alongX ? rw * (1.10 - p * 0.52) : rw * (1.10 - p * 0.68);
+            const sz = alongX ? rd * (1.10 - p * 0.68) : rd * (1.10 - p * 0.52);
+            const tier = new THREE.Mesh(this.getCachedBoxGeo(Math.max(0.32, sx), tierH + 0.03, Math.max(0.32, sz)), mat);
+            tier.position.y = baseY + tierH * (ti + 0.5);
+            tier.castShadow = !this.isSoftwareGl;
+            finGroup.add(tier);
+          }
+          const topY = baseY + rh * 0.90;
+          const ridgeLen = (alongX ? rw : rd) * 0.58;
+          const ridge = new THREE.Mesh(
+            this.getCachedBoxGeo(alongX ? ridgeLen : 0.24, 0.20, alongX ? 0.24 : ridgeLen),
+            darkWoodMat
+          );
+          ridge.position.y = topY + 0.08;
           finGroup.add(ridge);
-          for (const rx of [-rw * 0.28, rw * 0.28]) {
-            const oni = new THREE.Mesh(this.getCachedBoxGeo(0.18, 0.30, 0.26), goldMat);
-            oni.position.set(rx, ry + rh * 0.50, 0);
+          for (const side of [-1, 1]) {
+            const oni = new THREE.Mesh(this.getCachedBoxGeo(0.20, 0.28, 0.26), goldMat);
+            oni.position.set(alongX ? side * ridgeLen * 0.5 : 0, topY + 0.14, alongX ? 0 : side * ridgeLen * 0.5);
             finGroup.add(oni);
           }
         };
@@ -17415,7 +18124,7 @@
           group.userData.flagBannerMesh = flagBanner;
 
           // Overhead Billboard Flag + GOLD-Framed Large Nameplate Sprite (皇城 = 本拠地)
-          const initColor = !b.isForeign ? '#2f7de1' : (b.relation !== undefined && b.relation <= 30 ? '#d93829' : '#14161a');
+          const initColor = !b.isForeign ? '#2f7de1' : (b.hostile || (b.relation !== undefined && b.relation <= 30)) ? '#ef4444' : '#facc15';
           const initName = b.isForeign ? (b.nationName || '他国') : (this.world.nationName || b.nationName || '大皇朝');
           const plateTex = this.atlas.makeCapitalNameplateTexture(initName, flagCfg, initColor, { isCapital: true, frameColor: '#d4af37' });
           const plateMat = new THREE.SpriteMaterial({
@@ -17439,9 +18148,9 @@
           addWindows(wSpan * 0.74, 1.52, dSpan * 0.37, 2);
           addFlaredRoof(wSpan * 0.88, dSpan * 0.88, 2.52, 1.15, kawaraMat);
           const awning = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.68, 0.14, 0.56), timberMat);
-          awning.position.set(0, 1.48, dSpan * 0.44); awning.rotation.x = 0.24; finGroup.add(awning);
+          awning.position.set(0, 1.48, dSpan * 0.42); awning.rotation.x = 0.24; finGroup.add(awning);
           const noren = new THREE.Mesh(this.getCachedBoxGeo(0.84, 0.36, 0.06), this.getHumMat('#2c476b'));
-          noren.position.set(0, 1.24, dSpan * 0.50); finGroup.add(noren);
+          noren.position.set(0, 1.24, dSpan * 0.46); finGroup.add(noren);
         } else if (b.type === 'machiya_m') {
           // Medium 2-story courtyard machiya: wraparound lower eaves, timber balcony, upper shoji windows & flared top roof
           const gFloor = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.45, dSpan * 0.80), timberMat);
@@ -17484,23 +18193,23 @@
           addPillars(wSpan * 0.82, 1.45, 2.05, dSpan * 0.34, vermMat, 4);
           addWindows(wSpan * 0.72, 1.52, dSpan * 0.30, 3);
           addFlaredRoof(wSpan * 0.92, dSpan * 0.86, 3.22, 1.42, kawaraMat);
-          const gatePorch = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.24, 0.62), vermMat);
-          gatePorch.position.set(0, 1.98, dSpan * 0.42); finGroup.add(gatePorch);
-          const crest = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.42, 0.14), goldMat);
-          crest.position.set(0, 2.18, dSpan * 0.36); finGroup.add(crest);
+          const gatePorch = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.24, 0.46), vermMat);
+          gatePorch.position.set(0, 1.98, dSpan * 0.34); finGroup.add(gatePorch);
+          const crest = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.42, 0.10), goldMat);
+          crest.position.set(0, 2.22, dSpan * 0.31); finGroup.add(crest);
           // Roof Flagpole + 3D Flag Banner for every Kanga (役所・衛星都市拠点)
           const kFlagCfg = b.flagConfig || this.world.playerFlag || { bg1: '#1d4d8f', bg2: '#d4af37', emblem: '#fcf7ec', pattern: 'circle' };
           const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.07, 0.07, 3.6, 5), stoneMat);
-          pole.position.set(wSpan * 0.35, 2.2, dSpan * 0.35); finGroup.add(pole);
+          pole.position.set(wSpan * 0.35, 2.2, dSpan * 0.32); finGroup.add(pole);
           const flagBanner = new THREE.Mesh(
             this.getCachedBoxGeo(1.05, 0.72, 0.08),
             this.getCachedFlagBannerMat(kFlagCfg)
           );
-          flagBanner.position.set(wSpan * 0.35 + 0.52, 3.65, dSpan * 0.35); finGroup.add(flagBanner);
+          flagBanner.position.set(wSpan * 0.35 + 0.52, 3.65, dSpan * 0.32); finGroup.add(flagBanner);
           group.userData.flagBannerMesh = flagBanner;
 
           // Overhead Billboard Flag + Relation-Colored Frame Nameplate Sprite on every Kanga
-          const kColor = !b.isForeign ? '#2f7de1' : (b.relation !== undefined && b.relation <= 30 ? '#d93829' : '#14161a');
+          const kColor = !b.isForeign ? '#2f7de1' : (b.hostile || (b.relation !== undefined && b.relation <= 30)) ? '#ef4444' : '#facc15';
           const kName = b.isForeign ? (b.nationName || '他国') : (this.world.nationName || b.nationName || '大皇朝');
           const kSub = b.cityLabel || '郡衙・支庁';
           const kPlateTex = this.atlas.makeCapitalNameplateTexture(kName, kFlagCfg, kColor, {
@@ -17530,11 +18239,11 @@
           trim.position.set(0, 2.48, -dSpan * 0.04); finGroup.add(trim);
           addWindows(wSpan * 0.72, 1.86, dSpan * 0.32, 3);
           addFlaredRoof(wSpan * 0.90, dSpan * 0.86, 3.25, 1.40, slateMat);
-          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.38, 0.46, 0.14), goldMat);
-          sign.position.set(0, 1.98, dSpan * 0.35); finGroup.add(sign);
-          for (const lx of [-wSpan * 0.30, wSpan * 0.30]) {
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.38, 0.46, 0.10), goldMat);
+          sign.position.set(0, 1.98, dSpan * 0.33); finGroup.add(sign);
+          for (const lx of [-wSpan * 0.28, wSpan * 0.28]) {
             const lan = new THREE.Mesh(this.getCachedBoxGeo(0.24, 0.30, 0.24), m.lantern);
-            lan.position.set(lx, 1.68, dSpan * 0.39); finGroup.add(lan);
+            lan.position.set(lx, 1.68, dSpan * 0.36); finGroup.add(lan);
           }
         } else if (b.type === 'komegura') {
           // Traditional whitewashed Dozo granary: heavy plaster walls, dark slate base, iron vault door & stacked rice bales
@@ -17546,28 +18255,28 @@
           // High barred vents + rice bales outside
           for (const vx of [-0.52, 0.52]) {
             const vent = new THREE.Mesh(this.getCachedBoxGeo(0.32, 0.24, 0.08), darkWoodMat);
-            vent.position.set(vx, 2.08, dSpan * 0.37); finGroup.add(vent);
+            vent.position.set(vx, 2.08, dSpan * 0.365); finGroup.add(vent);
           }
           const baleGeo = this.getCachedCylinderGeo(0.18, 0.18, 0.42, 6);
           for (let bi = 0; bi < 3; bi++) {
             const bale = new THREE.Mesh(baleGeo, hayMat);
             bale.rotation.z = Math.PI * 0.5;
-            bale.position.set(wSpan * 0.24, 0.62 + (bi === 2 ? 0.28 : 0), dSpan * 0.42 - (bi === 1 ? 0.34 : 0));
+            bale.position.set(wSpan * 0.24, 0.62 + (bi === 2 ? 0.28 : 0), dSpan * 0.40 - (bi === 1 ? 0.34 : 0));
             finGroup.add(bale);
           }
         } else if (b.type === 'toshokan') {
           // Scholars' Library Pavilion: deep indigo-slate double eaves, vermilion reading colonnade & gold finial
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 2.15, dSpan * 0.70), plasterMat);
           hall.position.set(0, 1.50, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          addPillars(wSpan * 0.82, 1.50, 2.10, dSpan * 0.38, vermMat, 4);
+          addPillars(wSpan * 0.82, 1.50, 2.10, dSpan * 0.36, vermMat, 4);
           addWindows(wSpan * 0.74, 1.65, dSpan * 0.35, 3);
           const lowEave = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.22, dSpan * 0.86), slateMat);
           lowEave.position.set(0, 2.52, 0); finGroup.add(lowEave);
           addFlaredRoof(wSpan * 0.88, dSpan * 0.80, 3.45, 1.50, slateMat);
           const finial = new THREE.Mesh(this.getCachedCylinderGeo(0.14, 0.22, 0.58, 6), goldMat);
           finial.position.set(0, 4.35, 0); finGroup.add(finial);
-          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.32, 0.44, 0.12), goldMat);
-          sign.position.set(0, 2.15, dSpan * 0.40); finGroup.add(sign);
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.32, 0.44, 0.10), goldMat);
+          sign.position.set(0, 2.15, dSpan * 0.36); finGroup.add(sign);
         } else if (b.type === 'ichiba') {
           // 4x4 Bustling Market Plaza with 6 colorful striped-awning yatai stalls, produce counters, and paper lanterns
           const plaza = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.14, dSpan * 0.94), m.marketSquare);
@@ -17846,34 +18555,34 @@
           hall.position.set(0, 1.32, -dSpan * 0.04); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
           addWindows(wSpan * 0.76, 1.42, dSpan * 0.30, 3);
           addFlaredRoof(wSpan * 0.92, dSpan * 0.84, 2.68, 1.20, slateMat);
-          // Prominent vermilion medical cross emblem mounted above the front entrance
-          const crossBack = new THREE.Mesh(this.getCachedBoxGeo(0.76, 0.76, 0.12), plasterMat);
-          crossBack.position.set(0, 2.02, dSpan * 0.33);
-          const cV = new THREE.Mesh(this.getCachedBoxGeo(0.20, 0.56, 0.14), crossRedMat);
-          cV.position.set(0, 2.02, dSpan * 0.36);
-          const cH = new THREE.Mesh(this.getCachedBoxGeo(0.56, 0.20, 0.14), crossRedMat);
-          cH.position.set(0, 2.02, dSpan * 0.36);
+          // Prominent vermilion medical cross emblem mounted flush on the front wall above entrance
+          const crossBack = new THREE.Mesh(this.getCachedBoxGeo(0.76, 0.76, 0.08), plasterMat);
+          crossBack.position.set(0, 1.98, dSpan * 0.31);
+          const cV = new THREE.Mesh(this.getCachedBoxGeo(0.20, 0.56, 0.10), crossRedMat);
+          cV.position.set(0, 1.98, dSpan * 0.33);
+          const cH = new THREE.Mesh(this.getCachedBoxGeo(0.56, 0.20, 0.10), crossRedMat);
+          cH.position.set(0, 1.98, dSpan * 0.33);
           finGroup.add(crossBack, cV, cH);
-          // Standby stretcher rack outside clinic
+          // Standby stretcher rack outside clinic (rests on plinth beside entrance)
           const rRail1 = new THREE.Mesh(this.getCachedBoxGeo(1.15, 0.08, 0.08), m.log);
-          rRail1.position.set(wSpan * 0.25, 0.66, dSpan * 0.42);
-          const rRail2 = rRail1.clone(); rRail2.position.z = dSpan * 0.48;
+          rRail1.position.set(wSpan * 0.28, 0.66, dSpan * 0.38);
+          const rRail2 = rRail1.clone(); rRail2.position.z = dSpan * 0.44;
           const rCloth = new THREE.Mesh(this.getCachedBoxGeo(0.84, 0.06, 0.38), shojiMat);
-          rCloth.position.set(wSpan * 0.25, 0.68, dSpan * 0.45);
+          rCloth.position.set(wSpan * 0.28, 0.68, dSpan * 0.41);
           finGroup.add(rRail1, rRail2, rCloth);
         } else if (b.type === 'tenshokusho') {
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 1.75, dSpan * 0.72), plasterMat);
           hall.position.set(0, 1.25, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
           addWindows(wSpan * 0.72, 1.38, dSpan * 0.36, 2);
           addFlaredRoof(wSpan * 0.90, dSpan * 0.84, 2.65, 1.10, this.getHumMat('#355369'));
-          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.36, 0.14), goldMat);
-          sign.position.set(0, 1.82, dSpan * 0.38); finGroup.add(sign);
+          const sign = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.42, 0.36, 0.10), goldMat);
+          sign.position.set(0, 1.82, dSpan * 0.37); finGroup.add(sign);
         } else if (b.type === 'shufukusho') {
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 1.65, dSpan * 0.72), stoneMat);
           hall.position.set(0, 1.2, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
           addFlaredRoof(wSpan * 0.92, dSpan * 0.84, 2.38, 1.05, kawaraMat);
           const anvil = new THREE.Mesh(this.getCachedBoxGeo(0.55, 0.45, 0.42), this.getHumMat('#43474d'));
-          anvil.position.set(wSpan * 0.25, 0.65, dSpan * 0.44); finGroup.add(anvil);
+          anvil.position.set(wSpan * 0.26, 0.65, dSpan * 0.40); finGroup.add(anvil);
         } else if (b.type === 'rougoku') {
           const body = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 2.05, dSpan * 0.78), stoneMat);
           body.position.set(0, 1.4, 0); body.castShadow = !this.isSoftwareGl; finGroup.add(body);
@@ -17881,52 +18590,80 @@
           const barMat = this.getHumMat('#1d1f24');
           for (let bi = -2; bi <= 2; bi++) {
             const bar = new THREE.Mesh(this.getCachedBoxGeo(0.08, 1.25, 0.08), barMat);
-            bar.position.set(bi * 0.32, 1.25, dSpan * 0.41);
+            bar.position.set(bi * 0.32, 1.25, dSpan * 0.395);
             finGroup.add(bar);
           }
         }
 
-        // Visible wooden entry door + lintel on +Z face for every solid building (excluding gates/suiden/yagura)
-        if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura') {
+        // Exact front-wall Z surface per building (no door on ichiba / gates / suiden / yagura!)
+        const doorFrontZMap = {
+          capital: dSpan * 0.36,
+          machiya: dSpan * 0.38,
+          machiya_m: dSpan * 0.40,
+          kyakukan: dSpan * 0.16,
+          kanga: dSpan * 0.30,
+          kanjosho: dSpan * 0.34,
+          komegura: dSpan * 0.36,
+          toshokan: dSpan * 0.35,
+          kajiba: dSpan * 0.28,
+          heisha: -dSpan * 0.03,
+          banjoya: dSpan * 0.10,
+          kyugoshisetsu: dSpan * 0.30,
+          tenshokusho: dSpan * 0.36,
+          shufukusho: dSpan * 0.36,
+          rougoku: dSpan * 0.39
+        };
+        const doorFrontZ = doorFrontZMap[b.type] !== undefined ? doorFrontZMap[b.type] : dSpan * 0.36;
+
+        // Visible wooden entry door + lintel flush on actual front wall (excluding ichiba/gates/suiden/yagura)
+        if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura' && b.type !== 'ichiba') {
           const doorW = Math.min(0.92, wSpan * 0.32);
           const doorH = 1.15;
-          const doorFrame = new THREE.Mesh(this.getCachedBoxGeo(doorW + 0.16, doorH + 0.14, 0.12), this.getHumMat('#5e432d'));
-          doorFrame.position.set(0, 0.40 + doorH * 0.5, dSpan * 0.40);
-          const doorPanel = new THREE.Mesh(this.getCachedBoxGeo(doorW, doorH, 0.16), this.getHumMat('#342317'));
-          doorPanel.position.set(0, 0.38 + doorH * 0.5, dSpan * 0.41);
+          const doorFrame = new THREE.Mesh(this.getCachedBoxGeo(doorW + 0.16, doorH + 0.14, 0.10), this.getHumMat('#5e432d'));
+          doorFrame.position.set(0, 0.40 + doorH * 0.5, doorFrontZ + 0.02);
+          const doorPanel = new THREE.Mesh(this.getCachedBoxGeo(doorW, doorH, 0.12), this.getHumMat('#342317'));
+          doorPanel.position.set(0, 0.38 + doorH * 0.5, doorFrontZ + 0.035);
           finGroup.add(doorFrame, doorPanel);
         }
 
-        // Visual evolution ornaments for Lv2 & Lv3 upgraded buildings (excluding custom-modeled yagura/gates/capital)
+        // Visual evolution ornaments for Lv2 & Lv3 upgraded buildings (aligned flush to wall faces)
         if (lv >= 2 && b.type !== 'yagura' && !isGateType(b.type) && b.type !== 'capital') {
-          if (b.type !== 'suiden') {
-            const trimBand = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 0.16, dSpan * 0.86), vermMat);
-            trimBand.position.y = 0.52; finGroup.add(trimBand);
-            const lGeo = this.getCachedBoxGeo(0.24, 0.30, 0.24);
-            for (const lx of [-wSpan * 0.42, wSpan * 0.42]) {
-              const lan = new THREE.Mesh(lGeo, m.lantern);
-              lan.position.set(lx, 1.25, dSpan * 0.44); finGroup.add(lan);
-            }
-          } else {
-            // Lv2 suiden: stone water-channel embankment border
+          if (b.type === 'suiden') {
             const rim = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.98, 0.24, 0.18), stoneMat);
             rim.position.set(0, 0.14, dSpan * 0.48); finGroup.add(rim);
+          } else if (b.type === 'ichiba') {
+            const lGeo = this.getCachedBoxGeo(0.26, 0.34, 0.26);
+            for (const lx of [-wSpan * 0.42, wSpan * 0.42]) {
+              const lan = new THREE.Mesh(lGeo, m.lantern);
+              lan.position.set(lx, 1.85, dSpan * 0.42); finGroup.add(lan);
+            }
+          } else {
+            const trimBand = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 0.14, 0.10), vermMat);
+            trimBand.position.set(0, 0.52, doorFrontZ + 0.02); finGroup.add(trimBand);
+            const lGeo = this.getCachedBoxGeo(0.24, 0.30, 0.24);
+            for (const lx of [-wSpan * 0.26, wSpan * 0.26]) {
+              const lan = new THREE.Mesh(lGeo, m.lantern);
+              lan.position.set(lx, 1.25, doorFrontZ + 0.10); finGroup.add(lan);
+            }
           }
         }
         if (lv >= 3 && b.type !== 'yagura' && !isGateType(b.type) && b.type !== 'capital') {
-          if (b.type !== 'suiden') {
-            const crown = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.90, 0.20, dSpan * 0.90), goldMat);
-            crown.position.y = 0.68; finGroup.add(crown);
-            const finialY = b.type === 'machiya_m' ? 4.8 : (b.type === 'toshokan' ? 4.65 : (b.type === 'kanjosho' ? 3.9 : 3.45));
-            const topFin = new THREE.Mesh(this.getCachedCylinderGeo(0.12, 0.22, 0.62, 6), goldMat);
-            topFin.position.set(0, finialY, 0); finGroup.add(topFin);
-          } else {
+          if (b.type === 'suiden') {
             const gatePost = new THREE.Mesh(this.getCachedBoxGeo(0.28, 0.95, 0.28), vermMat);
             gatePost.position.set(-wSpan * 0.35, 0.55, dSpan * 0.45);
             const gatePost2 = gatePost.clone(); gatePost2.position.x = wSpan * 0.35;
             const beam = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 0.14, 0.18), goldMat);
             beam.position.set(0, 0.95, dSpan * 0.45);
             finGroup.add(gatePost, gatePost2, beam);
+          } else if (b.type === 'ichiba') {
+            const topFin = new THREE.Mesh(this.getCachedCylinderGeo(0.14, 0.24, 0.65, 6), goldMat);
+            topFin.position.set(0, 3.05, 0); finGroup.add(topFin);
+          } else {
+            const crown = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.80, 0.16, 0.10), goldMat);
+            crown.position.set(0, 0.68, doorFrontZ + 0.02); finGroup.add(crown);
+            const finialY = b.type === 'machiya_m' ? 4.8 : (b.type === 'toshokan' ? 4.65 : (b.type === 'kanjosho' ? 3.9 : 3.45));
+            const topFin = new THREE.Mesh(this.getCachedCylinderGeo(0.12, 0.22, 0.62, 6), goldMat);
+            topFin.position.set(0, finialY, b.type === 'heisha' ? -dSpan * 0.22 : 0); finGroup.add(topFin);
           }
         }
 
@@ -18592,10 +19329,14 @@
           const inCombat = c.state === 'COMBAT' || c.combatState === 'COMBAT';
           const swing = isMoving ? Math.sin(nowMs * (inCombat ? 0.019 : 0.012) + i) * 0.48 : 0;
 
-          // No.33: Incapacitated (prone / 20% leanWall), Homeless sleep poses (0=hug knees sit, 1/2/3=lying), & wake transition
+          // No.33 & No.35: Incapacitated (completely frozen: prone / 20% leanWall / supine on stretcher), Homeless sleep poses, & wake transition
           let poseRotX = 0, poseRotZ = 0, poseYOff = 0;
           if (c.incapacitated) {
-            if (c.leanWall) {
+            if (c._carriedByTeam) {
+              poseRotX = Math.PI * 0.5;
+              poseYOff = 0.64;
+              hm.rotation.y = c.facingYaw || 0;
+            } else if (c.leanWall) {
               poseRotX = -0.32;
               poseYOff = -0.45;
               hm.rotation.y = c.leanDirYaw || (c.facingYaw || 0);
@@ -18624,10 +19365,10 @@
           hm.rotation.x = poseRotX;
           hm.rotation.z = poseRotZ;
           const ud = hm.userData;
-          if (ud.headPivot) ud.headPivot.rotation.y = c.headYaw || 0;
+          if (ud.headPivot) ud.headPivot.rotation.y = c.incapacitated ? 0 : (c.headYaw || 0);
           if (ud.legL) {
-            ud.legL.rotation.x = (c._homelessSleeping && c.homelessPose === 0) ? -1.35 : swing;
-            ud.legR.rotation.x = (c._homelessSleeping && c.homelessPose === 0) ? -1.35 : -swing;
+            ud.legL.rotation.x = c.incapacitated ? 0 : ((c._homelessSleeping && c.homelessPose === 0) ? -1.35 : swing);
+            ud.legR.rotation.x = c.incapacitated ? 0 : ((c._homelessSleeping && c.homelessPose === 0) ? -1.35 : -swing);
           }
           // Overhead icon bubbles for "職場なし" and "渋滞"
           if (!ud.statusBubble) {
@@ -18637,10 +19378,10 @@
             ud.statusBubble.visible = false;
             hm.add(ud.statusBubble);
           }
-          if (!c.isForeign && c.isCongested) {
+          if (!c.isForeign && c.isCongested && !c.incapacitated) {
             ud.statusBubble.material.map = this.getStatusBubbleTex('渋滞', 'rgba(70,22,18,0.92)', '#ffd268');
             ud.statusBubble.visible = true;
-          } else if (!c.isForeign && c.showNoWorkBubble) {
+          } else if (!c.isForeign && c.showNoWorkBubble && !c.incapacitated) {
             ud.statusBubble.material.map = this.getStatusBubbleTex('職場なし', 'rgba(30,28,24,0.92)', '#ff9e42');
             ud.statusBubble.visible = true;
           } else if (!c.isForeign && c.incapacitated) {
@@ -18661,8 +19402,8 @@
             hatHex = c.prof === 'soldier' ? '#2c2b2f' : '#25211c';
           }
           const weaponId = c.combat?.weaponId || 'unarmed';
-          const canAttackAnim = inCombat && Boolean(c._hasEnemyInRange);
-          this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, inCombat);
+          const canAttackAnim = !c.incapacitated && inCombat && Boolean(c._hasEnemyInRange);
+          this.setHumanoidRobeColor(hm, robeCol, c.prof === 'soldier', hatHex, c.prof, weaponId, !c.incapacitated && inCombat);
 
           // No.34: Deterministic 30% Sashimono back banner (背負い旗) for player soldiers textured with playerFlag
           if (ud.sashimono) {
@@ -18678,8 +19419,15 @@
             }
           }
 
-          // Weapon postures & 3 attack animations (gated STRICTLY by weapon range!) + right-handed (-X) coordinates
-          if (!c.isForeign && c.state === 'CELEBRATE' && jumpOffset > 0.01) {
+          // Weapon postures & 3 attack animations (strictly frozen when incapacitated!)
+          if (c.incapacitated) {
+            ud.armL.rotation.x = 0;
+            ud.armR.rotation.x = 0;
+            if (ud.spear) {
+              ud.spear.position.set(-0.36, 0.0, 0.22);
+              ud.spear.rotation.set(0, 0, 0);
+            }
+          } else if (!c.isForeign && c.state === 'CELEBRATE' && jumpOffset > 0.01) {
             ud.armL.rotation.x = -2.4 + Math.sin(nowMs * 0.02 + i) * 0.35;
             ud.armR.rotation.x = -2.4 - Math.sin(nowMs * 0.02 + i) * 0.35;
           } else if (c.prof === 'soldier' && !canAttackAnim && (weaponId === 'spear' || weaponId === 'bokuto')) {
@@ -19532,8 +20280,11 @@
         let roadCount = 0;
         for (const t of uiState.stagedRoads.values()) {
           if (roadCount >= 600) break;
-          const th = elevToWorldY(this.world.height[t.gz * MAP_SIZE + t.gx]);
-          this.dummy.position.set(t.gx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.16, t.gz * TILE_SIZE + TILE_SIZE * 0.5);
+          const idx = t.gz * MAP_SIZE + t.gx;
+          const isW = this.world.biome[idx] === BIOME.WATER;
+          const baseH = isW ? Math.max(SEA_LEVEL, this.world.waterHeight ? this.world.waterHeight[idx] : SEA_LEVEL) : this.world.height[idx];
+          const th = elevToWorldY(baseH);
+          this.dummy.position.set(t.gx * TILE_SIZE + TILE_SIZE * 0.5, th + (isW ? 0.30 : 0.16), t.gz * TILE_SIZE + TILE_SIZE * 0.5);
           this.dummy.scale.set(1, 1, 1);
           this.dummy.rotation.set(0, 0, 0);
           this.dummy.updateMatrix();
@@ -20707,6 +21458,22 @@
       btnSpySolMinus: document.getElementById('btnSpySolMinus'),
       btnSpySolPlus: document.getElementById('btnSpySolPlus'),
       spyValidationMsg: document.getElementById('spyValidationMsg'),
+      btnOpenInvasionModal: document.getElementById('btnOpenInvasionModal'),
+      invasionModal: document.getElementById('invasionModal'),
+      btnCloseInvasionModal: document.getElementById('btnCloseInvasionModal'),
+      btnCancelInvasion: document.getElementById('btnCancelInvasion'),
+      btnDispatchInvasion: document.getElementById('btnDispatchInvasion'),
+      invTargetNation: document.getElementById('invTargetNation'),
+      invAvailSoldiers: document.getElementById('invAvailSoldiers'),
+      invSoldiersInput: document.getElementById('invSoldiersInput'),
+      btnInvSolMinus: document.getElementById('btnInvSolMinus'),
+      btnInvSolPlus: document.getElementById('btnInvSolPlus'),
+      invDaysInput: document.getElementById('invDaysInput'),
+      btnInvDaysMinus: document.getElementById('btnInvDaysMinus'),
+      btnInvDaysPlus: document.getElementById('btnInvDaysPlus'),
+      invFoodCost: document.getElementById('invFoodCost'),
+      invGoldCost: document.getElementById('invGoldCost'),
+      invValidationMsg: document.getElementById('invValidationMsg'),
       btnFoundingBack: document.getElementById('btnFoundingBack'),
       btnFoundingCancel: document.getElementById('btnFoundingCancel'),
       btnFoundingStart: document.getElementById('btnFoundingStart'),
@@ -21181,6 +21948,7 @@
       if (dom.cheatConfirmModal) dom.cheatConfirmModal.classList.add('hidden');
       if (dom.nationInfoModal) dom.nationInfoModal.classList.add('hidden');
       if (dom.spyModal) dom.spyModal.classList.add('hidden');
+      if (dom.invasionModal) dom.invasionModal.classList.add('hidden');
       if (dom.tradeSuspendModal) dom.tradeSuspendModal.classList.add('hidden');
       if (dom.logViewerPanel) dom.logViewerPanel.classList.remove('open');
       if (dom.territoryBuyBar) dom.territoryBuyBar.classList.remove('visible');
@@ -21601,7 +22369,8 @@
       }
       const occupancyPct = rates.playerPop > 0 ? Math.round((housedCount / rates.playerPop) * 100) : 0;
       const playerBldgCount = world.buildings.filter((b) => !b.isForeign && b.state !== 'DEMOLISHED').length;
-      const discoveredNations = world.foreignSettlements.filter((s) => s.discovered);
+      const aliveNations = world.foreignSettlements.filter((s) => !s.defeated);
+      const discoveredNations = aliveNations.filter((s) => s.discovered);
       const reachableCount = discoveredNations.filter((s) => s.fogReachable).length;
 
       dom.reportGrid.innerHTML = `
@@ -21625,7 +22394,7 @@
           <div class="report-row"><span>現在の暦</span><span>${t.year}年 ${season.name} ${t.day}日</span></div>
           <div class="report-row"><span>天候 / 農作補正</span><span>${weather.name} · ${Math.round(season.foodMult * 100)}%</span></div>
           <div class="report-row"><span>常備兵力</span><span>${world.resources.troops} 兵</span></div>
-          <div class="report-row"><span>他国（到達可 / 発見済）</span><span>${reachableCount} / ${discoveredNations.length}ヶ国 (未発見含 全${world.foreignSettlements.length}ヶ国)</span></div>
+          <div class="report-row"><span>他国（到達可 / 発見済）</span><span>${reachableCount} / ${discoveredNations.length}ヶ国 (未発見含 全${aliveNations.length}ヶ国)</span></div>
         </div>
         <div class="report-box">
           <h3>500×500 地形概況（陸地 3:4:2:1）</h3>
@@ -21637,7 +22406,7 @@
         <div class="report-box" style="grid-column:1 / -1;">
           <h3>通商条約・貿易状況（商人運搬上限 ${sim.getMerchantCarryLimit()}石/回）</h3>
           ${(() => {
-            const activeTrades = world.foreignSettlements.filter((s) => s.tradeActive);
+            const activeTrades = aliveNations.filter((s) => s.tradeActive);
             if (activeTrades.length === 0) {
               return '<div class="report-row"><span>現在締結中の通商条約はありません</span><span>—</span></div>';
             }
@@ -21659,7 +22428,7 @@
     // Diplomacy & 5-6 Round Negotiation Modal Logic
     // -------------------------------------------------------------------------
     function openDiplomacyModal() {
-      const discovered = world.foreignSettlements.filter((s) => s.discovered);
+      const discovered = world.foreignSettlements.filter((s) => s.discovered && !s.defeated);
       if (!uiState.selectedNationId || !discovered.some((s) => s.id === uiState.selectedNationId)) {
         uiState.selectedNationId = discovered[0]?.id ?? -1;
       }
@@ -21668,7 +22437,7 @@
     }
 
     function renderDiplomacyModal() {
-      const nations = world.foreignSettlements.filter((s) => s.discovered);
+      const nations = world.foreignSettlements.filter((s) => s.discovered && !s.defeated);
       dom.diploCountryList.innerHTML = '';
 
       if (nations.length === 0) {
@@ -21781,18 +22550,17 @@
       const activeM = world.diplomacy.missions.find((m) => m.nationId === sel.id && m.state !== 'DONE');
       if (activeM) {
         dom.diploActiveMissionWrap.style.display = 'flex';
-        const aborting = sim.isAbortCourierActive(activeM.abortCourierId);
         const stTxt = activeM.state === 'MARCHING' ? '相手国へ向けて行軍中…'
           : activeM.state === 'ARRIVED' ? '相手国へ到着（交渉開始待ち）'
           : activeM.state === 'NEGOTIATING' ? '交渉進行中'
           : '任務を終えて帰還中';
-        dom.diploActiveMissionText.textContent = aborting ? `${stTxt}（伝令派遣中）` : stTxt;
+        dom.diploActiveMissionText.textContent = stTxt;
         dom.btnOpenActiveNeg.style.display = (activeM.state === 'ARRIVED' || activeM.state === 'NEGOTIATING') ? 'inline-block' : 'none';
         if (dom.btnAbortDiplomacyMission) {
           const canShowAbort = activeM.state !== 'RETURNING' && activeM.state !== 'DONE';
           dom.btnAbortDiplomacyMission.style.display = canShowAbort ? 'inline-block' : 'none';
-          dom.btnAbortDiplomacyMission.disabled = aborting;
-          dom.btnAbortDiplomacyMission.textContent = aborting ? '役人伝令中…' : '中止（役人を派遣）';
+          dom.btnAbortDiplomacyMission.disabled = false;
+          dom.btnAbortDiplomacyMission.textContent = '中止';
         }
       } else {
         dom.diploActiveMissionWrap.style.display = 'none';
@@ -21946,7 +22714,10 @@
         if (res.ok) {
           uiState.stagedRoads.clear();
           sceneRenderer.forceTerrainRefresh();
-          uiController.showNotice(`街道 ${res.count}マスを一括敷設しました（銭 -${res.cost}）`);
+          const msg = res.waterCount > 0
+            ? `街道 ${res.landCount}マス・自動橋梁 ${res.waterCount}マスを一括敷設しました（銭 -${res.cost}）`
+            : `街道 ${res.count}マスを一括敷設しました（銭 -${res.cost}）`;
+          uiController.showNotice(msg);
           updateHUD();
         } else {
           audio.playError();
@@ -22210,11 +22981,14 @@
           if (dom.btnBuildModeRect) dom.btnBuildModeRect.classList.toggle('active', uiState.buildMode === 'rect');
         }
         if (uiState.placingId === 'road') {
-          const cnt = uiState.stagedRoads.size;
-          const totalCost = cnt * def.cost;
+          const bd = sim.getRoadBatchBreakdown(Array.from(uiState.stagedRoads.values()));
+          const cnt = bd.totalCount;
+          const totalCost = bd.totalCost;
           dom.placementText.textContent = cnt > 0
-            ? `道仮置き(幅${uiState.roadWidth || 1}): ${cnt}マス選択中 · 銭${totalCost} (再選択で取消)`
-            : `道敷設(幅${uiState.roadWidth || 1}): ドラッグ／タップで候補選択 (銭${def.cost}/マス)`;
+            ? (bd.waterCount > 0
+              ? `道仮置き(幅${uiState.roadWidth || 1}): 街道${bd.landCount}+橋${bd.waterCount}マス · 銭${totalCost} (再選択で取消)`
+              : `道仮置き(幅${uiState.roadWidth || 1}): ${cnt}マス選択中 · 銭${totalCost} (再選択で取消)`)
+            : `道敷設(幅${uiState.roadWidth || 1}): ドラッグ／タップで候補選択 (道${def.cost}銭・水上は自動架橋${BUILDINGS.bridge.cost}銭)`;
           dom.btnCommitStaging.style.display = cnt > 0 ? 'inline-block' : 'none';
           dom.btnCommitStaging.textContent = `決定 (銭${totalCost})`;
           dom.btnTouchCommit.style.display = cnt > 0 ? 'inline-flex' : 'none';
@@ -22356,7 +23130,8 @@
             if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'none';
 
             dom.inspLbl1.textContent = '行動';
-            const baseAct = c.incapacitated ? '行動不能（3日後に30%回復）'
+            if (dom.inspVal1) dom.inspVal1.style.color = '';
+            const baseAct = c.incapacitated ? '行動不能（救護待ち）'
               : (c.imprisonedInId >= 0) ? '牢獄に収監中'
               : (c.arrestedBySoldierId >= 0) ? '逮捕・護送中'
               : c.isRioter ? '暴動中！'
@@ -22476,6 +23251,7 @@
             if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
             dom.inspTitle.textContent = entTitle;
             dom.inspLbl1.textContent = '状態';
+            if (dom.inspVal1) dom.inspVal1.style.color = '';
             dom.inspVal1.textContent = entState;
             dom.inspLbl2.textContent = '攻撃力';
             dom.inspVal2.textContent = entAtk > 0 ? `${entAtk}` : '非戦闘員';
@@ -22525,6 +23301,7 @@
             if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
             dom.inspTitle.textContent = b.isForeign ? `${def.name} Lv.${bLv}（${b.nationName}）` : `${def.name}${def.maxLevel ? ` Lv.${bLv}` : ''}`;
             dom.inspLbl1.textContent = '稼働状態';
+            if (dom.inspVal1) dom.inspVal1.style.color = '';
             dom.inspLbl2.textContent = '耐久度';
             dom.inspVal2.textContent = `${b.hp} / ${b.maxHp}`;
             dom.inspLbl3.textContent = '配置・担当人数';
@@ -22722,7 +23499,7 @@
 
               if (!b.isForeign && b.type === 'ichiba') {
                 dom.inspMarketTrade.style.display = 'flex';
-                const partners = world.foreignSettlements.filter((s) => s.discovered && s.tradeActive && s.fogReachable);
+                const partners = world.foreignSettlements.filter((s) => !s.defeated && s.discovered && s.tradeActive && s.fogReachable);
                 const mKey = `${b.id}_${partners.map((p) => p.id).join(',')}`;
                 if (uiState.inspMarketKey !== mKey) {
                   uiState.inspMarketKey = mKey;
@@ -22751,7 +23528,7 @@
                 dom.btnTradeOnce.classList.toggle('active', uiState.inspTradeMode === 'once');
 
                 if (exp && exp.active && exp.partnerNationId !== -1) {
-                  const p = world.foreignSettlements.find((s) => s.id === exp.partnerNationId);
+                  const p = world.foreignSettlements.find((s) => s.id === exp.partnerNationId && !s.defeated);
                   dom.tradeStatusText.textContent = p
                     ? `輸出中：${p.name}へ米輸送（${exp.mode === 'once' ? '一時的' : '定期的'}）`
                     : '輸出停止中';
@@ -22768,6 +23545,86 @@
             }
             dom.inspectorCard.classList.add('visible');
           }
+        } else if (uiState.selectedEntity.kind === 'tile') {
+          const tgx = Math.max(0, Math.min(MAP_SIZE - 1, uiState.selectedEntity.gx));
+          const tgz = Math.max(0, Math.min(MAP_SIZE - 1, uiState.selectedEntity.gz));
+          const tidx = tgz * MAP_SIZE + tgx;
+          const isFogged = (world.fogOfWar && world.fogOfWar[tidx] === 1) && !(world.cheats && world.cheats.revealAllFog);
+
+          let ownerLabel = '無所属（中立地）';
+          let ownerColor = 'var(--washi-muted)';
+          if (isFogged) {
+            ownerLabel = '不明（霧の中）';
+          } else {
+            const mask = world.territoryOwners ? world.territoryOwners[tidx] : 0;
+            if ((mask & 1) !== 0) {
+              ownerLabel = `自国領（${world.nationName || '大皇朝'}）`;
+              ownerColor = '#60a5fa';
+            } else if (mask !== 0) {
+              let foundNation = null;
+              for (let ni = 0; ni < (world.foreignSettlements || []).length && ni < 30; ni++) {
+                const fn = world.foreignSettlements[ni];
+                if (fn && !fn.defeated && (mask & (1 << (ni + 1))) !== 0) {
+                  foundNation = fn;
+                  break;
+                }
+              }
+              if (foundNation) {
+                if (foundNation.discovered) {
+                  ownerLabel = `${foundNation.name}領（${foundNation.tier}）`;
+                  ownerColor = sim.getNationTerritoryRelationColor(foundNation);
+                } else {
+                  ownerLabel = '未知の勢力領';
+                  ownerColor = '#facc15';
+                }
+              }
+            }
+          }
+
+          const sType = world.surface ? world.surface[tidx] : world.biome[tidx];
+          const terrainLabel = isFogged ? '未踏査' : (SURFACE_NAMES[sType] || BIOME_NAMES[world.biome[tidx]] || '平地');
+          const inf = world.infra[tidx];
+          const infraLabel = isFogged ? '—' : (inf === 1 ? '街道' : inf === 2 ? '城壁' : inf === 3 ? '橋梁' : '更地');
+          const elevLabel = isFogged ? '—' : `標高 ${world.height[tidx].toFixed(1)}`;
+
+          if (dom.inspRow1) dom.inspRow1.style.display = 'flex';
+          if (dom.inspRow2) dom.inspRow2.style.display = 'flex';
+          if (dom.inspRow3) dom.inspRow3.style.display = 'flex';
+          if (dom.inspRow4) dom.inspRow4.style.display = 'flex';
+          if (dom.inspRowHome) dom.inspRowHome.style.display = 'none';
+          if (dom.inspRowWork) dom.inspRowWork.style.display = 'none';
+          if (dom.inspRowHp) dom.inspRowHp.style.display = 'none';
+          if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
+
+          dom.inspTitle.textContent = `土地情報 (${tgx}, ${tgz})`;
+          dom.inspLbl1.textContent = '所有国';
+          dom.inspVal1.textContent = ownerLabel;
+          dom.inspVal1.style.color = ownerColor;
+          dom.inspLbl2.textContent = '地形';
+          dom.inspVal2.textContent = terrainLabel;
+          dom.inspLbl3.textContent = '整備状況';
+          dom.inspVal3.textContent = infraLabel;
+          dom.inspLbl4.textContent = '高度';
+          dom.inspVal4.textContent = elevLabel;
+          dom.inspLblFoot.textContent = '視界';
+          dom.inspValFoot.textContent = isFogged ? '未踏の霧' : '踏破済み';
+
+          dom.inspRowMoney.style.display = 'none';
+          dom.inspRowSatisfaction.style.display = 'none';
+          dom.inspProgressWrap.style.display = 'none';
+          dom.inspKanjoshoPanel.style.display = 'none';
+          dom.inspBlacksmithPanel.style.display = 'none';
+          dom.inspMarketTrade.style.display = 'none';
+          dom.inspSoldierStats.style.display = 'none';
+          if (dom.inspLibraryPanel) dom.inspLibraryPanel.style.display = 'none';
+          if (dom.inspUpgradePanel) dom.inspUpgradePanel.style.display = 'none';
+          if (dom.inspGatePanel) dom.inspGatePanel.style.display = 'none';
+          if (dom.inspPrisonPanel) dom.inspPrisonPanel.style.display = 'none';
+          if (dom.inspJobCenterPanel) dom.inspJobCenterPanel.style.display = 'none';
+          if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
+          if (dom.inspFollowRow) dom.inspFollowRow.style.display = 'none';
+          if (dom.inspPriorityRow) dom.inspPriorityRow.style.display = 'none';
+          dom.inspectorCard.classList.add('visible');
         }
       }
       // Bottom Dock Horizontal Green HP Bar (for any selected entity)
@@ -23152,9 +24009,9 @@
             audio.playClack();
             updateHUD();
           } else {
-            uiState.selectedEntity = null;
-            dom.inspectorCard.classList.remove('visible');
-            if (dom.selectionHpBar) dom.selectionHpBar.classList.remove('visible');
+            uiState.selectedEntity = { kind: 'tile', gx: hit.gx, gz: hit.gz };
+            audio.playClack();
+            updateHUD();
           }
         }
       }
@@ -23297,6 +24154,8 @@
           nextScoutMissionId: w.nextScoutMissionId || 1,
           spyMissions: clonePlain(w.spyMissions || []),
           nextSpyMissionId: w.nextSpyMissionId || 1,
+          invasionMissions: clonePlain(w.invasionMissions || []),
+          nextInvasionMissionId: w.nextInvasionMissionId || 1,
           nationIntel: clonePlain(w.nationIntel || {}),
           purchasedTiles: clonePlain(w.purchasedTiles || []),
           relocateCount: w.relocateCount || 0,
@@ -23434,6 +24293,8 @@
         nextScoutMissionId: st.nextScoutMissionId || 1,
         spyMissions: clonePlain(st.spyMissions || []),
         nextSpyMissionId: st.nextSpyMissionId || 1,
+        invasionMissions: clonePlain(st.invasionMissions || []),
+        nextInvasionMissionId: st.nextInvasionMissionId || 1,
         nationIntel: clonePlain(st.nationIntel || {}),
         purchasedTiles: clonePlain(st.purchasedTiles || []),
         territoryDirty: true,
@@ -25617,7 +26478,7 @@
 
     const openSpyModal = () => {
       if (!dom.spyModal) return;
-      const nations = world.foreignSettlements.filter((s) => s.discovered && s.reachable);
+      const nations = world.foreignSettlements.filter((s) => !s.defeated && s.discovered && s.reachable);
       dom.spyTargetNation.innerHTML = '';
       for (const n of nations) {
         const opt = document.createElement('option');
@@ -25625,7 +26486,7 @@
         opt.textContent = `${n.name}（関係 ${n.relation}）`;
         dom.spyTargetNation.appendChild(opt);
       }
-      const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.incapacitated && c.imprisonedInId === -1);
+      const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1);
       dom.spyAvailSoldiers.textContent = String(avail.length);
       dom.spySoldiersInput.max = String(Math.max(1, avail.length));
       dom.spySoldiersInput.value = '1';
@@ -25651,6 +26512,71 @@
         } else {
           audio.playError();
           dom.spyValidationMsg.textContent = res.reason;
+        }
+      });
+    }
+
+    const syncInvasionModalPreview = () => {
+      if (!dom.invasionModal) return;
+      const nations = world.foreignSettlements.filter((s) => !s.defeated && s.discovered && s.reachable && s.fogReachable);
+      const avail = sim.getAvailableInvasionSoldiers();
+      const sc = Math.max(1, Math.min(Math.max(1, avail.length), Number(dom.invSoldiersInput?.value || 3)));
+      const days = Math.max(3, Math.min(60, Number(dom.invDaysInput?.value || 10)));
+      const params = sim.getInvasionMissionParams(sc, days);
+      if (dom.invFoodCost) dom.invFoodCost.textContent = `${params.foodCost}石（在庫 ${Math.floor(world.resources.food)}石）`;
+      if (dom.invGoldCost) dom.invGoldCost.textContent = `${params.goldCost}銭`;
+      let err = '';
+      if (!sim.hasActiveCapital()) err = '皇城の竣工後に派遣できます';
+      else if (nations.length === 0) err = '霧踏破済みかつ陸路で到達できる存続中の他国がありません';
+      else if (avail.length === 0) err = '派遣可能な待機兵士がいません';
+      else if (!(world.cheats?.infiniteGold) && world.resources.gold < params.goldCost) err = `軍資金が不足しています（必要: ${params.goldCost}銭）`;
+      else if (world.resources.food < params.foodCost) err = `兵糧が不足しています（必要: ${params.foodCost}石）`;
+      if (dom.invValidationMsg) dom.invValidationMsg.textContent = err;
+      if (dom.btnDispatchInvasion) dom.btnDispatchInvasion.disabled = Boolean(err);
+    };
+
+    const openInvasionModal = () => {
+      if (!dom.invasionModal) return;
+      const nations = world.foreignSettlements.filter((s) => !s.defeated && s.discovered && s.reachable && s.fogReachable);
+      dom.invTargetNation.innerHTML = '';
+      for (const n of nations) {
+        const opt = document.createElement('option');
+        opt.value = String(n.id);
+        opt.textContent = `${n.name}（関係 ${n.relation}）`;
+        dom.invTargetNation.appendChild(opt);
+      }
+      const avail = sim.getAvailableInvasionSoldiers();
+      dom.invAvailSoldiers.textContent = String(avail.length);
+      dom.invSoldiersInput.max = String(Math.max(1, avail.length));
+      dom.invSoldiersInput.value = String(Math.max(1, Math.min(avail.length, 3)));
+      dom.invDaysInput.value = '10';
+      syncInvasionModalPreview();
+      dom.invasionModal.classList.remove('hidden');
+    };
+    if (dom.btnOpenInvasionModal) dom.btnOpenInvasionModal.addEventListener('click', () => { audio.playClack(); openInvasionModal(); });
+    if (dom.btnCloseInvasionModal) dom.btnCloseInvasionModal.addEventListener('click', () => dom.invasionModal.classList.add('hidden'));
+    if (dom.btnCancelInvasion) dom.btnCancelInvasion.addEventListener('click', () => dom.invasionModal.classList.add('hidden'));
+    if (dom.btnInvSolMinus) dom.btnInvSolMinus.addEventListener('click', () => { dom.invSoldiersInput.value = String(Math.max(1, Number(dom.invSoldiersInput.value) - 1)); syncInvasionModalPreview(); });
+    if (dom.btnInvSolPlus) dom.btnInvSolPlus.addEventListener('click', () => { dom.invSoldiersInput.value = String(Math.min(Number(dom.invSoldiersInput.max || 1), Number(dom.invSoldiersInput.value) + 1)); syncInvasionModalPreview(); });
+    if (dom.btnInvDaysMinus) dom.btnInvDaysMinus.addEventListener('click', () => { dom.invDaysInput.value = String(Math.max(3, Number(dom.invDaysInput.value) - 1)); syncInvasionModalPreview(); });
+    if (dom.btnInvDaysPlus) dom.btnInvDaysPlus.addEventListener('click', () => { dom.invDaysInput.value = String(Math.min(60, Number(dom.invDaysInput.value) + 1)); syncInvasionModalPreview(); });
+    if (dom.invSoldiersInput) dom.invSoldiersInput.addEventListener('input', syncInvasionModalPreview);
+    if (dom.invDaysInput) dom.invDaysInput.addEventListener('input', syncInvasionModalPreview);
+    if (dom.btnDispatchInvasion) {
+      dom.btnDispatchInvasion.addEventListener('click', () => {
+        const nid = Number(dom.invTargetNation.value);
+        const cnt = Number(dom.invSoldiersInput.value || 1);
+        const days = Number(dom.invDaysInput.value || 10);
+        const res = sim.dispatchInvasionMission(nid, cnt, days);
+        if (res.ok) {
+          audio.playComplete();
+          dom.invasionModal.classList.add('hidden');
+          dom.militaryModal.classList.add('hidden');
+          uiController.showNotice(`【出陣】${res.nationName} へ侵略遠征軍#${res.missionId}（${res.count}名・${res.durationDays}日間）を出陣させました！`);
+          updateHUD();
+        } else {
+          audio.playError();
+          dom.invValidationMsg.textContent = res.reason;
         }
       });
     }
@@ -25808,8 +26734,9 @@
       if (dom.milActiveScoutsList) {
         const list = world.scoutMissions || [];
         const spies = world.spyMissions || [];
-        if (list.length === 0 && spies.length === 0) {
-          dom.milActiveScoutsList.textContent = '現在派遣中の偵察・潜伏部隊はありません。';
+        const invasions = world.invasionMissions || [];
+        if (list.length === 0 && spies.length === 0 && invasions.length === 0) {
+          dom.milActiveScoutsList.textContent = '現在派遣中の偵察・潜伏・侵略部隊はありません。';
         } else {
           dom.milActiveScoutsList.innerHTML = '';
           for (const m of list) {
@@ -25828,14 +26755,12 @@
             statusSpan.textContent = `兵糧 ${Math.floor(m.carriedFood)}石 · ${stText}`;
             right.appendChild(statusSpan);
             if (m.state !== 'RETURNING') {
-              const aborting = sim.isAbortCourierActive(m.abortCourierId);
               const btn = document.createElement('button');
               btn.type = 'button';
               btn.className = 'btn-sumi btn-cinnabar';
               btn.style.padding = '2px 8px';
               btn.style.fontSize = '11px';
-              btn.disabled = aborting;
-              btn.textContent = aborting ? '伝令中…' : '中止';
+              btn.textContent = '中止';
               btn.addEventListener('click', () => {
                 audio.unlockAndStart();
                 const res = sim.dispatchMissionAbort('scout', m.id);
@@ -25867,17 +26792,52 @@
             statusSpan.textContent = `${sm.nationName} · ${stText}`;
             right.appendChild(statusSpan);
             if (sm.state === 'INFILTRATING') {
-              const aborting = sim.isAbortCourierActive(sm.abortCourierId);
               const btn = document.createElement('button');
               btn.type = 'button';
               btn.className = 'btn-sumi btn-cinnabar';
               btn.style.padding = '2px 8px';
               btn.style.fontSize = '11px';
-              btn.disabled = aborting;
-              btn.textContent = aborting ? '伝令中…' : '中止';
+              btn.textContent = '中止';
               btn.addEventListener('click', () => {
                 audio.unlockAndStart();
                 const res = sim.dispatchMissionAbort('spy', sm.id);
+                if (!res.ok) {
+                  audio.playError();
+                  uiController.showNotice(res.reason);
+                } else {
+                  openMilitaryModal();
+                  updateHUD();
+                }
+              });
+              right.appendChild(btn);
+            }
+            row.appendChild(left);
+            row.appendChild(right);
+            dom.milActiveScoutsList.appendChild(row);
+          }
+          for (const im of invasions) {
+            const row = document.createElement('div');
+            row.className = 'scout-wp-row';
+            const stText = im.state === 'RETURNING' ? '帰還中' : im.state === 'RAIDING' ? '攻撃・制圧中' : '進軍中';
+            const left = document.createElement('span');
+            left.textContent = `遠征軍#${im.id}（${im.memberIds.length}名）`;
+            const right = document.createElement('span');
+            right.style.display = 'inline-flex';
+            right.style.alignItems = 'center';
+            right.style.gap = '6px';
+            const statusSpan = document.createElement('span');
+            statusSpan.textContent = `${im.nationName} · 兵糧 ${Math.floor(im.carriedFood)}石 · ${stText}`;
+            right.appendChild(statusSpan);
+            if (im.state !== 'RETURNING') {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn-sumi btn-cinnabar';
+              btn.style.padding = '2px 8px';
+              btn.style.fontSize = '11px';
+              btn.textContent = '中止';
+              btn.addEventListener('click', () => {
+                audio.unlockAndStart();
+                const res = sim.dispatchMissionAbort('invasion', im.id);
                 if (!res.ok) {
                   audio.playError();
                   uiController.showNotice(res.reason);
