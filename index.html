@@ -143,13 +143,13 @@
 
     .metric-btn, .metric-cell {
       display: inline-flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      gap: 1px;
+      gap: 5px;
       white-space: nowrap;
-      padding: 3px 9px;
-      min-width: 68px;
+      padding: 4px 9px;
+      min-width: auto;
       background: linear-gradient(180deg, rgba(28, 32, 41, 0.88) 0%, rgba(17, 20, 26, 0.92) 100%);
       border: 1px solid rgba(124, 96, 46, 0.36);
       box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.05);
@@ -166,11 +166,16 @@
       border-color: var(--gold);
     }
 
+    .m-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .m-lbl {
-      color: var(--washi-muted);
-      font-size: 10px;
-      line-height: 1.1;
-      letter-spacing: 0.08em;
+      display: none;
     }
     .m-val-row {
       display: inline-flex;
@@ -613,6 +618,36 @@
 
     .notice-bar.visible {
       display: block;
+    }
+
+    /* No.37: Marquee Range Selection Overlay & Multi-Unit Command Bar */
+    .marquee-select-box {
+      position: fixed;
+      z-index: 26;
+      pointer-events: none;
+      border: 2px dashed #f4cf76;
+      background: rgba(244, 207, 118, 0.15);
+      box-shadow: 0 0 10px rgba(244, 207, 118, 0.35);
+      display: none;
+    }
+
+    .multi-select-bar {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-color: var(--gold);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .multi-select-bar.visible {
+      display: inline-flex;
     }
 
     /* Bottom Cities: Skylines Style Dock */
@@ -2246,7 +2281,7 @@
         <button type="button" class="title-menu-btn" id="btnTitleAchievements">実績</button>
       </div>
     </div>
-    <div class="title-version tabular">ver.0.36</div>
+    <div class="title-version tabular">ver.0.37</div>
   </section>
 
   <!-- Performance Overlay (Top Right, toggled via Settings) -->
@@ -2267,15 +2302,19 @@
     </div>
 
     <div class="metrics-strip tabular" aria-label="国家資源と人口">
-      <button type="button" class="metric-btn" id="btnGoldBreakdown" title="クリックで銭の収支内訳と直近7日履歴を表示">
-        <span class="m-lbl">銭（国庫）</span>
+      <button type="button" class="metric-btn" id="btnGoldBreakdown" title="銭（国庫）：クリックで収支内訳と直近7日履歴を表示">
+        <span class="m-icon" style="color:#e5ba62;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><rect x="9.5" y="9.5" width="5" height="5"></rect></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudGold">1500</span>
           <span class="m-pos" id="hudGoldRate">+0/日</span>
         </span>
       </button>
-      <button type="button" class="metric-btn" id="btnFoodBreakdown" title="クリックで兵糧の収支内訳と直近7日履歴を表示">
-        <span class="m-lbl">兵糧</span>
+      <button type="button" class="metric-btn" id="btnFoodBreakdown" title="兵糧：クリックで収支内訳と直近7日履歴を表示">
+        <span class="m-icon" style="color:#d8ba72;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V6"></path><path d="M12 10c-3 0-5-2-5-5 3 0 5 2 5 5z"></path><path d="M12 14c3 0 5-2 5-5-3 0-5 2-5 5z"></path><path d="M12 18c-3 0-5-2-5-5 3 0 5 2 5 5z"></path></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudFood">300</span>
           <span class="m-sub" id="hudFoodCap">/300</span>
@@ -2283,7 +2322,9 @@
         </span>
       </button>
       <div class="metric-cell" title="木材の備蓄 / 上限 / 日次収支">
-        <span class="m-lbl">木材</span>
+        <span class="m-icon" style="color:#b88750;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="7" cy="12" rx="3" ry="5"></ellipse><path d="M7 7h11a3 5 0 0 1 0 10H7"></path><path d="M12 7v4"></path></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudWood">200</span>
           <span class="m-sub" id="hudWoodCap">/200</span>
@@ -2291,32 +2332,37 @@
         </span>
       </div>
       <div class="metric-cell" title="石材の備蓄 / 上限 / 日次収支">
-        <span class="m-lbl">石材</span>
+        <span class="m-icon" style="color:#9ea7b2;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="4,18 7,8 14,5 20,10 19,18"></polygon><path d="M7 8l6 4 7-2"></path></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudStone">150</span>
           <span class="m-sub" id="hudStoneCap">/150</span>
           <span class="m-pos" id="hudStoneRate">+0/日</span>
         </span>
       </div>
-      <button type="button" class="metric-btn" id="btnResourceList" title="その他の資源一覧（塩など）を表示" style="padding:2px 8px;min-width:44px;align-items:center;justify-content:center;">
-        <span class="m-lbl" style="font-size:10px;">資源</span>
-        <span class="m-val-row" style="font-size:13px;line-height:1;">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="metric-btn" id="btnResourceList" title="その他の資源一覧（塩など）を表示" style="padding:4px 8px;">
+        <span class="m-icon" style="color:var(--gold);" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="4" rx="1"></rect>
             <rect x="3" y="10" width="18" height="4" rx="1"></rect>
             <rect x="3" y="16" width="18" height="4" rx="1"></rect>
           </svg>
         </span>
       </button>
-      <button type="button" class="metric-btn" id="btnPopBreakdown" title="クリックで職業別人口を表示">
-        <span class="m-lbl">人口</span>
+      <button type="button" class="metric-btn" id="btnPopBreakdown" title="人口：クリックで職業別人口を表示">
+        <span class="m-icon" style="color:#73ba8e;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="3.2"></circle><path d="M3 20v-1.5a4.5 4.5 0 0 1 9 0V20"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M15.5 20v-1.2a3.5 3.5 0 0 1 5.5-2.8"></path></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudPop">14</span>
           <span class="m-sub" id="hudPopCap">/0</span>
         </span>
       </button>
-      <div class="metric-cell">
-        <span class="m-lbl">民意</span>
+      <div class="metric-cell" title="民意（人民の平均満足度）">
+        <span class="m-icon" style="color:#e5ba62;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"></path><circle cx="9" cy="10" r="1" fill="currentColor"></circle><circle cx="15" cy="10" r="1" fill="currentColor"></circle></svg>
+        </span>
         <span class="m-val-row">
           <span class="m-val" id="hudMorale">75%</span>
         </span>
@@ -2462,6 +2508,14 @@
 
   <!-- Transient Notice -->
   <div class="lacquer notice-bar" id="noticeBar" role="status"></div>
+
+  <!-- No.37: Marquee Range Selection Box & Multi-Unit Selection Bar -->
+  <div class="marquee-select-box" id="marqueeSelectBox"></div>
+  <div class="lacquer multi-select-bar tabular" id="multiSelectBar" role="region" aria-label="複数範囲選択">
+    <span id="multiSelectText" style="color:var(--gold);font-weight:700;">選択中: 0名</span>
+    <span style="color:var(--washi-muted);font-size:11px;">地面をタップ／クリックで隊列移動</span>
+    <button type="button" class="btn-sumi" id="btnClearMultiSelect">解除 (Z)</button>
+  </div>
 
   <!-- No.32: Scrollable Event Log Viewer (Newest first, max 20 items) -->
   <div class="lacquer log-viewer-panel tabular" id="logViewerPanel" aria-label="出来事ログ一覧">
@@ -3001,7 +3055,7 @@
           <span>派遣兵士数（利用可：<strong id="invAvailSoldiers">0</strong>名）</span>
           <div class="scout-stepper">
             <button type="button" class="btn-sumi" id="btnInvSolMinus">－</button>
-            <input type="number" id="invSoldiersInput" min="1" max="50" value="3" />
+            <input type="number" id="invSoldiersInput" min="1" value="3" />
             <button type="button" class="btn-sumi" id="btnInvSolPlus">＋</button>
           </div>
         </div>
@@ -3046,7 +3100,7 @@
           <span>派遣兵士数（利用可：<strong id="spyAvailSoldiers">0</strong>名）</span>
           <div class="scout-stepper">
             <button type="button" class="btn-sumi" id="btnSpySolMinus">－</button>
-            <input type="number" id="spySoldiersInput" min="1" max="20" value="1" />
+            <input type="number" id="spySoldiersInput" min="1" value="1" />
             <button type="button" class="btn-sumi" id="btnSpySolPlus">＋</button>
           </div>
         </div>
@@ -3078,7 +3132,7 @@
             <span>派遣兵士数（利用可：<strong id="scoutAvailSoldiers">0</strong>名）</span>
             <div class="scout-stepper">
               <button type="button" class="btn-sumi" id="btnScoutSolMinus">－</button>
-              <input type="number" id="scoutSoldiersInput" min="1" max="50" value="1" />
+              <input type="number" id="scoutSoldiersInput" min="1" value="1" />
               <button type="button" class="btn-sumi" id="btnScoutSolPlus">＋</button>
             </div>
           </div>
@@ -3817,7 +3871,7 @@
         id: 'yagura', name: '物見櫓', category: 'military', w: 2, h: 2, maxLevel: 3,
         cost: 65, woodCost: 25, stoneCost: 10, days: 1.3, builders: 2, jobType: 'soldier', jobSlots: 2,
         goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 4, maxHp: 140,
-        desc: '遠方を監視する高櫓。Lv1は木造、Lv2は石造（視野+2/3倍・攻撃15の矢）、Lv3は高層石塔（高さ+2/3倍・さらに視野+2/3倍・攻撃30の矢）。勤務時は兵士が上部に配置される。',
+        desc: '遠方を監視する高櫓。Lv1は木造(視界11)、Lv2は石造（視界13.8・攻撃15の矢）、Lv3は高層石塔（高さ+2/3倍・視界20.4・攻撃30の矢）。勤務時は兵士が上部に配置される。',
         suntzu: '「彼を知り己を知れば、百戦して殆うからず」— 高所の見張りが奇襲を未然に防ぐ。'
       },
       wall: {
@@ -3841,6 +3895,20 @@
         goldDay: -2, foodDay: -1, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 2, maxHp: 380,
         desc: '横2マスの荘厳な城門（図書館の軍事研究「大城門」完了後に解放）。道・城壁の上に重ねて接続でき、通行速度1.5倍・戦闘時の自動開閉を備える。',
         suntzu: '「一夫関に当れば、万夫も開く莫し」— 大手門の威容が敵勢を威圧し都を護る。'
+      },
+      terra_raise: {
+        id: 'terra_raise', name: '盛り土 (+0.5)', category: 'civil', w: 1, h: 1, isTerrainTool: true, elevDelta: 0.5,
+        cost: 5, woodCost: 0, stoneCost: 0, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 100,
+        desc: '自国領の陸地標高を1マスにつき +0.5 だけ引き上げます（上限20.0）。階段状の段差整地や建築敷地の平坦化に使用できます。',
+        suntzu: '「地形は兵の助なり」— 土を盛り高きを築き、都の守りと普請の地盤を整えよ。'
+      },
+      terra_lower: {
+        id: 'terra_lower', name: '削る (-0.5)', category: 'civil', w: 1, h: 1, isTerrainTool: true, elevDelta: -0.5,
+        cost: 5, woodCost: 0, stoneCost: 0, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 100,
+        desc: '自国領の陸地標高を1マスにつき -0.5 だけ削り下げます（下限0.5）。崖の緩斜化や宅地造成に活用できます。',
+        suntzu: '「高きを削り卑きを補う」— 険阻を均し街道と城下の往来を拓け。'
       }
     };
 
@@ -3872,8 +3940,8 @@
       let effect = '';
       if (b.type === 'yagura') {
         effect = nextLv === 2
-          ? '石造塔へ進化 ／ 視野 +2/3倍拡大（約18.3マス） ／ 矢攻撃（攻撃力15）追加'
-          : '高層塔へ進化（高さ+2/3倍） ／ さらに視野+2/3倍（約30.6マス） ／ 矢攻撃力30';
+          ? '石造塔へ進化 ／ 視野拡大（約13.8マス） ／ 矢攻撃（攻撃力15）追加'
+          : '高層塔へ進化（高さ+2/3倍） ／ 視野拡大（約20.4マス） ／ 矢攻撃力30';
       } else {
         const curM = curLv === 1 ? '1.0倍' : '1.5倍';
         const nxtM = nextLv === 2 ? '1.5倍' : '2.1倍';
@@ -3893,8 +3961,8 @@
       const lv = level || 1;
       const base = 11; // No.31: Halved from 22 -> 11
       if (lv === 1) return base;
-      if (lv === 2) return Math.round(base * (5 / 3) * 10) / 10; // +2/3 -> 18.3
-      return Math.round(base * (25 / 9) * 10) / 10; // +2/3 again -> 30.6
+      if (lv === 2) return Math.round(base * (5 / 3) * 0.75 * 10) / 10; // No.37: 3/4 -> 13.8
+      return Math.round(base * (25 / 9) * (2 / 3) * 10) / 10; // No.37: 2/3 -> 20.4
     }
 
     function getWatchtowerDeckHeight(level) {
@@ -6642,6 +6710,9 @@
         foreignExpeditions: [],
         nextForeignExpeditionId: 1,
         foreignDiplomacyDay: 0,
+        corpses: [],
+        nextCorpseId: 1,
+        terrainEdits: {},
         economy: {
           residentTaxRate: 5,
           commercialTaxRate: 5,
@@ -7572,6 +7643,163 @@
         return findNearestPassableLand(this.world, b.gx + b.w * 0.5, b.gz + b.h + 1, 10);
       }
 
+      getTileWalkElev(gx, gz) {
+        const x = Math.max(0, Math.min(MAP_SIZE - 1, gx | 0));
+        const z = Math.max(0, Math.min(MAP_SIZE - 1, gz | 0));
+        const idx = z * MAP_SIZE + x;
+        if (this.world.infra[idx] === 3 && this.world.bridgeElev && this.world.bridgeElev[idx] >= 0) {
+          return this.world.bridgeElev[idx];
+        }
+        return this.world.height[idx];
+      }
+
+      hasWaterBetween(x1, z1, x2, z2) {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 2.0) return false;
+        const steps = Math.min(90, Math.ceil(dist));
+        const world = this.world;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(x1 + dx * t)));
+          const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(z1 + dz * t)));
+          const idx = gz * MAP_SIZE + gx;
+          if (world.biome[idx] === BIOME.WATER && world.infra[idx] !== 3) return true;
+        }
+        return false;
+      }
+
+      ejectCitizenOutdoors(c) {
+        if (!c) return;
+        const wasInside = Boolean(c.insideHome || c._homelessSleeping);
+        c.insideHome = false;
+        c._homelessSleeping = false;
+        c.fleeing = false;
+        if (wasInside && c.homeBuildingId !== undefined && c.homeBuildingId !== -1) {
+          const home = this.world.buildings[c.homeBuildingId];
+          if (home && home.state !== 'DEMOLISHED') {
+            const gx = Math.floor(c.x), gz = Math.floor(c.z);
+            const insideFootprint = gx >= home.gx && gx < home.gx + home.w && gz >= home.gz && gz < home.gz + home.h;
+            if (insideFootprint || !this.isWalkableLandTile(gx, gz)) {
+              const app = this.getBuildingPerimeterApproach(home, c.x, c.z);
+              if (app) {
+                c.x = app.x;
+                c.z = app.z;
+              }
+            }
+          }
+        }
+      }
+
+      recomputeLocalTerrainRegion(cx, cz, radius = 2) {
+        const world = this.world;
+        const height = world.height;
+        const slope = world.slope;
+        const buildable = world.buildable;
+        const surface = world.surface;
+        const biome = world.biome;
+        const minX = Math.max(0, cx - radius);
+        const maxX = Math.min(MAP_SIZE - 1, cx + radius);
+        const minZ = Math.max(0, cz - radius);
+        const maxZ = Math.min(MAP_SIZE - 1, cz + radius);
+
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let x = minX; x <= maxX; x++) {
+            const idx = z * MAP_SIZE + x;
+            const h = height[idx];
+            let d1 = 0;
+            if (x > 0) d1 = Math.max(d1, Math.abs(h - height[idx - 1]));
+            if (x < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(h - height[idx + 1]));
+            if (z > 0) d1 = Math.max(d1, Math.abs(h - height[idx - MAP_SIZE]));
+            if (z < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(h - height[idx + MAP_SIZE]));
+            slope[idx] = d1;
+
+            if (biome[idx] === BIOME.WATER) {
+              buildable[idx] = 0;
+              continue;
+            }
+            let d2 = 0;
+            if (x > 1) d2 = Math.max(d2, Math.abs(h - height[idx - 2]));
+            if (x < MAP_SIZE - 2) d2 = Math.max(d2, Math.abs(h - height[idx + 2]));
+            if (z > 1) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE * 2]));
+            if (z < MAP_SIZE - 2) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE * 2]));
+            if (x > 0 && z > 0) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE - 1]));
+            if (x < MAP_SIZE - 1 && z > 0) d2 = Math.max(d2, Math.abs(h - height[idx - MAP_SIZE + 1]));
+            if (x > 0 && z < MAP_SIZE - 1) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE - 1]));
+            if (x < MAP_SIZE - 1 && z < MAP_SIZE - 1) d2 = Math.max(d2, Math.abs(h - height[idx + MAP_SIZE + 1]));
+
+            if (d1 >= 2.5 || d2 >= 4.0) {
+              biome[idx] = BIOME.MOUNTAIN;
+              if (surface) surface[idx] = SURFACE.ROCK;
+              buildable[idx] = 0;
+            } else if (h >= 17.0) {
+              biome[idx] = BIOME.MOUNTAIN;
+              if (surface) surface[idx] = SURFACE.SNOW;
+              buildable[idx] = d1 <= MAX_BUILD_SLOPE ? 1 : 0;
+            } else if (h >= 9.0) {
+              if (biome[idx] !== BIOME.FOREST) {
+                biome[idx] = BIOME.MOUNTAIN;
+                if (surface) surface[idx] = SURFACE.ROCK;
+              }
+              buildable[idx] = d1 <= MAX_BUILD_SLOPE ? 1 : 0;
+            } else {
+              if (biome[idx] === BIOME.MOUNTAIN) {
+                biome[idx] = BIOME.PLAINS;
+                if (surface) surface[idx] = SURFACE.PLAINS;
+              }
+              buildable[idx] = d1 <= MAX_BUILD_SLOPE ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      sculptTerrainTile(gx, gz, delta) {
+        const world = this.world;
+        if (!this.hasActiveCapital()) {
+          return { ok: false, reason: '皇城の竣工後に地形造成を行えます' };
+        }
+        if (gx < 2 || gz < 2 || gx >= MAP_SIZE - 2 || gz >= MAP_SIZE - 2) {
+          return { ok: false, reason: '世界境界の端は造成できません' };
+        }
+        const idx = gz * MAP_SIZE + gx;
+        if (world.fogOfWar[idx] === 1 && !(world.cheats && world.cheats.revealAllFog)) {
+          return { ok: false, reason: '視界外の土地は造成できません' };
+        }
+        if (!world.territoryOwners || (world.territoryOwners[idx] & 1) === 0) {
+          return { ok: false, reason: '自国領内の土地のみ標高を変更できます' };
+        }
+        if (world.biome[idx] === BIOME.WATER) {
+          return { ok: false, reason: '海・河川の上は直接造成できません' };
+        }
+        if (world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
+          return { ok: false, reason: '建物や道・城壁があるマスは造成できません' };
+        }
+        const curH = world.height[idx];
+        const nextH = Math.max(0.5, Math.min(MAX_ELEVATION, Math.round((curH + delta) * 2) / 2));
+        if (Math.abs(nextH - curH) < 0.01) {
+          return { ok: false, reason: delta > 0 ? '標高は上限(20.0)に達しています' : '標高は下限(0.5)に達しています' };
+        }
+        const cost = 5;
+        if (!(world.cheats && world.cheats.infiniteGold) && world.resources.gold < cost) {
+          return { ok: false, reason: `造成費用（銭${cost}）が不足しています` };
+        }
+        if (world.cheats && world.cheats.infiniteGold) {
+          world.resources.gold = 999999;
+        } else {
+          world.resources.gold -= cost;
+        }
+        this.recordLedger('gold', 'otherOut', cost);
+
+        world.height[idx] = nextH;
+        if (!world.terrainEdits) world.terrainEdits = {};
+        world.terrainEdits[idx] = nextH;
+        this.recomputeLocalTerrainRegion(gx, gz, 2);
+        world.terrainDirty = true;
+        this.spawnFloatingText(gx + 0.5, gz + 0.5, `${delta > 0 ? '+0.5' : '-0.5'} (${nextH.toFixed(1)})`, delta > 0 ? '#6bd498' : '#f4cf76');
+        return { ok: true, height: nextH, cost };
+      }
+
       // No.33: Unified damage handler with 15% HP Incapacitation (行動不能), 20% wall-lean pose, & civilian hit response
       applyUnitDamage(target, dmg, attackerType = 'bandit') {
         if (!target || dmg <= 0) return;
@@ -7580,6 +7808,13 @@
         target.hp = curHp;
         if (target.combat) target.combat.hp = curHp;
         if (this.audio && this.audio.playPersonHit) this.audio.playPersonHit();
+
+        // No.37: Lethal follow-up on already incapacitated citizen creates corpse with cause
+        if (target.incapacitated && curHp <= 0 && target.prof !== undefined) {
+          const cause = attackerType === 'bandit' ? '賊の襲撃' : attackerType === 'civilian' ? '暴動・騒乱' : '戦死';
+          this.killCitizenById(target.id, cause);
+          return;
+        }
 
         const incapThreshold = Math.max(1, Math.round(maxHp * 0.15));
         if (curHp <= incapThreshold && !target.incapacitated) {
@@ -8200,13 +8435,17 @@
         if (!nation.reachable) return { ok: false, reason: '陸路で到達できない国には潜伏できません' };
         const avail = world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1);
         const take = Math.max(1, Math.min(avail.length, Math.floor(count || 1)));
-        if (avail.length === 0) return { ok: false, reason: '派遣可能な待機兵士がいません' };
+        if (avail.length === 0) return { ok: false, reason: '派遣可能な兵士がいません' };
 
         const missionId = world.nextSpyMissionId++;
         const memberIds = [];
         for (let i = 0; i < take; i++) {
           const s = avail[i];
+          this.ejectCitizenOutdoors(s);
+          s.tempOrder = null;
           s.spyMissionId = missionId;
+          s.path = [];
+          s.pathGoalKey = '';
           s.destLabel = `${nation.name} へ潜伏`;
           memberIds.push(s.id);
         }
@@ -8253,7 +8492,7 @@
         const avail = this.getAvailableInvasionSoldiers();
         const params = this.getInvasionMissionParams(soldierCount, durationDays);
         if (avail.length < params.soldierCount) {
-          return { ok: false, reason: `派遣可能な待機兵士が不足しています（利用可: ${avail.length}名）` };
+          return { ok: false, reason: `派遣可能な兵士が不足しています（利用可: ${avail.length}名）` };
         }
         if (!(world.cheats && world.cheats.infiniteGold) && world.resources.gold < params.goldCost) {
           return { ok: false, reason: `軍資金が不足しています（必要: ${params.goldCost}銭）` };
@@ -8296,9 +8535,8 @@
         const memberIds = [];
         for (let i = 0; i < chosen.length; i++) {
           const s = chosen[i];
+          this.ejectCitizenOutdoors(s);
           s.invasionMissionId = missionId;
-          s.insideHome = false;
-          s._homelessSleeping = false;
           s.imprisonedInId = -1;
           s.tempOrder = null;
           s.path = initialPath.map((p) => ({ x: p.x + ((i % 3) - 1) * 0.4, z: p.z + (Math.floor(i / 3) - 0.5) * 0.4 }));
@@ -9030,7 +9268,7 @@
             bestClosest = cur;
           }
 
-          const curH = this.world.height[cur];
+          const curElev = this.getTileWalkElev(gx, gz);
           for (let d = 0; d < 8; d++) {
             const dx = dirs[d][0], dz = dirs[d][1];
             const nx = gx + dx, nz = gz + dz;
@@ -9043,10 +9281,14 @@
             }
 
             let tileCost = 1.0;
-            if (this.world.infra[nIdx] === 1 || this.world.infra[nIdx] === 3) tileCost = 0.62;
+            if (this.world.infra[nIdx] === 3) tileCost = 0.48;
+            else if (this.world.infra[nIdx] === 1) tileCost = 0.62;
             else if (this.world.biome[nIdx] === BIOME.SWAMP) tileCost = 2.4;
             else if (this.world.biome[nIdx] === BIOME.FOREST) tileCost = 1.3;
-            const stepCost = dirs[d][2] * tileCost + Math.abs(this.world.height[nIdx] - curH) * 1.2;
+            const nextElev = this.getTileWalkElev(nx, nz);
+            const drop = curElev - nextElev;
+            const dropPenalty = drop >= 1.99 ? (36.0 + drop * 8.0) : 0;
+            const stepCost = dirs[d][2] * tileCost + Math.abs(nextElev - curElev) * 1.2 + dropPenalty;
             const tentativeG = gArr[cur] + stepCost;
 
             if (state[nIdx] === 0 || tentativeG < gArr[nIdx]) {
@@ -10735,11 +10977,42 @@
         if (this.ui.onGameOver) this.ui.onGameOver(reason);
       }
 
+      getNowTotalDays() {
+        return (this.world.time?.totalDays || 1) + ((this.world.time?.totalMinutes || 0) % 1440) / 1440;
+      }
+
       killCitizenById(cid, causeLabel = '') {
         const idx = this.world.citizens.findIndex((x) => x.id === cid);
         if (idx === -1) return false;
         const dead = this.world.citizens[idx];
         this.world.citizens.splice(idx, 1);
+
+        // No.37: Retain deceased citizen corpse for 5 in-game days with cause of death
+        if (!this.world.corpses) this.world.corpses = [];
+        const nowTotalDays = this.getNowTotalDays();
+        const gInfo = this.getActorGroundInfo(dead.x, dead.z);
+        let corpColor = this.world.playerColor || '#1d4d8f';
+        if (dead.isForeign) {
+          const fn = (this.world.foreignSettlements || []).find((s) => s.id === dead.nationId);
+          corpColor = fn?.flagConfig?.bg1 || '#6e5239';
+        }
+        this.world.corpses.push({
+          id: (this.world.nextCorpseId = (this.world.nextCorpseId || 1) + 1) - 1,
+          citizenId: dead.id,
+          name: dead.name || '名もなき民',
+          prof: dead.prof || 'unemployed',
+          isForeign: Boolean(dead.isForeign),
+          nationName: dead.nationName || '自領',
+          nationColor: corpColor,
+          cause: causeLabel || '死亡',
+          x: dead.x,
+          z: dead.z,
+          worldY: gInfo.targetY,
+          facingYaw: dead.facingYaw || 0,
+          diedTotalDays: nowTotalDays,
+          expireTotalDays: nowTotalDays + 5.0
+        });
+
         if (causeLabel && !dead.isForeign) {
           this.spawnFloatingText(dead.x, dead.z, causeLabel, '#ff5c5c');
         }
@@ -10759,6 +11032,16 @@
           if (this.ui?.onMissionStateChanged) this.ui.onMissionStateChanged();
         }
         return true;
+      }
+
+      updateCorpses(nowTotalDays) {
+        const list = this.world.corpses;
+        if (!list || list.length === 0) return;
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (nowTotalDays >= (list[i].expireTotalDays ?? 0)) {
+            list.splice(i, 1);
+          }
+        }
       }
 
       emitBellWave(tx, tz, colorHex = '#f4cf76', maxRadiusTiles = 15) {
@@ -11156,7 +11439,7 @@
 
       getAvailableScoutSoldiers() {
         return this.world.citizens.filter(
-          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.spyMissionId === undefined && !c.invasionMissionId && (!c.scoutMissionId || c.scoutMissionId === -1) && !c.incapacitated && c.hp > 0
+          (c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && c.spyMissionId === undefined && !c.invasionMissionId && (!c.scoutMissionId || c.scoutMissionId === -1) && !c.incapacitated && c.imprisonedInId === -1 && (c.hp === undefined || c.hp > 0)
         );
       }
 
@@ -11211,9 +11494,10 @@
 
         for (let i = 0; i < chosen.length; i++) {
           const s = chosen[i];
+          this.ejectCitizenOutdoors(s);
+          s.tempOrder = null;
           s.scoutMissionId = missionId;
           s.isScoutLeader = (i === 0);
-          s.insideHome = false;
           s.path = [];
           s.pathGoalKey = '';
           s.destLabel = i === 0 ? '偵察隊・隊長' : '偵察隊・隊員';
@@ -13067,6 +13351,7 @@
           if (world.territoryDirty || !world.territoryOwners) {
             this.recomputeTerritories();
           }
+          this.updateCorpses(this.getNowTotalDays());
         }
 
         this.stepForeignNations(totalGameMinutes / 1440);
@@ -14308,8 +14593,8 @@
       }
 
       getAvailableEnvoyPersonnel() {
-        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId);
-        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId);
+        const officials = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'official' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1);
+        const soldiers = this.world.citizens.filter((c) => !c.isForeign && c.prof === 'soldier' && !c.missionId && !c.abortCourier && !c.tempOrder && (!c.scoutMissionId || c.scoutMissionId === -1) && c.spyMissionId === undefined && !c.invasionMissionId && !c.incapacitated && c.imprisonedInId === -1);
         return { officials, soldiers };
       }
 
@@ -14365,8 +14650,8 @@
         for (let i = 0; i < allIds.length; i++) {
           const c = this.world.citizens.find((cit) => cit.id === allIds[i]);
           if (c) {
+            this.ejectCitizenOutdoors(c);
             c.missionId = missionId;
-            c.insideHome = false;
             c.tempOrder = null;
             c.path = globalPath.map((p) => ({ x: p.x + ((i % 3) - 1) * 0.45, z: p.z + (Math.floor(i / 3) - 0.5) * 0.45 }));
             c.pathGoalKey = `envoy_${missionId}`;
@@ -14954,6 +15239,7 @@
             }
           }
         }
+        this.ejectCitizenOutdoors(c);
         c.tempOrder = {
           gx,
           gz,
@@ -14971,6 +15257,38 @@
         c.lastCheckZ = c.z;
         c.destLabel = `指示地点 (${gx}, ${gz})`;
         return { ok: true };
+      }
+
+      issueGroupTempOrder(citizenIds, gx, gz) {
+        if (!Array.isArray(citizenIds) || citizenIds.length === 0) {
+          return { ok: false, count: 0, reason: '選択された住民がいません' };
+        }
+        const firstCheck = this.issueCitizenTempOrder(citizenIds[0], gx, gz);
+        if (!firstCheck.ok && citizenIds.length === 1) return firstCheck;
+
+        // Spiral walkable slot offsets around (gx, gz) so units spread cleanly in formation
+        const slots = [];
+        const maxR = Math.min(8, Math.ceil(Math.sqrt(citizenIds.length)) + 2);
+        for (let r = 0; r <= maxR && slots.length < citizenIds.length * 2; r++) {
+          for (let dz = -r; dz <= r; dz++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+              const tx = gx + dx, tz = gz + dz;
+              if (this.isWalkableLandTile(tx, tz)) slots.push({ gx: tx, gz: tz });
+            }
+          }
+        }
+        if (slots.length === 0) {
+          return { ok: false, count: 0, reason: firstCheck.reason || '移動先へ到達できません' };
+        }
+        let issued = 0;
+        for (let i = 0; i < citizenIds.length; i++) {
+          const slot = slots[i % slots.length];
+          const res = this.issueCitizenTempOrder(citizenIds[i], slot.gx, slot.gz);
+          if (res.ok) issued++;
+        }
+        if (issued === 0) return { ok: false, count: 0, reason: firstCheck.reason || '移動命令を出せる住民がいません' };
+        return { ok: true, count: issued };
       }
 
       findGridPath(sx, sz, tx, tz, maxNodes = 650) {
@@ -15043,7 +15361,7 @@
           const lz = (cur - lx) / W;
           const gx = minX + lx;
           const gz = minZ + lz;
-          const curH = this.world.height[gz * MAP_SIZE + gx];
+          const curElev = this.getTileWalkElev(gx, gz);
 
           const distToGoal = Math.hypot(goalGx - gx, goalGz - gz);
           if (distToGoal < bestClosestDist) {
@@ -15069,7 +15387,8 @@
 
             const wIdx = nz * MAP_SIZE + nx;
             let tileCost = 1.0;
-            if (this.world.infra[wIdx] === 1 || this.world.infra[wIdx] === 3) tileCost = 0.62;
+            if (this.world.infra[wIdx] === 3) tileCost = 0.48;
+            else if (this.world.infra[wIdx] === 1) tileCost = 0.62;
             else if (this.world.biome[wIdx] === BIOME.SWAMP) tileCost = 2.4;
             else if (this.world.biome[wIdx] === BIOME.FOREST) tileCost = 1.35;
             else if (this.world.buildingGrid[wIdx] !== -1) {
@@ -15077,8 +15396,11 @@
               if (nb && nb.type === 'suiden') tileCost = 2.1;
               else if (nb && isGateType(nb.type)) tileCost = 0.62;
             }
-            const hDiff = Math.abs(this.world.height[wIdx] - curH);
-            const stepCost = dirs[d][2] * tileCost + hDiff * 1.4;
+            const nextElev = this.getTileWalkElev(nx, nz);
+            const hDiff = Math.abs(nextElev - curElev);
+            const drop = curElev - nextElev;
+            const dropPenalty = drop >= 1.99 ? (36.0 + drop * 8.0) : 0;
+            const stepCost = dirs[d][2] * tileCost + hDiff * 1.4 + dropPenalty;
             const tentativeG = gArr[cur] + stepCost;
 
             if (state[nLocal] === 0 || tentativeG < gArr[nLocal]) {
@@ -15385,7 +15707,7 @@
 
           // Envoy, Scout, Spy, Invasion & Abort Courier missions are driven by their own dedicated controllers
           if (c.missionId || c.abortCourier || (c.scoutMissionId && c.scoutMissionId !== -1) || c.spyMissionId !== undefined || c.invasionMissionId) {
-            c.insideHome = false;
+            this.ejectCitizenOutdoors(c);
             continue;
           }
 
@@ -16219,18 +16541,21 @@
         const len = Math.hypot(dx, dz);
         if (len < 0.01) return;
 
-        // Local obstacle-avoidance angle sweep WITHOUT overwriting c.path!
+        // Local obstacle-avoidance & >=2.0 drop-avoidance sweep WITHOUT overwriting c.path!
         const baseAngle = Math.atan2(dz, dx);
         const angles = [0, 0.45, -0.45, 0.95, -0.95, 1.45, -1.45, 2.05, -2.05];
+        const curElevP = this.getTileWalkElev(gx, gz);
         let moveDirX = dx / len, moveDirZ = dz / len;
         let foundDir = false;
-        for (const off of angles) {
-          const ang = baseAngle + off;
-          const sx = Math.cos(ang), sz = Math.sin(ang);
-          const probe = Math.min(0.88, Math.max(stepDist, 0.45));
-          const px = Math.floor(c.x + sx * probe);
-          const pz = Math.floor(c.z + sz * probe);
-          if (this.isWalkableLandTile(px, pz)) {
+        for (let pass = 0; pass < 2 && !foundDir; pass++) {
+          for (const off of angles) {
+            const ang = baseAngle + off;
+            const sx = Math.cos(ang), sz = Math.sin(ang);
+            const probe = Math.min(0.88, Math.max(stepDist, 0.45));
+            const px = Math.floor(c.x + sx * probe);
+            const pz = Math.floor(c.z + sz * probe);
+            if (!this.isWalkableLandTile(px, pz)) continue;
+            if (pass === 0 && (curElevP - this.getTileWalkElev(px, pz)) >= 1.99) continue;
             moveDirX = sx;
             moveDirZ = sz;
             foundDir = true;
@@ -16264,18 +16589,19 @@
           return;
         }
 
-        // Compute/refresh local A* path when destination changes or path runs out
+        // Compute/refresh path when destination changes or path runs out (escalate around rivers/seas/bridges)
         const goalKey = `${Math.floor(tx)}_${Math.floor(tz)}`;
         if (c.pathGoalKey !== goalKey || !c.path || c.path.length === 0) {
           const dist = Math.hypot(tx - c.x, tz - c.z);
-          if (dist < 4.0 || this.pathsComputedThisFrame >= 16) {
+          const crossesWater = dist >= 2.0 && this.hasWaterBetween(c.x, c.z, tx, tz);
+          if (!crossesWater && (dist < 4.0 || this.pathsComputedThisFrame >= 16)) {
             c.path = [{ x: tx, z: tz }];
-          } else if (dist > 62) {
+          } else if (dist > 62 || crossesWater) {
             this.pathsComputedThisFrame++;
-            c.path = this.findGlobalLongPath(c.x, c.z, tx, tz, 16000);
+            c.path = this.findGlobalLongPath(c.x, c.z, tx, tz, crossesWater ? 60000 : 24000);
           } else {
             this.pathsComputedThisFrame++;
-            c.path = this.findGridPath(c.x, c.z, tx, tz, 600);
+            c.path = this.findGridPath(c.x, c.z, tx, tz, 900);
           }
           c.pathGoalKey = goalKey;
         }
@@ -16291,9 +16617,10 @@
             if (this.pathsComputedThisFrame < 22) {
               this.pathsComputedThisFrame++;
               const dist = Math.hypot(tx - c.x, tz - c.z);
-              c.path = dist > 62
-                ? this.findGlobalLongPath(c.x, c.z, tx, tz, 16000)
-                : this.findGridPath(c.x, c.z, tx, tz, 750);
+              const crossesWater = dist >= 2.0 && this.hasWaterBetween(c.x, c.z, tx, tz);
+              c.path = (dist > 62 || crossesWater)
+                ? this.findGlobalLongPath(c.x, c.z, tx, tz, crossesWater ? 60000 : 24000)
+                : this.findGridPath(c.x, c.z, tx, tz, 1100);
               c.pathGoalKey = goalKey;
             } else {
               c.path = [];
@@ -16324,6 +16651,7 @@
         let bestDirX = dx / len, bestDirZ = dz / len;
         let bestScore = Infinity;
         let foundSafe = false;
+        const curElevM = this.getTileWalkElev(gx, gz);
 
         const baseAngle = Math.atan2(dz, dx);
         const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.3, -2.3];
@@ -16337,7 +16665,9 @@
           foundSafe = true;
           const remDist = Math.hypot(wp.x - (c.x + sx), wp.z - (c.z + sz));
           const roadBonus = (world.infra[nz * MAP_SIZE + nx] === 1 || world.infra[nz * MAP_SIZE + nx] === 3) ? -0.65 : 0;
-          const score = remDist + roadBonus + Math.abs(off) * 0.22;
+          const drop = curElevM - this.getTileWalkElev(nx, nz);
+          const cliffPenalty = drop >= 1.99 ? (42.0 + drop * 6.0) : 0;
+          const score = remDist + roadBonus + Math.abs(off) * 0.22 + cliffPenalty;
           if (score < bestScore) {
             bestScore = score;
             bestDirX = sx;
@@ -17400,6 +17730,11 @@
         this.scene.add(this.citizenGroup);
         this.citizenSprites = [];
         this.swordBubbleSprites = [];
+        this.multiCitizenSelBoxes = [];
+
+        this.corpseGroup = new THREE.Group();
+        this.scene.add(this.corpseGroup);
+        this.corpseSprites = [];
 
         this.banditGroup = new THREE.Group();
         this.scene.add(this.banditGroup);
@@ -20333,6 +20668,79 @@
           this.refreshCapitalNameplates(sim);
         }
 
+        // No.37: Sync 5-Day Citizen Corpses (prone humanoid + wooden grave stake)
+        const corpses = world.corpses || [];
+        if (!this.corpseSprites) this.corpseSprites = [];
+        while (this.corpseSprites.length < corpses.length) {
+          const cg = new THREE.Group();
+          const hm = this.createHumanoidModel('#706b64', false);
+          hm.rotation.x = Math.PI * 0.5;
+          hm.position.set(0, 0.24, 0.15);
+          const stakeMat = this.getHumMat('#6b4e34');
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.10), stakeMat);
+          post.position.set(0.48, 0.46, -0.35);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.12), stakeMat);
+          bar.position.set(0.48, 0.72, -0.35);
+          cg.add(hm, post, bar);
+          cg.userData = { kind: 'corpse', corpseId: -1, hm };
+          this.corpseGroup.add(cg);
+          this.corpseSprites.push(cg);
+        }
+        for (let ci = 0; ci < this.corpseSprites.length; ci++) {
+          const cg = this.corpseSprites[ci];
+          if (ci >= corpses.length) { cg.visible = false; continue; }
+          const cp = corpses[ci];
+          const cgx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cp.x)));
+          const cgz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(cp.z)));
+          const inFog = world.fogOfWar[cgz * MAP_SIZE + cgx] === 1 && !(world.cheats && world.cheats.revealAllFog);
+          if (cp.x < bnd.minX - 2 || cp.x > bnd.maxX + 2 || cp.z < bnd.minZ - 2 || cp.z > bnd.maxZ + 2 || inFog) {
+            cg.visible = false;
+            continue;
+          }
+          const gy = this.getActorGroundY(cgx, cgz);
+          cg.visible = true;
+          cg.userData.corpseId = cp.id;
+          cg.position.set(cp.x * TILE_SIZE, gy, cp.z * TILE_SIZE);
+          cg.rotation.y = cp.facingYaw || 0;
+          let robeCol = this.getRoleBaseColor(cp.prof);
+          if (cp.prof === 'official' || cp.prof === 'soldier') {
+            robeCol = cp.isForeign ? '#6a4848' : (world.playerColor || '#1d4d8f');
+          }
+          this.setHumanoidRobeColor(cg.userData.hm, robeCol, cp.prof === 'soldier', '#3c3329', cp.prof, 'unarmed', false);
+          if (uiState.selectedEntity && uiState.selectedEntity.kind === 'corpse' && uiState.selectedEntity.id === cp.id) {
+            selCitizenVisible = true;
+            this.citizenSelBox.visible = true;
+            this.citizenSelBox.position.set(cp.x * TILE_SIZE, gy + 0.55, cp.z * TILE_SIZE);
+          }
+        }
+
+        // No.37: Sync Multi-Selection Yellow Wireframe Boxes
+        const multiIds = Array.isArray(uiState.selectedCitizenIds) ? uiState.selectedCitizenIds : [];
+        if (!this.multiCitizenSelBoxes) this.multiCitizenSelBoxes = [];
+        while (this.multiCitizenSelBoxes.length < multiIds.length) {
+          const mBox = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(1.35, 2.25, 1.35)),
+            new THREE.LineBasicMaterial({ color: 0xf7d53b })
+          );
+          mBox.visible = false;
+          this.scene.add(mBox);
+          this.multiCitizenSelBoxes.push(mBox);
+        }
+        for (let mi = 0; mi < this.multiCitizenSelBoxes.length; mi++) {
+          const box = this.multiCitizenSelBoxes[mi];
+          if (mi >= multiIds.length) { box.visible = false; continue; }
+          const mc = world.citizens.find((x) => x.id === multiIds[mi]);
+          if (!mc || mc.insideHome || mc.incapacitated || mc.imprisonedInId !== -1 || mc.x < bnd.minX - 2 || mc.x > bnd.maxX + 2 || mc.z < bnd.minZ - 2 || mc.z > bnd.maxZ + 2) {
+            box.visible = false;
+            continue;
+          }
+          const mgx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(mc.x)));
+          const mgz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(mc.z)));
+          const mgy = this.getActorGroundY(mgx, mgz);
+          box.visible = true;
+          box.position.set(mc.x * TILE_SIZE, mgy + 0.95, mc.z * TILE_SIZE);
+        }
+
         if (!selCitizenVisible) {
           this.citizenSelBox.visible = false;
           if (this.visionConeMesh) this.visionConeMesh.visible = false;
@@ -20978,6 +21386,26 @@
           return;
         }
         const def = BUILDINGS[placingId];
+        if (def && def.isTerrainTool) {
+          const idx = hoverTile.gz * MAP_SIZE + hoverTile.gx;
+          const validTerra = sim.hasActiveCapital()
+            && hoverTile.gx >= 2 && hoverTile.gz >= 2 && hoverTile.gx < MAP_SIZE - 2 && hoverTile.gz < MAP_SIZE - 2
+            && (world.fogOfWar[idx] === 0 || (world.cheats && world.cheats.revealAllFog))
+            && Boolean(world.territoryOwners && (world.territoryOwners[idx] & 1) !== 0)
+            && world.biome[idx] !== BIOME.WATER
+            && world.buildingGrid[idx] === -1
+            && world.infra[idx] === 0;
+          this.ghostMat.color.setHex(validTerra ? (def.elevDelta > 0 ? 0x4ca66d : 0xd4a64a) : 0xc44a3c);
+          const th = elevToWorldY(this.world.height[idx]);
+          this.dummy.position.set(hoverTile.gx * TILE_SIZE + TILE_SIZE * 0.5, th + 0.16, hoverTile.gz * TILE_SIZE + TILE_SIZE * 0.5);
+          this.dummy.scale.set(1, 1, 1);
+          this.dummy.updateMatrix();
+          this.ghostMesh.setMatrixAt(0, this.dummy.matrix);
+          this.ghostMesh.count = 1;
+          this.ghostMesh.instanceMatrix.needsUpdate = true;
+          if (this.placementDoorArrow) this.placementDoorArrow.visible = false;
+          return;
+        }
         const { w, h } = sim.getRotatedDims(def, rot);
         if (placingId === 'road') {
           const rw = Math.max(1, Math.min(3, uiState.roadWidth || 1));
@@ -21091,6 +21519,17 @@
           while (obj && obj.userData?.citizenId === undefined && obj.parent) obj = obj.parent;
           if (obj && obj.userData?.citizenId !== undefined) {
             return { kind: 'citizen', citizenId: obj.userData.citizenId };
+          }
+        }
+
+        // 5. Check 5-day citizen corpses & grave stakes
+        const visCorpses = (this.corpseSprites || []).filter((s) => s.visible);
+        const cpHits = this.raycaster.intersectObjects(visCorpses, true);
+        if (cpHits.length > 0) {
+          let obj = cpHits[0].object;
+          while (obj && obj.userData?.corpseId === undefined && obj.parent) obj = obj.parent;
+          if (obj && obj.userData?.corpseId !== undefined && obj.userData.corpseId >= 0) {
+            return { kind: 'corpse', id: obj.userData.corpseId };
           }
         }
         return null;
@@ -22274,7 +22713,11 @@
       tradeSuspendText: document.getElementById('tradeSuspendText'),
       btnTradeSuspendApologize: document.getElementById('btnTradeSuspendApologize'),
       btnTradeSuspendAccept: document.getElementById('btnTradeSuspendAccept'),
-      btnTradeSuspendReject: document.getElementById('btnTradeSuspendReject')
+      btnTradeSuspendReject: document.getElementById('btnTradeSuspendReject'),
+      marqueeSelectBox: document.getElementById('marqueeSelectBox'),
+      multiSelectBar: document.getElementById('multiSelectBar'),
+      multiSelectText: document.getElementById('multiSelectText'),
+      btnClearMultiSelect: document.getElementById('btnClearMultiSelect')
     };
 
     const detectedTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
@@ -22294,7 +22737,9 @@
       bridgeDraft: null,
       pendingDemolishId: null,
       detailId: null,
-      selectedEntity: null, // { kind: 'building' | 'citizen', id }
+      selectedEntity: null, // { kind: 'building' | 'citizen' | 'corpse' | 'tile', id }
+      selectedCitizenIds: [], // No.37 multi-select citizen IDs
+      marquee: null,
       activeMigrantGroupId: null,
       hoverTile: null,
       inspTradeMode: 'recurring',
@@ -22594,6 +23039,10 @@
 
       uiState.pendingDemolishId = null;
       uiState.selectedEntity = null;
+      uiState.selectedCitizenIds = [];
+      uiState.marquee = null;
+      if (dom.marqueeSelectBox) dom.marqueeSelectBox.style.display = 'none';
+      if (dom.multiSelectBar) dom.multiSelectBar.classList.remove('visible');
       uiState.followCitizenId = null;
       uiState.activeMigrantGroupId = null;
       uiState.placingId = null;
@@ -22631,7 +23080,34 @@
         : def.id === 'suiden' ? '#4f7352' : def.id === 'road' ? '#7a756b' : '#c9bfa8';
       const roofCol = def.id === 'suiden' ? '#63854d' : def.id === 'ichiba' ? '#b8863d' : '#3a414d';
 
-      if (def.id === 'road') {
+      if (def.isTerrainTool) {
+        const isRaise = def.elevDelta > 0;
+        ctx.fillStyle = '#5c4a36';
+        ctx.fillRect(cx - 18 * scale, cy - 4 * scale, 36 * scale, 14 * scale);
+        ctx.fillStyle = '#5e7f48';
+        ctx.fillRect(cx - 18 * scale, cy - 8 * scale, 36 * scale, 5 * scale);
+        ctx.fillStyle = isRaise ? '#6bd498' : '#e6b85c';
+        ctx.beginPath();
+        if (isRaise) {
+          ctx.moveTo(cx, cy - 30 * scale);
+          ctx.lineTo(cx + 10 * scale, cy - 16 * scale);
+          ctx.lineTo(cx + 4 * scale, cy - 16 * scale);
+          ctx.lineTo(cx + 4 * scale, cy - 9 * scale);
+          ctx.lineTo(cx - 4 * scale, cy - 9 * scale);
+          ctx.lineTo(cx - 4 * scale, cy - 16 * scale);
+          ctx.lineTo(cx - 10 * scale, cy - 16 * scale);
+        } else {
+          ctx.moveTo(cx, cy - 9 * scale);
+          ctx.lineTo(cx + 10 * scale, cy - 23 * scale);
+          ctx.lineTo(cx + 4 * scale, cy - 23 * scale);
+          ctx.lineTo(cx + 4 * scale, cy - 30 * scale);
+          ctx.lineTo(cx - 4 * scale, cy - 30 * scale);
+          ctx.lineTo(cx - 4 * scale, cy - 23 * scale);
+          ctx.lineTo(cx - 10 * scale, cy - 23 * scale);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (def.id === 'road') {
         ctx.fillStyle = '#4a453d';
         ctx.fillRect(cx - 21 * scale, cy - 9 * scale, 42 * scale, 18 * scale);
         ctx.fillStyle = '#a89f8d';
@@ -23005,11 +23481,13 @@
       if ((b.moraleBonus || 0) < 0) eff.push(`民意 ${b.moraleBonus}`);
       if (b.troopCap) eff.push(`兵力上限 +${b.troopCap}`);
 
+      const daysLabel = b.isTerrainTool ? '即時造成（1タップ/ドラッグ）' : (b.days > 0 ? `${b.days.toFixed(1)}日 · 大工${b.builders}人` : '即時敷設');
+      const effText = b.isTerrainTool ? `標高 ${b.elevDelta > 0 ? '+0.5' : '-0.5'} 変更` : (eff.join(' / ') || '通行・防衛');
       dom.detailStats.innerHTML = `
         <div class="stat-pair"><span>建設費用</span><span>${formatResourceCost(b.cost, b.woodCost, b.stoneCost)}</span></div>
         <div class="stat-pair"><span>占有面積</span><span>${b.w}×${b.h} マス</span></div>
-        <div class="stat-pair"><span>工期・大工</span><span>${b.days > 0 ? `${b.days.toFixed(1)}日 · 大工${b.builders}人` : '即時敷設'}</span></div>
-        <div class="stat-pair"><span>効果</span><span>${eff.join(' / ') || '通行・防衛'}</span></div>
+        <div class="stat-pair"><span>工期・大工</span><span>${daysLabel}</span></div>
+        <div class="stat-pair"><span>効果</span><span>${effText}</span></div>
       `;
       dom.detailDesc.textContent = b.desc;
       dom.detailSunTzu.textContent = isLocked
@@ -23018,7 +23496,7 @@
             : `${b.suntzu}\n（※先に「皇城（都城）」を平地に建設・竣工させてください）`)
         : b.suntzu;
       dom.btnConfirmBuild.disabled = isLocked;
-      dom.btnConfirmBuild.textContent = !isLocked ? '仮置きモードへ'
+      dom.btnConfirmBuild.textContent = !isLocked ? (b.isTerrainTool ? '造成モードへ' : '仮置きモードへ')
         : (bId === 'capital' ? '建設済み（最大1棟）' : (capPlaced ? '皇城竣工待ち' : '先に皇城を建設してください'));
       dom.detailModal.classList.remove('hidden');
     }
@@ -23658,7 +24136,7 @@
         const sz = sim.getRotatedDims(def, uiState.placingRot);
         dom.placementBar.classList.add('visible');
         dom.touchStagingRow.style.display = 'flex';
-        dom.btnTouchRotate.style.display = uiState.placingId !== 'bridge' ? 'inline-flex' : 'none';
+        dom.btnTouchRotate.style.display = (uiState.placingId !== 'bridge' && !def.isTerrainTool) ? 'inline-flex' : 'none';
         const showWidth = uiState.placingId === 'road' || uiState.placingId === 'bridge';
         if (dom.widthSelectorGroup) {
           dom.widthSelectorGroup.style.display = showWidth ? 'inline-flex' : 'none';
@@ -23674,7 +24152,12 @@
           if (dom.btnBuildModeSingle) dom.btnBuildModeSingle.classList.toggle('active', uiState.buildMode === 'single');
           if (dom.btnBuildModeRect) dom.btnBuildModeRect.classList.toggle('active', uiState.buildMode === 'rect');
         }
-        if (uiState.placingId === 'road') {
+        if (def.isTerrainTool) {
+          dom.btnRotateBuilding.style.display = 'none';
+          dom.btnCommitStaging.style.display = 'none';
+          dom.btnTouchCommit.style.display = 'none';
+          dom.placementText.textContent = `${def.name}: 自国領の空地をタップ／ドラッグして標高変更 (銭${def.cost}/マス)`;
+        } else if (uiState.placingId === 'road') {
           const bd = sim.getRoadBatchBreakdown(Array.from(uiState.stagedRoads.values()));
           const cnt = bd.totalCount;
           const totalCost = bd.totalCost;
@@ -23892,6 +24375,52 @@
             dom.inspSoldierStats.style.display = 'none';
             dom.inspectorCard.classList.add('visible');
           }
+        } else if (uiState.selectedEntity.kind === 'corpse') {
+          const cp = (world.corpses || []).find((x) => x.id === uiState.selectedEntity.id);
+          if (!cp) {
+            dom.inspectorCard.classList.remove('visible');
+            uiState.selectedEntity = null;
+          } else {
+            const profInfo = PROFESSIONS[cp.prof] || PROFESSIONS.unemployed;
+            const nowTD = sim.getNowTotalDays ? sim.getNowTotalDays() : 0;
+            const remDays = Math.max(0, (cp.expireTotalDays || 0) - nowTD).toFixed(1);
+            if (dom.inspRow1) dom.inspRow1.style.display = 'flex';
+            if (dom.inspRow2) dom.inspRow2.style.display = 'flex';
+            if (dom.inspRow3) dom.inspRow3.style.display = 'flex';
+            if (dom.inspRow4) dom.inspRow4.style.display = 'flex';
+            if (dom.inspRowHome) dom.inspRowHome.style.display = 'none';
+            if (dom.inspRowWork) dom.inspRowWork.style.display = 'none';
+            if (dom.inspRowHp) dom.inspRowHp.style.display = 'none';
+            if (dom.inspRowFoot) dom.inspRowFoot.style.display = 'flex';
+            dom.inspTitle.textContent = `${cp.name || profInfo.name}（遺体）`;
+            dom.inspLbl1.textContent = '状態';
+            dom.inspVal1.textContent = '死亡（遺体安置中）';
+            dom.inspVal1.style.color = '#e06e60';
+            dom.inspLbl2.textContent = '死因';
+            dom.inspVal2.textContent = cp.cause || '不明';
+            dom.inspLbl3.textContent = '生前の職';
+            dom.inspVal3.textContent = `${profInfo.name}（${cp.isForeign ? (cp.nationName || '他国') : (world.nationName || '大皇朝')}）`;
+            dom.inspLbl4.textContent = '自然埋葬';
+            dom.inspVal4.textContent = `あと ${remDays} 日（5日後消失）`;
+            dom.inspLblFoot.textContent = '位置';
+            dom.inspValFoot.textContent = `(${Math.floor(cp.x)}, ${Math.floor(cp.z)})`;
+            dom.inspRowMoney.style.display = 'none';
+            dom.inspRowSatisfaction.style.display = 'none';
+            dom.inspProgressWrap.style.display = 'none';
+            dom.inspKanjoshoPanel.style.display = 'none';
+            dom.inspBlacksmithPanel.style.display = 'none';
+            dom.inspMarketTrade.style.display = 'none';
+            dom.inspSoldierStats.style.display = 'none';
+            if (dom.inspLibraryPanel) dom.inspLibraryPanel.style.display = 'none';
+            if (dom.inspUpgradePanel) dom.inspUpgradePanel.style.display = 'none';
+            if (dom.inspGatePanel) dom.inspGatePanel.style.display = 'none';
+            if (dom.inspPrisonPanel) dom.inspPrisonPanel.style.display = 'none';
+            if (dom.inspJobCenterPanel) dom.inspJobCenterPanel.style.display = 'none';
+            if (dom.inspRelocateRow) dom.inspRelocateRow.style.display = 'none';
+            if (dom.inspFollowRow) dom.inspFollowRow.style.display = 'none';
+            if (dom.inspPriorityRow) dom.inspPriorityRow.style.display = 'none';
+            dom.inspectorCard.classList.add('visible');
+          }
         } else if (uiState.selectedEntity.kind === 'bandit' || uiState.selectedEntity.kind === 'rebel' || uiState.selectedEntity.kind === 'envoy') {
           const kind = uiState.selectedEntity.kind;
           const sid = uiState.selectedEntity.id;
@@ -24076,7 +24605,7 @@
                   if (dom.inspUpgradeLevelBadge) dom.inspUpgradeLevelBadge.textContent = `Lv.${bLv} / Lv.${def.maxLevel}`;
                   if (dom.inspUpgradeEffect) {
                     dom.inspUpgradeEffect.textContent = b.type === 'yagura'
-                      ? (bLv === 1 ? '石造塔化・視界18.3・弓攻撃15解禁' : '高層塔化・視界30.6・弓攻撃30強化')
+                      ? (bLv === 1 ? '石造塔化・視界13.8・弓攻撃15解禁' : '高層塔化・視界20.4・弓攻撃30強化')
                       : `耐久度・効果量が向上（Lv.${spec.nextLv}）`;
                   }
                   if (dom.inspUpgradeCost) dom.inspUpgradeCost.textContent = formatResourceCost(spec.cost, spec.woodCost, spec.stoneCost);
@@ -24371,6 +24900,17 @@
           dom.selectionHpBar.classList.remove('visible');
         }
       }
+      if (dom.multiSelectBar && dom.multiSelectText) {
+        const selIds = Array.isArray(uiState.selectedCitizenIds) ? uiState.selectedCitizenIds : [];
+        const validSel = selIds.filter((id) => world.citizens.some((c) => c.id === id && !c.isForeign && !c.incapacitated && c.imprisonedInId === -1));
+        if (validSel.length !== selIds.length) uiState.selectedCitizenIds = validSel;
+        if (validSel.length > 0 && world.gameStarted && !uiState.placingId && !uiState.demolishMode) {
+          dom.multiSelectBar.classList.add('visible');
+          dom.multiSelectText.textContent = `選択中: ${validSel.length}名（地面タップ／クリックで移動）`;
+        } else {
+          dom.multiSelectBar.classList.remove('visible');
+        }
+      }
       if (!dom.settingsModal.classList.contains('hidden')) {
         syncSettingsUI();
       }
@@ -24609,6 +25149,22 @@
             return;
           }
 
+          if (BUILDINGS[uiState.placingId]?.isTerrainTool) {
+            if (!isInitialClick && key === lastPlacedTileKey) return;
+            lastPlacedTileKey = key;
+            const defT = BUILDINGS[uiState.placingId];
+            const res = sim.sculptTerrainTile(hit.gx, hit.gz, defT.elevDelta);
+            if (res.ok) {
+              sceneRenderer.forceTerrainRefresh();
+              audio.playClack();
+              updateHUD();
+            } else if (isInitialClick) {
+              audio.playError();
+              uiController.showNotice(res.reason);
+            }
+            return;
+          }
+
           // Non-road building: re-clicking staged footprint cancels candidate
           if (!isInitialClick) return;
           if (uiState.stagedBuilding) {
@@ -24663,15 +25219,22 @@
             uiController.showNotice(res.reason);
           }
         } else if (isInitialClick) {
-          // Priority 1: Interactive Sprites ("!" Migrant, Citizen)
+          // Priority 1: Interactive Sprites ("!" Migrant, Citizen, Enemy, Corpse)
           const picked = sceneRenderer.pickInteractiveEntity(clientX, clientY);
           if (picked) {
+            uiState.selectedCitizenIds = [];
             if (picked.kind === 'migrant') {
               openMigrantModal(picked.groupId);
               return;
             }
             if (picked.kind === 'citizen') {
               uiState.selectedEntity = { kind: 'citizen', id: picked.citizenId };
+              audio.playClack();
+              updateHUD();
+              return;
+            }
+            if (picked.kind === 'corpse') {
+              uiState.selectedEntity = { kind: 'corpse', id: picked.id };
               audio.playClack();
               updateHUD();
               return;
@@ -24684,10 +25247,28 @@
             }
           }
 
-          // Priority 2: Tile click — issue Temp Move if player citizen selected on passable land, or select building
+          // Priority 2: Tile click — issue Group/Temp Move if player citizen(s) selected on passable land, or select building
           const hit = sceneRenderer.screenToTile(clientX, clientY);
           if (!hit) return;
           const bId = world.buildingGrid[hit.gz * MAP_SIZE + hit.gx];
+
+          if (Array.isArray(uiState.selectedCitizenIds) && uiState.selectedCitizenIds.length > 0) {
+            const targetBldg = bId !== -1 ? world.buildings[bId] : null;
+            const passableBuilding = targetBldg && (isGateType(targetBldg.type) || targetBldg.type === 'suiden');
+            if (bId === -1 || passableBuilding) {
+              const ord = sim.issueGroupTempOrder(uiState.selectedCitizenIds, hit.gx, hit.gz);
+              if (ord.ok) {
+                audio.playClack();
+                uiController.showNotice(`${ord.count}名に (${hit.gx}, ${hit.gz}) への一斉移動を指示しました`);
+                updateHUD();
+              } else {
+                audio.playError();
+                uiController.showNotice(ord.reason);
+              }
+              return;
+            }
+            uiState.selectedCitizenIds = [];
+          }
 
           if (uiState.selectedEntity?.kind === 'citizen') {
             const selCit = world.citizens.find((c) => c.id === uiState.selectedEntity.id);
@@ -24886,6 +25467,9 @@
           foreignExpeditions: clonePlain(w.foreignExpeditions || []),
           nextForeignExpeditionId: w.nextForeignExpeditionId || 1,
           foreignDiplomacyDay: w.foreignDiplomacyDay || 0,
+          corpses: clonePlain(w.corpses || []),
+          nextCorpseId: w.nextCorpseId || 1,
+          terrainEdits: clonePlain(w.terrainEdits || {}),
           buildings: cleanBuildings,
           citizens: clonePlain(w.citizens),
           infra: new Uint8Array(w.infra),
@@ -24902,6 +25486,34 @@
       const st = record.state;
       const total = MAP_SIZE * MAP_SIZE;
       const terrain = generateTerrainFromSeed(st.seed);
+      const savedEdits = st.terrainEdits ? clonePlain(st.terrainEdits) : {};
+      for (const k of Object.keys(savedEdits)) {
+        const ti = Number(k);
+        const hVal = Number(savedEdits[k]);
+        if (Number.isInteger(ti) && ti >= 0 && ti < total && Number.isFinite(hVal)) {
+          terrain.height[ti] = hVal;
+        }
+      }
+      for (const k of Object.keys(savedEdits)) {
+        const ti = Number(k);
+        if (!Number.isInteger(ti) || ti < 0 || ti >= total) continue;
+        const ex = ti % MAP_SIZE, ez = (ti - ex) / MAP_SIZE;
+        for (let z = Math.max(0, ez - 2); z <= Math.min(MAP_SIZE - 1, ez + 2); z++) {
+          for (let x = Math.max(0, ex - 2); x <= Math.min(MAP_SIZE - 1, ex + 2); x++) {
+            const cIdx = z * MAP_SIZE + x;
+            const ch = terrain.height[cIdx];
+            let d1 = 0;
+            if (x > 0) d1 = Math.max(d1, Math.abs(ch - terrain.height[cIdx - 1]));
+            if (x < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(ch - terrain.height[cIdx + 1]));
+            if (z > 0) d1 = Math.max(d1, Math.abs(ch - terrain.height[cIdx - MAP_SIZE]));
+            if (z < MAP_SIZE - 1) d1 = Math.max(d1, Math.abs(ch - terrain.height[cIdx + MAP_SIZE]));
+            terrain.slope[cIdx] = d1;
+            if (terrain.biome[cIdx] !== BIOME.WATER) {
+              terrain.buildable[cIdx] = d1 <= MAX_BUILD_SLOPE ? 1 : 0;
+            }
+          }
+        }
+      }
       const infra = st.infra instanceof Uint8Array ? new Uint8Array(st.infra) : Uint8Array.from(st.infra || new Array(total));
       const fogOfWar = st.fogOfWar instanceof Uint8Array ? new Uint8Array(st.fogOfWar) : Uint8Array.from(st.fogOfWar || new Array(total).fill(1));
       const exploredFogMemory = st.exploredFogMemory instanceof Uint8Array ? new Uint8Array(st.exploredFogMemory) : (st.exploredFogMemory ? Uint8Array.from(st.exploredFogMemory) : new Uint8Array(fogOfWar));
@@ -24992,6 +25604,9 @@
         foreignExpeditions: clonePlain(st.foreignExpeditions || []),
         nextForeignExpeditionId: st.nextForeignExpeditionId || 1,
         foreignDiplomacyDay: st.foreignDiplomacyDay || 0,
+        corpses: clonePlain(st.corpses || []),
+        nextCorpseId: st.nextCorpseId || 1,
+        terrainEdits: savedEdits,
         reachabilityDist: new Int32Array(total).fill(-1),
         fogReachabilityDist: new Int32Array(total).fill(-1),
         migrantGroups: clonePlain(st.migrantGroups || []),
@@ -25787,9 +26402,74 @@
       refreshPauseBadge();
     });
 
-    // Mouse Input Handling
+    // Mouse Input Handling & Long-Press Slide Marquee Selection
     const threeEl = document.getElementById('threeContainer');
     let lastTouchTime = 0;
+    let mouseHoldState = null;
+
+    const isMarqueeSelectionAllowed = () => (
+      world.gameStarted
+      && sceneRenderer.cameraMode !== 'fpv'
+      && !uiState.placingId
+      && !uiState.demolishMode
+      && !uiState.territoryBuyMode
+      && !uiState.scoutPinMode
+      && !uiState.startSelect?.active
+      && !isAnyBlockingModalOpen()
+    );
+    const updateMarqueeBoxUI = (x1, y1, x2, y2) => {
+      if (!dom.marqueeSelectBox) return;
+      dom.marqueeSelectBox.style.left = `${Math.round(Math.min(x1, x2))}px`;
+      dom.marqueeSelectBox.style.top = `${Math.round(Math.min(y1, y2))}px`;
+      dom.marqueeSelectBox.style.width = `${Math.max(4, Math.round(Math.abs(x2 - x1)))}px`;
+      dom.marqueeSelectBox.style.height = `${Math.max(4, Math.round(Math.abs(y2 - y1)))}px`;
+      dom.marqueeSelectBox.style.display = 'block';
+    };
+    const hideMarqueeBoxUI = () => {
+      if (dom.marqueeSelectBox) dom.marqueeSelectBox.style.display = 'none';
+    };
+    const commitMarqueeSelection = (x1, y1, x2, y2) => {
+      const wSpan = Math.abs(x2 - x1), hSpan = Math.abs(y2 - y1);
+      if (wSpan < 8 && hSpan < 8) return false;
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      const vec = new THREE.Vector3();
+      const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
+      const pickedIds = [];
+      for (const c of world.citizens) {
+        if (c.isForeign || c.incapacitated || c.imprisonedInId !== -1 || c.insideHome) continue;
+        const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.x)));
+        const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(c.z)));
+        const gy = sceneRenderer.getActorGroundY(gx, gz);
+        vec.set(c.x * TILE_SIZE, gy + 0.9, c.z * TILE_SIZE);
+        vec.project(sceneRenderer.camera);
+        if (vec.z < -1 || vec.z > 1) continue;
+        const sx = (vec.x * 0.5 + 0.5) * vw;
+        const sy = (-vec.y * 0.5 + 0.5) * vh;
+        if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+          pickedIds.push(c.id);
+        }
+      }
+      if (pickedIds.length === 1) {
+        uiState.selectedCitizenIds = [];
+        uiState.selectedEntity = { kind: 'citizen', id: pickedIds[0] };
+        audio.playClack();
+        uiController.showNotice('範囲内の住民1名を選択しました');
+        updateHUD();
+      } else if (pickedIds.length > 1) {
+        uiState.selectedCitizenIds = pickedIds;
+        uiState.selectedEntity = null;
+        audio.playClack();
+        uiController.showNotice(`${pickedIds.length}名の住民を範囲選択しました（移動先をクリック/タップ）`);
+        updateHUD();
+      } else {
+        uiState.selectedCitizenIds = [];
+        uiController.showNotice('範囲内に選択可能な屋外の住民がいません');
+        updateHUD();
+      }
+      return true;
+    };
+
     threeEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
     threeEl.addEventListener('mousedown', (e) => {
@@ -25804,6 +26484,9 @@
         return;
       }
       if (e.button === 2) {
+        if (mouseHoldState?.timer) clearTimeout(mouseHoldState.timer);
+        mouseHoldState = null;
+        hideMarqueeBoxUI();
         if (uiState.placingId || uiState.demolishMode) {
           cancelAllModesAndModals();
           audio.playClack();
@@ -25811,11 +26494,37 @@
         rightDragging = true;
       } else if (e.button === 1) {
         e.preventDefault();
+        if (mouseHoldState?.timer) clearTimeout(mouseHoldState.timer);
+        mouseHoldState = null;
+        hideMarqueeBoxUI();
         midDragging = true;
       } else if (e.button === 0) {
         leftDragging = true;
         lastPlacedTileKey = '';
-        inputActions.handlePrimaryAction(e.clientX, e.clientY, true);
+        if (isMarqueeSelectionAllowed()) {
+          mouseHoldState = {
+            startX: e.clientX,
+            startY: e.clientY,
+            curX: e.clientX,
+            curY: e.clientY,
+            active: Boolean(e.shiftKey),
+            timer: null
+          };
+          if (e.shiftKey) {
+            updateMarqueeBoxUI(e.clientX, e.clientY, e.clientX, e.clientY);
+          } else {
+            mouseHoldState.timer = setTimeout(() => {
+              if (mouseHoldState && !mouseHoldState.active && leftDragging) {
+                mouseHoldState.active = true;
+                updateMarqueeBoxUI(mouseHoldState.startX, mouseHoldState.startY, mouseHoldState.curX, mouseHoldState.curY);
+                audio.playClack();
+                uiController.showNotice('範囲選択中：そのままスライドして住民を囲んでください');
+              }
+            }, 260);
+          }
+        } else {
+          inputActions.handlePrimaryAction(e.clientX, e.clientY, true);
+        }
       }
     });
 
@@ -25840,7 +26549,15 @@
       } else if (midDragging) {
         inputActions.rotateYawBy(-dx * 0.0065);
       } else if (leftDragging) {
-        inputActions.handlePrimaryAction(e.clientX, e.clientY, false);
+        if (mouseHoldState) {
+          mouseHoldState.curX = e.clientX;
+          mouseHoldState.curY = e.clientY;
+          if (mouseHoldState.active) {
+            updateMarqueeBoxUI(mouseHoldState.startX, mouseHoldState.startY, e.clientX, e.clientY);
+          }
+        } else {
+          inputActions.handlePrimaryAction(e.clientX, e.clientY, false);
+        }
       }
 
       const hit = sceneRenderer.screenToTile(e.clientX, e.clientY);
@@ -25875,12 +26592,26 @@
       }
     });
 
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('mouseup', (e) => {
+      if (mouseHoldState) {
+        if (mouseHoldState.timer) clearTimeout(mouseHoldState.timer);
+        const mh = mouseHoldState;
+        mouseHoldState = null;
+        hideMarqueeBoxUI();
+        if (e.button === 0) {
+          if (mh.active) {
+            const committed = commitMarqueeSelection(mh.startX, mh.startY, e.clientX, e.clientY);
+            if (!committed) inputActions.handlePrimaryAction(e.clientX, e.clientY, true);
+          } else {
+            inputActions.handlePrimaryAction(e.clientX, e.clientY, true);
+          }
+        }
+      }
       if (uiState.rectDragStart && uiState.hoverTile) {
         const s = uiState.rectDragStart;
-        const e = uiState.hoverTile;
-        const minX = Math.min(s.gx, e.gx), maxX = Math.max(s.gx, e.gx);
-        const minZ = Math.min(s.gz, e.gz), maxZ = Math.max(s.gz, e.gz);
+        const ev = uiState.hoverTile;
+        const minX = Math.min(s.gx, ev.gx), maxX = Math.max(s.gx, ev.gx);
+        const minZ = Math.min(s.gz, ev.gz), maxZ = Math.max(s.gz, ev.gz);
         const rectTiles = [];
         for (let z = minZ; z <= maxZ; z++) {
           for (let x = minX; x <= maxX; x++) {
@@ -25928,7 +26659,7 @@
     }, { passive: false });
 
     let fpvLookTouch = null;
-    // Multi-Touch Gesture Handling (1-finger tap/pan/road-paint, 2-finger pinch/twist/pan, plus FPV right-side look)
+    // Multi-Touch Gesture Handling (1-finger tap/pan/long-press-marquee/road-paint, 2-finger pinch/twist/pan, plus FPV right-side look)
     threeEl.addEventListener('touchstart', (e) => {
       lastTouchTime = performance.now();
       if (!world.gameStarted) return;
@@ -25943,6 +26674,10 @@
             }
           }
           return;
+        }
+        if (touchGesture?.longPressTimer) {
+          clearTimeout(touchGesture.longPressTimer);
+          touchGesture.longPressTimer = null;
         }
         if (e.touches.length === 1) {
           const t = e.touches[0];
@@ -25961,21 +26696,33 @@
               dom.hoverTileInfo.textContent = `座標 (${hit.gx}, ${hit.gz}) · ${sName} · 標高 ${hVal}${slopeTag}`;
             }
           }
-          if (uiState.placingId === 'road') {
+          if (uiState.placingId === 'road' || BUILDINGS[uiState.placingId]?.isTerrainTool) {
             lastPlacedTileKey = '';
             touchGesture = { type: 'oneStroke', lastX: t.clientX, lastY: t.clientY };
             inputActions.handlePrimaryAction(t.clientX, t.clientY, true);
           } else {
+            const lpTimer = isMarqueeSelectionAllowed() ? setTimeout(() => {
+              if (touchGesture && touchGesture.type === 'oneTapOrPan' && !touchGesture.moved) {
+                touchGesture.type = 'marquee';
+                touchGesture.endX = touchGesture.lastX;
+                touchGesture.endY = touchGesture.lastY;
+                updateMarqueeBoxUI(touchGesture.startX, touchGesture.startY, touchGesture.endX, touchGesture.endY);
+                audio.playClack();
+                uiController.showNotice('範囲選択中：指をスライドして住民を囲んでください');
+              }
+            }, 340) : null;
             touchGesture = {
               type: 'oneTapOrPan',
               startX: t.clientX,
               startY: t.clientY,
               lastX: t.clientX,
               lastY: t.clientY,
-              moved: false
+              moved: false,
+              longPressTimer: lpTimer
             };
           }
         } else if (e.touches.length >= 2) {
+          hideMarqueeBoxUI();
           const a = e.touches[0], b = e.touches[1];
           touchGesture = {
             type: 'pinch',
@@ -26038,7 +26785,13 @@
           touchGesture.lastMidY = midY;
         } else if (e.touches.length === 1) {
           const t = e.touches[0];
-          if (touchGesture.type === 'oneStroke') {
+          if (touchGesture.type === 'marquee') {
+            touchGesture.endX = t.clientX;
+            touchGesture.endY = t.clientY;
+            touchGesture.lastX = t.clientX;
+            touchGesture.lastY = t.clientY;
+            updateMarqueeBoxUI(touchGesture.startX, touchGesture.startY, t.clientX, t.clientY);
+          } else if (touchGesture.type === 'oneStroke') {
             uiState.hoverTile = sceneRenderer.screenToTile(t.clientX, t.clientY);
             inputActions.handlePrimaryAction(t.clientX, t.clientY, false);
           } else {
@@ -26053,7 +26806,13 @@
               };
             }
             const totalMove = Math.hypot(t.clientX - (touchGesture.startX || t.clientX), t.clientY - (touchGesture.startY || t.clientY));
-            if (totalMove > 10) touchGesture.moved = true;
+            if (totalMove > 10) {
+              touchGesture.moved = true;
+              if (touchGesture.longPressTimer) {
+                clearTimeout(touchGesture.longPressTimer);
+                touchGesture.longPressTimer = null;
+              }
+            }
             if (touchGesture.moved) {
               inputActions.panByScreenDelta(t.clientX - (touchGesture.lastX || t.clientX), t.clientY - (touchGesture.lastY || t.clientY));
             } else if (uiState.placingId) {
@@ -26082,8 +26841,20 @@
           }
         }
         if (sceneRenderer.cameraMode === 'fpv') return;
+        if (touchGesture?.longPressTimer) {
+          clearTimeout(touchGesture.longPressTimer);
+          touchGesture.longPressTimer = null;
+        }
         if (e.touches.length === 0) {
-          if (touchGesture && touchGesture.type === 'oneTapOrPan' && !touchGesture.moved) {
+          if (touchGesture && touchGesture.type === 'marquee') {
+            hideMarqueeBoxUI();
+            commitMarqueeSelection(
+              touchGesture.startX,
+              touchGesture.startY,
+              touchGesture.endX ?? touchGesture.lastX,
+              touchGesture.endY ?? touchGesture.lastY
+            );
+          } else if (touchGesture && touchGesture.type === 'oneTapOrPan' && !touchGesture.moved) {
             const ct = e.changedTouches[0];
             if (ct) {
               uiState.hoverTile = sceneRenderer.screenToTile(ct.clientX, ct.clientY);
@@ -26092,6 +26863,7 @@
           }
           touchGesture = null;
         } else if (e.touches.length === 1) {
+          hideMarqueeBoxUI();
           const t = e.touches[0];
           touchGesture = {
             type: 'oneTapOrPan',
@@ -26110,12 +26882,20 @@
     threeEl.addEventListener('touchend', onTouchFinish, { passive: false });
     threeEl.addEventListener('touchcancel', onTouchFinish, { passive: false });
     window.addEventListener('blur', () => {
+      if (mouseHoldState?.timer) clearTimeout(mouseHoldState.timer);
+      mouseHoldState = null;
+      if (touchGesture?.longPressTimer) clearTimeout(touchGesture.longPressTimer);
+      hideMarqueeBoxUI();
       touchGesture = null;
       fpvLookTouch = null;
       rightDragging = midDragging = leftDragging = false;
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        if (mouseHoldState?.timer) clearTimeout(mouseHoldState.timer);
+        mouseHoldState = null;
+        if (touchGesture?.longPressTimer) clearTimeout(touchGesture.longPressTimer);
+        hideMarqueeBoxUI();
         touchGesture = null;
         fpvLookTouch = null;
         rightDragging = midDragging = leftDragging = false;
@@ -27066,6 +27846,14 @@
       dom.btnExitCitizenFpv.addEventListener('click', () => {
         audio.playClack();
         exitCitizenFpv();
+      });
+    }
+    // No.37: Multi-Select Clear Button
+    if (dom.btnClearMultiSelect) {
+      dom.btnClearMultiSelect.addEventListener('click', () => {
+        audio.playClack();
+        uiState.selectedCitizenIds = [];
+        updateHUD();
       });
     }
     // No.33: Manual Gate Open/Close toggle listener
