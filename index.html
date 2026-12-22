@@ -261,8 +261,9 @@
       z-index: 18;
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
       gap: 6px;
-      max-width: 360px;
+      max-width: min(95vw, 980px);
     }
 
     .decree-banner {
@@ -273,19 +274,31 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      max-width: 420px;
     }
 
     .placement-bar {
       padding: 7px 12px;
       display: none;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
       font-size: 12px;
       border-color: var(--gold);
+      width: max-content;
+      max-width: min(94vw, 960px);
+      writing-mode: horizontal-tb;
     }
 
     .placement-bar.visible {
       display: flex;
+    }
+
+    #placementText {
+      white-space: nowrap;
+      writing-mode: horizontal-tb;
+      word-break: keep-all;
+      flex: 0 0 auto;
     }
 
     /* Profession Breakdown Popup */
@@ -2233,7 +2246,7 @@
         <button type="button" class="title-menu-btn" id="btnTitleAchievements">実績</button>
       </div>
     </div>
-    <div class="title-version tabular">v0.33</div>
+    <div class="title-version tabular">ver.0.36</div>
   </section>
 
   <!-- Performance Overlay (Top Right, toggled via Settings) -->
@@ -2269,6 +2282,32 @@
           <span class="m-pos" id="hudFoodRate">+0/日</span>
         </span>
       </button>
+      <div class="metric-cell" title="木材の備蓄 / 上限 / 日次収支">
+        <span class="m-lbl">木材</span>
+        <span class="m-val-row">
+          <span class="m-val" id="hudWood">200</span>
+          <span class="m-sub" id="hudWoodCap">/200</span>
+          <span class="m-pos" id="hudWoodRate">+0/日</span>
+        </span>
+      </div>
+      <div class="metric-cell" title="石材の備蓄 / 上限 / 日次収支">
+        <span class="m-lbl">石材</span>
+        <span class="m-val-row">
+          <span class="m-val" id="hudStone">150</span>
+          <span class="m-sub" id="hudStoneCap">/150</span>
+          <span class="m-pos" id="hudStoneRate">+0/日</span>
+        </span>
+      </div>
+      <button type="button" class="metric-btn" id="btnResourceList" title="その他の資源一覧（塩など）を表示" style="padding:2px 8px;min-width:44px;align-items:center;justify-content:center;">
+        <span class="m-lbl" style="font-size:10px;">資源</span>
+        <span class="m-val-row" style="font-size:13px;line-height:1;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="4" rx="1"></rect>
+            <rect x="3" y="10" width="18" height="4" rx="1"></rect>
+            <rect x="3" y="16" width="18" height="4" rx="1"></rect>
+          </svg>
+        </span>
+      </button>
       <button type="button" class="metric-btn" id="btnPopBreakdown" title="クリックで職業別人口を表示">
         <span class="m-lbl">人口</span>
         <span class="m-val-row">
@@ -2280,18 +2319,6 @@
         <span class="m-lbl">民意</span>
         <span class="m-val-row">
           <span class="m-val" id="hudMorale">75%</span>
-        </span>
-      </div>
-      <div class="metric-cell">
-        <span class="m-lbl">兵力</span>
-        <span class="m-val-row">
-          <span class="m-val" id="hudTroops">0</span>
-        </span>
-      </div>
-      <div class="metric-cell">
-        <span class="m-lbl">普請中</span>
-        <span class="m-val-row">
-          <span class="m-val" id="hudConstructing">0件</span>
         </span>
       </div>
     </div>
@@ -2419,6 +2446,18 @@
       <div class="ledger-subhead">直近7日間の推移（変動項目のみ）</div>
       <div id="foodHistoryRows" style="display:flex;flex-direction:column;gap:3px;"></div>
     </div>
+  </div>
+
+  <!-- Resource List Popup (塩 & 物資備蓄一覧) -->
+  <div class="lacquer job-popup tabular" id="resourcePopup" role="dialog" aria-label="資源一覧" style="width:280px;">
+    <div class="popup-head">
+      <span>資源・物資一覧</span>
+      <button type="button" class="btn-sumi" id="btnCloseResourcePopup">閉じる</button>
+    </div>
+    <div class="job-row"><span>塩</span><span id="resPopupSalt">0 / 100 (+0/日)</span></div>
+    <div class="job-row"><span>木材</span><span id="resPopupWood">200 / 200 (+0/日)</span></div>
+    <div class="job-row"><span>石材</span><span id="resPopupStone">150 / 150 (+0/日)</span></div>
+    <div class="job-row"><span>兵糧</span><span id="resPopupFood">300 / 300 (+0/日)</span></div>
   </div>
 
   <!-- Transient Notice -->
@@ -3612,21 +3651,21 @@
     const BUILDINGS = {
       capital: {
         id: 'capital', name: '皇城（都城）', category: 'civil', w: 4, h: 4, maxCount: 1,
-        cost: 0, days: 0, builders: 2, jobType: 'official', jobSlots: 3,
-        goldDay: 45, foodDay: 0, popCap: 0, foodCap: 300, moraleBonus: 0, troopCap: 0, maxHp: 500,
-        desc: '皇帝が政を執る都の中枢（最大1棟）。まず平地にこの皇城を築くことで統治圏・外交・税制が始まり、兵糧300石の貯蔵基盤を担う。居住枠や兵力上限は町家・兵舎で拡充する。',
+        cost: 0, woodCost: 0, stoneCost: 0, days: 0, builders: 2, jobType: 'official', jobSlots: 3,
+        goldDay: 45, foodDay: 0, popCap: 0, foodCap: 300, woodCap: 200, stoneCap: 150, saltCap: 100, moraleBonus: 0, troopCap: 0, maxHp: 500,
+        desc: '皇帝が政を執る都の中枢（最大1棟）。まず平地にこの皇城を築くことで統治圏・外交・税制が始まり、兵糧300・木材200・石材150の貯蔵基盤を担う。居住枠や兵力上限は町家・兵舎で拡充する。',
         suntzu: '「夫れ未だ戦わずして廟算に勝つ者は、算を得ること多ければなり」— 本拠の立地が国家百年の命運を決す。'
       },
       machiya: {
         id: 'machiya', name: '町家(小)', category: 'civil', w: 2, h: 2, maxLevel: 3,
-        cost: 50, days: 2.0, builders: 2, jobType: 'unemployed', jobSlots: 0,
+        cost: 50, woodCost: 20, stoneCost: 5, days: 2.0, builders: 2, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 5, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 120,
         desc: '燻し瓦の屋根と格子戸を備えた城下町の住まい（最初の2棟は即時完成）。改築でLv3まで拡張でき、住人は毎晩23:00に住民税を納める。',
         suntzu: '民の住まいが安定してこそ人口の定着と納税が機能する。'
       },
       machiya_m: {
         id: 'machiya_m', name: '町家(中)', category: 'civil', w: 3, h: 3, maxLevel: 3,
-        cost: 100, days: 3.0, builders: 3, jobType: 'unemployed', jobSlots: 0,
+        cost: 100, woodCost: 40, stoneCost: 15, days: 3.0, builders: 3, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 12, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 210,
         requiresResearch: 'machiya_m',
         desc: '中庭と二階を備えた中規模の町家。1棟あたり12名まで居住可能（Lv3まで改築可）。図書館での研究「町家(中)」完了後に建築できる。',
@@ -3634,70 +3673,98 @@
       },
       kyakukan: {
         id: 'kyakukan', name: '客館（駅亭）', category: 'civil', w: 3, h: 3, maxLevel: 3,
-        cost: 85, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
+        cost: 85, woodCost: 30, stoneCost: 10, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
         goldDay: 6, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '諸国からの移住希望者や亡命者を受け入れ審査する公式の駅亭。住宅の空きの有無に関わらず流民が訪れる（Lv3まで改築可）。',
         suntzu: '「故に智将は務めて敵に食む」— 他国の人材と情報を招き入れることが覇道の礎となる。'
       },
       kanga: {
         id: 'kanga', name: '役所・郡衙', category: 'civil', w: 3, h: 3, maxLevel: 3,
-        cost: 130, days: 3.3, builders: 3, jobType: 'official', jobSlots: 2,
+        cost: 130, woodCost: 40, stoneCost: 25, days: 3.3, builders: 3, jobType: 'official', jobSlots: 2,
         goldDay: 8, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 220,
         desc: '戸籍・徴税・外交使節の差配を担う官衙。役人が勤務し、竣工するたびに統治可能範囲が+15マス拡大する（Lv3まで改築可）。',
         suntzu: '「上下欲を同じくする者は勝つ」— 清廉な官僚制が民心と国力を束ねる。'
       },
       kanjosho: {
         id: 'kanjosho', name: '勘定所', category: 'civil', w: 3, h: 3, maxLevel: 3,
-        cost: 110, days: 2.7, builders: 2, jobType: 'official', jobSlots: 2,
+        cost: 110, woodCost: 35, stoneCost: 20, days: 2.7, builders: 2, jobType: 'official', jobSlots: 2,
         goldDay: -4, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 190,
         desc: '国家の出納と俸給を司る財務官庁。稼働中に選択すると、すべての職業の1日あたりの給料を調整できる（Lv3まで改築可）。',
         suntzu: '「凡そ兵を用うるの法、馳車千駟…日費千金」— 財政と俸給の計算なくして長期の繁栄なし。'
       },
       road: {
         id: 'road', name: '道（街道・石畳）', category: 'civil', w: 1, h: 1, dragBuild: true,
-        cost: 4, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        cost: 4, woodCost: 0, stoneCost: 0, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 80,
         desc: '幅（1〜3マス）を選んで敷設できる縁石付きの石畳街道。標高差0.5の接続箇所には自動で階段が設置され、移動速度が1.5倍になる。',
         suntzu: '「地には馳道あり、通衢あり」— 物流と行軍の速さはそのまま国力と戦力に直結する。'
       },
       bridge: {
         id: 'bridge', name: '橋（木石橋）', category: 'civil', w: 1, h: 1, dragBuild: true,
-        cost: 18, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        cost: 18, woodCost: 0, stoneCost: 0, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '川や谷を一直線にまたぐ橋。幅（1〜4マス）を自由に指定でき、起点と終点それぞれの横列が完全同一標高のときのみ架橋可能。3マスごとに揃った橋脚と両脇の転落防止柵が自動設置される。',
         suntzu: '「凡そ絶澗・天井・天牢…必ずこれを去れ」— 堅固なる橋梁こそが分断された地勢を結ぶ要となる。'
       },
       ichiba: {
         id: 'ichiba', name: '市場（座）', category: 'commerce', w: 4, h: 4, maxLevel: 3,
-        cost: 110, days: 2.7, builders: 3, jobType: 'merchant', jobSlots: 5,
+        cost: 110, woodCost: 40, stoneCost: 10, days: 2.7, builders: 3, jobType: 'merchant', jobSlots: 5,
         goldDay: 36, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 160,
         desc: '4×4区画に色鮮やかな屋台が軒を連ねる交易の要所。商人が勤務し同時に10人まで住民が買い物に訪れる。改築でLv3まで収益強化可能。',
         suntzu: '「国に貧しきは遠輸を以てなり」— 自領内の活発な商業と計画的な交易が兵站を支える。'
       },
       komegura: {
         id: 'komegura', name: '米蔵', category: 'commerce', w: 2, h: 2, maxLevel: 3,
-        cost: 75, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
+        cost: 75, woodCost: 25, stoneCost: 15, days: 2.0, builders: 2, jobType: 'official', jobSlots: 2,
         goldDay: 4, foodDay: 8, popCap: 0, foodCap: 500, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '白壁土蔵造りの穀物倉。1棟につき米（兵糧）の貯蔵上限を+500増やし、改築で備蓄能力が大きく向上する（Lv3まで可）。',
         suntzu: '「軍に輜重無ければ則ち亡び、糧食無ければ則ち亡ぶ」— 備蓄なき膨張は破滅を招く。'
       },
       toshokan: {
         id: 'toshokan', name: '図書館', category: 'industry', w: 3, h: 3, maxLevel: 3,
-        cost: 90, days: 2.2, builders: 2, jobType: 'official', jobSlots: 2,
+        cost: 90, woodCost: 35, stoneCost: 20, days: 2.2, builders: 2, jobType: 'official', jobSlots: 2,
         goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 170,
         desc: '建築・技術の知を集積する書院。稼働中の図書館を選択すると研究ツリーが開き、番匠屋・町家(中)・大城門・商業効率などを解放できる（Lv3まで改築可）。',
         suntzu: '「知は力の源、廟算の学ここに極まる」— 知の蓄積が国家の発展段階を押し上げる。'
       },
       suiden: {
         id: 'suiden', name: '水田・畑', category: 'industry', w: 3, h: 3, maxLevel: 3,
-        cost: 70, days: 2.0, builders: 2, jobType: 'farmer', jobSlots: 3,
+        cost: 70, woodCost: 10, stoneCost: 0, days: 2.0, builders: 2, jobType: 'farmer', jobSlots: 3,
         goldDay: 0, foodDay: 42, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 100,
         desc: '農民が最大3名まで配属されて耕す灌漑水田。平地であれば立地に関わらず均等に収穫でき、Lv3まで改築可能。',
         suntzu: '「地利を得る者は勝ち、失う者は敗る」— 水脈と平地の地形を読み切って田を拓け。'
       },
+      mokuzaijo: {
+        id: 'mokuzaijo', name: '木材採取所', category: 'industry', w: 3, h: 2, maxLevel: 3,
+        cost: 65, woodCost: 15, stoneCost: 0, days: 1.8, builders: 2, jobType: 'artisan', jobSlots: 2,
+        goldDay: -2, foodDay: 0, woodDay: 24, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 150,
+        desc: '職人が2名配属され、建築資材となる「木材」を毎日伐採・製材する作業所（Lv3まで改築可）。',
+        suntzu: '材を蓄えてこそ堂宇は立ち上がり、城郭は成る。'
+      },
+      isekijo: {
+        id: 'isekijo', name: '石材採取所', category: 'industry', w: 3, h: 2, maxLevel: 3,
+        cost: 80, woodCost: 25, stoneCost: 0, days: 2.0, builders: 2, jobType: 'artisan', jobSlots: 2,
+        goldDay: -3, foodDay: 0, stoneDay: 18, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
+        desc: '職人が2名配属され、堅固な建物の基礎となる「石材」を毎日切り出す採石場（Lv3まで改築可）。',
+        suntzu: '礎石の堅牢が百年の都城を支える。'
+      },
+      enden: {
+        id: 'enden', name: '塩田', category: 'industry', w: 3, h: 2, maxLevel: 3,
+        cost: 75, woodCost: 20, stoneCost: 10, days: 1.8, builders: 2, jobType: 'farmer', jobSlots: 2,
+        goldDay: 4, foodDay: 0, saltDay: 14, requiresSeaCoast: true, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 120,
+        desc: '海のすぐ隣（海岸沿い）にのみ建設できる製塩施設（川沿いは不可）。農民が2名働き「塩」を生産する。',
+        suntzu: '塩と穀は民の命なり。海浜の利を制する者は兵站に窮せず。'
+      },
+      daisoko: {
+        id: 'daisoko', name: '大倉庫', category: 'commerce', w: 3, h: 3, maxLevel: 3,
+        cost: 120, woodCost: 40, stoneCost: 30, days: 2.5, builders: 2, jobType: 'official', jobSlots: 2,
+        goldDay: -2, foodDay: 0, popCap: 0, foodCap: 300, woodCap: 500, stoneCap: 400, saltCap: 300, moraleBonus: 0, troopCap: 0, maxHp: 260,
+        desc: '木材・石材・塩・兵糧の貯蔵上限を大幅に引き上げる大型倉庫（木材+500／石材+400／塩+300／兵糧+300）。',
+        suntzu: '「備えあれば憂いなし」— 豊穣の時に蓄えた資材が有事の国を守る。'
+      },
       banjoya: {
         id: 'banjoya', name: '番匠屋（大工所）', category: 'industry', w: 2, h: 2, maxLevel: 3,
-        cost: 65, days: 1.7, builders: 2, jobType: 'builder', jobSlots: 4,
+        cost: 65, woodCost: 25, stoneCost: 5, days: 1.7, builders: 2, jobType: 'builder', jobSlots: 4,
         goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 150,
         requiresResearch: 'banjoya',
         desc: '大工が所属・作業する専門の普請小屋。無職の住民は自動では大工になれず、番匠屋1棟につき4名まで大工を増員できる（Lv3まで改築可）。',
@@ -3705,21 +3772,21 @@
       },
       kajiba: {
         id: 'kajiba', name: '鍛冶場', category: 'industry', w: 2, h: 2, maxLevel: 3,
-        cost: 95, days: 2.7, builders: 2, jobType: 'artisan', jobSlots: 2,
+        cost: 95, woodCost: 20, stoneCost: 25, days: 2.7, builders: 2, jobType: 'artisan', jobSlots: 2,
         goldDay: 18, foodDay: -4, popCap: 0, foodCap: 0, moraleBonus: -1, troopCap: 4, maxHp: 170,
         desc: '武器・防具を鍛えて販売する工房。職人が2名配属され、兵士が自由時間に自費で装備を買いに来る（Lv3まで改築可）。',
         suntzu: '「器械を修め、財用を足す」— 精巧な道具と武具の備えが長期戦を支える。'
       },
       tenshokusho: {
         id: 'tenshokusho', name: '転職所', category: 'civil', w: 2, h: 2, maxLevel: 3,
-        cost: 55, days: 1.5, builders: 1, jobType: 'official', jobSlots: 2, maxInside: 3,
+        cost: 55, woodCost: 20, stoneCost: 5, days: 1.5, builders: 1, jobType: 'official', jobSlots: 2, maxInside: 3,
         goldDay: -2, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 160,
         desc: '無職となった住民が新たな職へ就くための公設窓口。役人が2名勤務し、屋内は同時に3名まで受付（超過分は外に行列）。',
         suntzu: '「人を用いては、その長ずる所を取る」— 適材適所の再配置が国家の活力を保つ。'
       },
       shufukusho: {
         id: 'shufukusho', name: '修復所', category: 'industry', w: 3, h: 2, maxLevel: 3,
-        cost: 65, days: 1.8, builders: 2, jobType: 'artisan', jobSlots: 4,
+        cost: 65, woodCost: 25, stoneCost: 15, days: 1.8, builders: 2, jobType: 'artisan', jobSlots: 4,
         goldDay: -3, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 180,
         desc: '損傷した建物を自動修復する職人の詰め所。職人が4名勤務し、30分ごとに最大耐久度の10%を修繕する。',
         suntzu: '「守るに余りある者は城を固くす」— 速やかな修繕が長期の防戦を支える。'
@@ -3727,42 +3794,42 @@
       kyugoshisetsu: {
         id: 'kyugoshisetsu', name: '救護施設', category: 'civil', w: 3, h: 2, maxLevel: 3,
         requiresResearch: 'kyugoshisetsu',
-        cost: 90, days: 2.2, builders: 2, jobType: 'artisan', jobSlots: 4,
+        cost: 90, woodCost: 30, stoneCost: 15, days: 2.2, builders: 2, jobType: 'artisan', jobSlots: 4,
         goldDay: -4, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 190,
         desc: '負傷・行動不能になった住民を担架で搬送し全快させる救護所（図書館の建築研究で解放）。職人が4名勤務し、2名1組の担架隊が出動する。',
         suntzu: '「卒を視ること嬰児の如し」— 傷ついた民と兵を救う備えが国の結束を支える。'
       },
       rougoku: {
         id: 'rougoku', name: '牢獄', category: 'military', w: 3, h: 2, maxLevel: 3,
-        cost: 70, days: 2.0, builders: 2, jobType: 'soldier', jobSlots: 2, maxPrisoners: 5,
+        cost: 70, woodCost: 15, stoneCost: 35, days: 2.0, builders: 2, jobType: 'soldier', jobSlots: 2, maxPrisoners: 5,
         goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 280,
         desc: '暴動犯や治安を乱す者を収容する牢城。兵士が2名看守し、最大5名まで収監できる。',
         suntzu: '「法を明らかにして令を厳にす」— 厳正な治安維持が都の平穏を守る。'
       },
       heisha: {
         id: 'heisha', name: '訓練所・兵舎', category: 'military', w: 4, h: 4, maxLevel: 3,
-        cost: 160, days: 4.0, builders: 4, jobType: 'soldier', jobSlots: 8,
+        cost: 160, woodCost: 45, stoneCost: 35, days: 4.0, builders: 4, jobType: 'soldier', jobSlots: 8,
         goldDay: -14, foodDay: -16, popCap: 0, foodCap: 0, moraleBonus: -1, troopCap: 24, maxHp: 280,
         desc: '兵士が日々鍛錬を積む大規模な兵営。常備兵力の上限を増やし、改築で収容上限をさらに拡大できる（Lv3まで可）。',
         suntzu: '「兵は久しくして利あらず」— 経済と兵糧の余力を超えて大軍を養うな。'
       },
       yagura: {
         id: 'yagura', name: '物見櫓', category: 'military', w: 2, h: 2, maxLevel: 3,
-        cost: 65, days: 1.3, builders: 2, jobType: 'soldier', jobSlots: 2,
+        cost: 65, woodCost: 25, stoneCost: 10, days: 1.3, builders: 2, jobType: 'soldier', jobSlots: 2,
         goldDay: -3, foodDay: -2, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 4, maxHp: 140,
         desc: '遠方を監視する高櫓。Lv1は木造、Lv2は石造（視野+2/3倍・攻撃15の矢）、Lv3は高層石塔（高さ+2/3倍・さらに視野+2/3倍・攻撃30の矢）。勤務時は兵士が上部に配置される。',
         suntzu: '「彼を知り己を知れば、百戦して殆うからず」— 高所の見張りが奇襲を未然に防ぐ。'
       },
       wall: {
         id: 'wall', name: '城壁・土塀', category: 'military', w: 1, h: 1,
-        cost: 8, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
+        cost: 8, woodCost: 0, stoneCost: 0, days: 0, builders: 0, jobType: 'unemployed', jobSlots: 0,
         goldDay: 0, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 0, maxHp: 240,
         desc: '版築土塀と石垣の防壁。都の外周と内郭を明確に仕切り、城門と自動接続する。',
         suntzu: '「善く守る者は九地の下に蔵る」— 堅固な城壁が敵の侵攻意欲を挫く。'
       },
       gate_s: {
         id: 'gate_s', name: '小城門', category: 'military', w: 1, h: 1, replaceWalls: true, allowOnRoad: true, maxLevel: 3,
-        cost: 28, days: 0.9, builders: 1, jobType: 'soldier', jobSlots: 1,
+        cost: 28, woodCost: 10, stoneCost: 15, days: 0.9, builders: 1, jobType: 'soldier', jobSlots: 1,
         goldDay: -1, foodDay: 0, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 1, maxHp: 220,
         desc: '初期から建築可能な1マスの城門。道・城壁の上に重ねて建設でき、通行速度は道と同じ1.5倍。戦闘時は自動閉門し、戦闘終了の知らせで自動開門する。',
         suntzu: '「一夫関に当れば、万夫も開く莫し」— 要衝の小門が城下の出入を統べる。'
@@ -3770,7 +3837,7 @@
       gate: {
         id: 'gate', name: '大城門', category: 'military', w: 2, h: 1, replaceWalls: true, allowOnRoad: true, maxLevel: 3,
         requiresResearch: 'large_gate',
-        cost: 60, days: 1.6, builders: 2, jobType: 'soldier', jobSlots: 2,
+        cost: 60, woodCost: 20, stoneCost: 35, days: 1.6, builders: 2, jobType: 'soldier', jobSlots: 2,
         goldDay: -2, foodDay: -1, popCap: 0, foodCap: 0, moraleBonus: 0, troopCap: 2, maxHp: 380,
         desc: '横2マスの荘厳な城門（図書館の軍事研究「大城門」完了後に解放）。道・城壁の上に重ねて接続でき、通行速度1.5倍・戦闘時の自動開閉を備える。',
         suntzu: '「一夫関に当れば、万夫も開く莫し」— 大手門の威容が敵勢を威圧し都を護る。'
@@ -3782,6 +3849,13 @@
       return type === 'gate' || type === 'gate_s';
     }
 
+    function formatResourceCost(goldCost = 0, woodCost = 0, stoneCost = 0) {
+      const parts = [`銭${goldCost}`];
+      if (woodCost > 0) parts.push(`木${woodCost}`);
+      if (stoneCost > 0) parts.push(`石${stoneCost}`);
+      return parts.join('・');
+    }
+
     function getBuildingUpgradeSpec(b) {
       if (!b) return null;
       const def = BUILDINGS[b.type];
@@ -3791,6 +3865,8 @@
       const nextLv = curLv + 1;
       const mult = nextLv === 2 ? 2 : 4; // Lv1->2: 2x base, Lv2->3: 2x Lv2 (4x base)
       const cost = Math.max(20, Math.round((def.cost || 40) * mult));
+      const woodCost = Math.round((def.woodCost || 0) * mult);
+      const stoneCost = Math.round((def.stoneCost || 0) * mult);
       const days = Math.max(0.5, Math.round(((def.days || 1.0) * mult) * 10) / 10);
       const builders = Math.max(1, (def.builders || 1) + (nextLv >= 3 ? 1 : 0));
       let effect = '';
@@ -3803,7 +3879,7 @@
         const nxtM = nextLv === 2 ? '1.5倍' : '2.1倍';
         effect = `外観進化・耐久＆基本性能 ${curM} → ${nxtM}`;
       }
-      return { curLv, nextLv, maxLevel: def.maxLevel, cost, days, builders, effect };
+      return { curLv, nextLv, maxLevel: def.maxLevel, cost, woodCost, stoneCost, days, builders, effect };
     }
 
     function getBuildingStatMult(b) {
@@ -3998,10 +4074,11 @@
       }
     }
 
+    const BUILDER_CONTRACT_FEE = 50;
     const DEFAULT_WAGES = {
       unemployed: 0,
       farmer: 15,
-      builder: 20,
+      builder: 0,
       soldier: 22,
       merchant: 18,
       artisan: 21,
@@ -4934,14 +5011,9 @@
           ctx.strokeRect(bx + 1.5, by + 1.5, boxW - 3, bh - 3);
         }
 
-        // Crisp text color (Blue / Red / Green / Yellow / Black)
+        // No.36: Force crisp black text color for high readability on light parchment background
         const textY = subLabel ? by + bh * 0.40 : by + bh / 2 + 1;
-        if (textColor === '#f2cb38' || textColor === '#d9a416') {
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = '#2d2312';
-          ctx.strokeText(displayName, 128, textY);
-        }
-        ctx.fillStyle = textColor;
+        ctx.fillStyle = '#111111';
         ctx.fillText(displayName, 128, textY);
 
         if (subLabel) {
@@ -5713,8 +5785,8 @@
         }
       }
 
-      // Smooth sea-level connection relaxation: ensure river waterHeight slopes smoothly toward sea (0.5 / seabed 0.0)
-      for (let pass = 0; pass < 10; pass++) {
+      // Smooth sea-level connection & cross-section leveling so river sides never bulge upward
+      for (let pass = 0; pass < 14; pass++) {
         for (let z = 1; z < MAP_SIZE - 1; z++) {
           const row = z * MAP_SIZE;
           for (let x = 1; x < MAP_SIZE - 1; x++) {
@@ -5732,12 +5804,35 @@
               }
             }
             if (touchesSea) {
-              waterHeight[idx] = Math.min(waterHeight[idx], SEA_LEVEL + 0.5);
-              if (pass >= 2) waterHeight[idx] = SEA_LEVEL;
+              waterHeight[idx] = Math.min(waterHeight[idx], pass >= 2 ? SEA_LEVEL : SEA_LEVEL + 0.5);
               height[idx] = Math.min(height[idx], Math.max(0.0, waterHeight[idx] - 0.5));
-            } else if (waterHeight[idx] - minAdjW > 1.0) {
+            } else if (waterHeight[idx] - minAdjW > 0.5) {
               waterHeight[idx] = minAdjW + 0.5;
               height[idx] = Math.min(height[idx], Math.max(0.0, waterHeight[idx] - 0.5));
+            }
+          }
+        }
+      }
+      // Cross-section river leveling: flatten lateral spikes where river neighbors share a flow channel
+      for (let pass = 0; pass < 3; pass++) {
+        for (let z = 1; z < MAP_SIZE - 1; z++) {
+          const row = z * MAP_SIZE;
+          for (let x = 1; x < MAP_SIZE - 1; x++) {
+            const idx = row + x;
+            if (isRiverMask[idx] !== 1) continue;
+            let sum = waterHeight[idx], cnt = 1;
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const ni = idx + dz * MAP_SIZE + dx;
+              if (isRiverMask[ni] === 1) {
+                sum += waterHeight[ni];
+                cnt++;
+              }
+            }
+            if (cnt >= 3) {
+              const avg = sum / cnt;
+              if (waterHeight[idx] > avg + 0.15) {
+                waterHeight[idx] = Math.max(SEA_LEVEL, avg);
+              }
             }
           }
         }
@@ -5749,7 +5844,8 @@
           height[i] = 0.0;
           waterHeight[i] = SEA_LEVEL;
         } else if (isRiverMask[i] === 1) {
-          const qWater = Math.max(SEA_LEVEL, Math.min(MAX_ELEVATION, Math.round(Math.max(waterHeight[i], height[i]) * 2) / 2));
+          // Do NOT clamp up to bank height[i]; keep waterHeight smooth & level across the channel
+          const qWater = Math.max(SEA_LEVEL, Math.min(MAX_ELEVATION, Math.round(waterHeight[i] * 2) / 2));
           waterHeight[i] = qWater;
           height[i] = Math.max(0.0, qWater - 0.5);
         } else {
@@ -5999,14 +6095,16 @@
         }
       }
 
-      // Priority 3: Near sea (3..15 tiles) on PLAINS -> Forced SAND surface (remains BIOME.PLAINS)
+      // Priority 3: Near sea (1..15 tiles, incl. shoreline touching sea!) -> Forced SAND surface (remains BIOME.PLAINS)
       for (let i = 0; i < total; i++) {
-        if (biome[i] === BIOME.PLAINS && surface[i] === SURFACE.PLAINS) {
-          const sd = seaDist[i];
-          if (sd >= 3 && sd <= 15) {
-            surface[i] = SURFACE.SAND;
-            lockedSand[i] = 1;
-          }
+        const sd = seaDist[i];
+        if (sd >= 1 && sd <= 2 && biome[i] !== BIOME.WATER && biome[i] !== BIOME.MOUNTAIN && lockedRock[i] === 0) {
+          biome[i] = BIOME.PLAINS;
+          surface[i] = SURFACE.SAND;
+          lockedSand[i] = 1;
+        } else if (biome[i] === BIOME.PLAINS && surface[i] === SURFACE.PLAINS && sd >= 1 && sd <= 15) {
+          surface[i] = SURFACE.SAND;
+          lockedSand[i] = 1;
         }
       }
 
@@ -6019,7 +6117,7 @@
 
       const setTilePlains = (i) => {
         biome[i] = BIOME.PLAINS;
-        surface[i] = (seaDist[i] >= 3 && seaDist[i] <= 15) ? SURFACE.SAND : SURFACE.PLAINS;
+        surface[i] = (seaDist[i] >= 1 && seaDist[i] <= 15) ? SURFACE.SAND : SURFACE.PLAINS;
       };
 
       // Step A: Ensure swamp >= 1200 (convert low non-priority tiles 0.5..1.5)
@@ -6073,12 +6171,12 @@
       // Step D: Select 5 non-overlapping 50x50 start candidates (plains >= 400 && forest >= 300)
       const startCandidates = selectStartCandidates(biome, surface, height, slope, buildable, waterDist, seed);
 
-      // Re-apply sand surface on any newly created plains inside candidates within 3..15 tiles of sea
+      // Re-apply sand surface on any newly created plains inside candidates within 1..15 tiles of sea
       for (const c of startCandidates) {
         for (let z = c.minZ; z <= c.maxZ; z++) {
           for (let x = c.minX; x <= c.maxX; x++) {
             const idx = z * MAP_SIZE + x;
-            if (biome[idx] === BIOME.PLAINS && seaDist[idx] >= 3 && seaDist[idx] <= 15) {
+            if (biome[idx] === BIOME.PLAINS && seaDist[idx] >= 1 && seaDist[idx] <= 15) {
               surface[idx] = SURFACE.SAND;
             }
           }
@@ -6192,6 +6290,7 @@
         slope,
         buildable,
         waterAptitude,
+        seaDist,
         biomeCounts,
         startCandidates,
         initialZone: { minX: bestZone.minX, maxX: bestZone.maxX, minZ: bestZone.minZ, maxZ: bestZone.maxZ },
@@ -6342,7 +6441,7 @@
         : (Math.floor(Math.random() * 80000) + 13);
 
       const terrain = generateTerrainFromSeed(seed);
-      const { biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, biomeCounts, startCandidates, initialZone, campAnchor } = terrain;
+      const { biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, seaDist, biomeCounts, startCandidates, initialZone, campAnchor } = terrain;
       const infra = new Uint8Array(total); // 0=none, 1=road, 2=wall
       const buildingGrid = new Int32Array(total).fill(-1);
 
@@ -6405,6 +6504,7 @@
           x: sx,
           z: sz,
           targetBuildingId: -1,
+          assignedBuildId: -1,
           homeBuildingId: -1,
           workBuildingId: -1,
           insideHome: false,
@@ -6485,7 +6585,7 @@
         initialZone,
         startCandidates,
         selectedCandidateIndex: 0,
-        biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, infra, buildingGrid, biomeCounts,
+        biome, surface, height, waterHeight, riverFlow, waterSpeed, waterDirX, waterDirZ, slope, buildable, waterAptitude, seaDist, infra, buildingGrid, biomeCounts,
         bridges: [],
         nextBridgeId: 1,
         bridgeElev: new Float32Array(total).fill(-1),
@@ -6567,6 +6667,15 @@
           gold: 2500,
           food: 300,
           foodCap: 300,
+          wood: 200,
+          woodCap: 200,
+          woodRate: 0,
+          stone: 150,
+          stoneCap: 150,
+          stoneRate: 0,
+          salt: 0,
+          saltCap: 100,
+          saltRate: 0,
           popCap: 0,
           morale: 75,
           troops: 0,
@@ -7244,7 +7353,7 @@
         let sum = 0;
         const wages = this.world.economy.wages;
         for (const c of this.world.citizens) {
-          if (!c.isForeign) {
+          if (!c.isForeign && c.prof !== 'builder') {
             sum += Math.max(0, wages[c.prof] || 0);
           }
         }
@@ -9007,8 +9116,16 @@
         if (gx < 0 || gz < 0 || gx + w > MAP_SIZE || gz + h > MAP_SIZE) {
           return { ok: false, reason: '領土境界外です' };
         }
-        if (!skipGoldCheck && !(world.cheats && world.cheats.infiniteGold) && world.resources.gold < def.cost) {
-          return { ok: false, reason: `銭が不足しています（必要: ${def.cost}）` };
+        if (!skipGoldCheck && !(world.cheats && world.cheats.infiniteGold)) {
+          if (world.resources.gold < def.cost) {
+            return { ok: false, reason: `銭が不足しています（必要: ${def.cost}）` };
+          }
+          if ((def.woodCost || 0) > 0 && (world.resources.wood ?? 0) < def.woodCost) {
+            return { ok: false, reason: `木材が不足しています（必要: ${def.woodCost}）` };
+          }
+          if ((def.stoneCost || 0) > 0 && (world.resources.stone ?? 0) < def.stoneCost) {
+            return { ok: false, reason: `石材が不足しています（必要: ${def.stoneCost}）` };
+          }
         }
 
         if (world.capitalPos && buildingId !== 'capital') {
@@ -9115,6 +9232,32 @@
             if (dbId !== -1 && dbId !== ignoreBuildingId) {
               return { ok: false, reason: '建物の出入り口（扉の前）が他の建物で塞がれています' };
             }
+          }
+        }
+        if (def.requiresSeaCoast) {
+          let touchesSea = false;
+          for (let dz = 0; dz < h && !touchesSea; dz++) {
+            for (let dx = 0; dx < w && !touchesSea; dx++) {
+              const tx = gx + dx, tz = gz + dz;
+              const idx = tz * MAP_SIZE + tx;
+              if (world.seaDist && world.seaDist[idx] <= 2) {
+                touchesSea = true;
+                break;
+              }
+              for (let oz = -2; oz <= 2 && !touchesSea; oz++) {
+                for (let ox = -2; ox <= 2 && !touchesSea; ox++) {
+                  const nx = tx + ox, nz = tz + oz;
+                  if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+                  const ni = nz * MAP_SIZE + nx;
+                  if (world.biome[ni] === BIOME.WATER && (!world.waterHeight || world.waterHeight[ni] <= SEA_LEVEL + 0.01)) {
+                    touchesSea = true;
+                  }
+                }
+              }
+            }
+          }
+          if (!touchesSea) {
+            return { ok: false, reason: '塩田は海のすぐ隣（海岸沿い）にのみ建設できます（川沿いは不可）' };
           }
         }
         return { ok: true, reason: '' };
@@ -9249,7 +9392,7 @@
         const remaining = new Map(waterSet);
         while (remaining.size > 0) {
           const first = remaining.values().next().value;
-          // Measure maximal X-run vs Z-run passing through first tile
+          // Measure maximal X-run, Z-run, and diagonal runs passing through first tile
           let minX = first.gx, maxX = first.gx;
           while (remaining.has(`${minX - 1},${first.gz}`)) minX--;
           while (remaining.has(`${maxX + 1},${first.gz}`)) maxX++;
@@ -9260,43 +9403,92 @@
           while (remaining.has(`${first.gx},${maxZ + 1}`)) maxZ++;
           const zLen = maxZ - minZ + 1;
 
-          const axis = xLen >= zLen ? 'x' : 'z';
-          const startLong = axis === 'x' ? minX : minZ;
-          const endLong = axis === 'x' ? maxX : maxZ;
-          const perp0 = axis === 'x' ? first.gz : first.gx;
-          // Detect adjacent parallel width up to 3 lanes for wider road widths
-          let width = 1;
-          while (width < 3) {
-            let fullLane = true;
-            for (let lp = startLong; lp <= endLong; lp++) {
-              const gx = axis === 'x' ? lp : perp0 + width;
-              const gz = axis === 'x' ? perp0 + width : lp;
-              if (!remaining.has(`${gx},${gz}`)) { fullLane = false; break; }
-            }
-            if (!fullLane) break;
-            width++;
+          // Diagonal (+1,+1) and (+1,-1) runs for smooth diagonal auto-bridges (No.36)
+          let d1Back = 0, d1Fwd = 0;
+          while (remaining.has(`${first.gx - d1Back - 1},${first.gz - d1Back - 1}`)) d1Back++;
+          while (remaining.has(`${first.gx + d1Fwd + 1},${first.gz + d1Fwd + 1}`)) d1Fwd++;
+          const d1Len = d1Back + d1Fwd + 1;
+
+          let d2Back = 0, d2Fwd = 0;
+          while (remaining.has(`${first.gx - d2Back - 1},${first.gz + d2Back + 1}`)) d2Back++;
+          while (remaining.has(`${first.gx + d2Fwd + 1},${first.gz - d2Fwd - 1}`)) d2Fwd++;
+          const d2Len = d2Back + d2Fwd + 1;
+
+          let axis = xLen >= zLen ? 'x' : 'z';
+          let diagBest = Math.max(d1Len, d2Len);
+          if (diagBest >= 2 && diagBest >= Math.max(xLen, zLen)) {
+            axis = 'diag';
           }
 
-          const runTiles = [];
-          let maxWaterH = SEA_LEVEL;
-          let minAdjLandH = 999;
-          for (let lp = startLong; lp <= endLong; lp++) {
-            for (let lane = 0; lane < width; lane++) {
-              const gx = axis === 'x' ? lp : perp0 + lane;
-              const gz = axis === 'x' ? perp0 + lane : lp;
+          let runTiles = [];
+          let startX = first.gx, startZ = first.gz, endX = first.gx, endZ = first.gz;
+          let width = 1;
+          let length = 1;
+          if (axis === 'diag') {
+            const useD1 = d1Len >= d2Len;
+            const sStep = useD1 ? -d1Back : -d2Back;
+            const eStep = useD1 ? d1Fwd : d2Fwd;
+            const dzSign = useD1 ? 1 : -1;
+            startX = first.gx + sStep;
+            startZ = first.gz + sStep * dzSign;
+            endX = first.gx + eStep;
+            endZ = first.gz + eStep * dzSign;
+            length = eStep - sStep + 1;
+            for (let s = sStep; s <= eStep; s++) {
+              const gx = first.gx + s;
+              const gz = first.gz + s * dzSign;
               remaining.delete(`${gx},${gz}`);
-              const idx = gz * MAP_SIZE + gx;
-              const wh = world.waterHeight && world.waterHeight[idx] > SEA_LEVEL ? world.waterHeight[idx] : SEA_LEVEL;
-              if (wh > maxWaterH) maxWaterH = wh;
-              for (const [nx, nz] of [[gx - 1, gz], [gx + 1, gz], [gx, gz - 1], [gx, gz + 1]]) {
-                if (nx >= 0 && nz >= 0 && nx < MAP_SIZE && nz < MAP_SIZE) {
-                  const ni = nz * MAP_SIZE + nx;
-                  if (world.biome[ni] !== BIOME.WATER && world.height[ni] >= SEA_LEVEL) {
-                    if (world.height[ni] < minAdjLandH) minAdjLandH = world.height[ni];
-                  }
+              runTiles.push({ gx, gz });
+              // Absorb orthogonal elbow neighbors adjacent to diagonal line for clean sealing
+              for (const [ox, oz] of [[gx + 1, gz], [gx - 1, gz], [gx, gz + 1], [gx, gz - 1]]) {
+                if (remaining.has(`${ox},${oz}`) && runTiles.length < 36) {
+                  remaining.delete(`${ox},${oz}`);
+                  runTiles.push({ gx: ox, gz: oz });
                 }
               }
-              runTiles.push({ gx, gz });
+            }
+          } else {
+            const startLong = axis === 'x' ? minX : minZ;
+            const endLong = axis === 'x' ? maxX : maxZ;
+            const perp0 = axis === 'x' ? first.gz : first.gx;
+            while (width < 3) {
+              let fullLane = true;
+              for (let lp = startLong; lp <= endLong; lp++) {
+                const gx = axis === 'x' ? lp : perp0 + width;
+                const gz = axis === 'x' ? perp0 + width : lp;
+                if (!remaining.has(`${gx},${gz}`)) { fullLane = false; break; }
+              }
+              if (!fullLane) break;
+              width++;
+            }
+            startX = axis === 'x' ? startLong : perp0;
+            startZ = axis === 'x' ? perp0 : startLong;
+            endX = axis === 'x' ? endLong : perp0;
+            endZ = axis === 'x' ? perp0 : endLong;
+            length = endLong - startLong + 1;
+            for (let lp = startLong; lp <= endLong; lp++) {
+              for (let lane = 0; lane < width; lane++) {
+                const gx = axis === 'x' ? lp : perp0 + lane;
+                const gz = axis === 'x' ? perp0 + lane : lp;
+                remaining.delete(`${gx},${gz}`);
+                runTiles.push({ gx, gz });
+              }
+            }
+          }
+
+          let maxWaterH = SEA_LEVEL;
+          let minAdjLandH = 999;
+          for (const t of runTiles) {
+            const idx = t.gz * MAP_SIZE + t.gx;
+            const wh = world.waterHeight && world.waterHeight[idx] > SEA_LEVEL ? world.waterHeight[idx] : SEA_LEVEL;
+            if (wh > maxWaterH) maxWaterH = wh;
+            for (const [nx, nz] of [[t.gx - 1, t.gz], [t.gx + 1, t.gz], [t.gx, t.gz - 1], [t.gx, t.gz + 1]]) {
+              if (nx >= 0 && nz >= 0 && nx < MAP_SIZE && nz < MAP_SIZE) {
+                const ni = nz * MAP_SIZE + nx;
+                if (world.biome[ni] !== BIOME.WATER && world.height[ni] >= SEA_LEVEL) {
+                  if (world.height[ni] < minAdjLandH) minAdjLandH = world.height[ni];
+                }
+              }
             }
           }
           const deckElev = (minAdjLandH < 900 && minAdjLandH >= maxWaterH && (minAdjLandH - maxWaterH) <= 0.6)
@@ -9307,11 +9499,8 @@
             id: bridgeId,
             axis,
             width,
-            length: endLong - startLong + 1,
-            startX: axis === 'x' ? startLong : perp0,
-            startZ: axis === 'x' ? perp0 : startLong,
-            endX: axis === 'x' ? endLong : perp0,
-            endZ: axis === 'x' ? perp0 : endLong,
+            length,
+            startX, startZ, endX, endZ,
             deckElev,
             tiles: runTiles
           });
@@ -9400,14 +9589,68 @@
 
       computeBridgeSpan(startGx, startGz, endGx, endGz, width = 1) {
         const w = Math.max(1, Math.min(4, Math.floor(width || 1)));
-        const dx = endGx - startGx;
-        const dz = endGz - startGz;
-        // Bridge is strictly straight-line (snap to dominant cardinal axis)
-        const axis = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z';
         const sX = Math.max(0, Math.min(MAP_SIZE - 1, startGx));
         const sZ = Math.max(0, Math.min(MAP_SIZE - 1, startGz));
-        const eX = axis === 'x' ? Math.max(0, Math.min(MAP_SIZE - 1, endGx)) : sX;
-        const eZ = axis === 'z' ? Math.max(0, Math.min(MAP_SIZE - 1, endGz)) : sZ;
+        const rawEX = Math.max(0, Math.min(MAP_SIZE - 1, endGx));
+        const rawEZ = Math.max(0, Math.min(MAP_SIZE - 1, endGz));
+        const dx = rawEX - sX;
+        const dz = rawEZ - sZ;
+        const adx = Math.abs(dx);
+        const adz = Math.abs(dz);
+        const maxD = Math.max(adx, adz);
+        const minD = Math.min(adx, adz);
+
+        // No.36: Allow natural straight diagonal bridges when span has significant X & Z delta
+        if (maxD >= 1 && minD >= 1 && (minD / maxD) >= 0.28) {
+          const dist = Math.hypot(dx, dz);
+          const nx = -dz / dist;
+          const nz = dx / dist;
+          const steps = Math.max(1, Math.ceil(dist * 1.5));
+          const tiles = [];
+          const seen = new Set();
+          const startRow = [];
+          const endRow = [];
+          const seenS = new Set();
+          const seenE = new Set();
+          for (let lane = 0; lane < w; lane++) {
+            const off = lane - (w - 1) * 0.5;
+            const sgx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(sX + nx * off)));
+            const sgz = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(sZ + nz * off)));
+            const sk = `${sgx},${sgz}`;
+            if (!seenS.has(sk)) { seenS.add(sk); startRow.push({ gx: sgx, gz: sgz }); }
+            const egx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(rawEX + nx * off)));
+            const egz = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(rawEZ + nz * off)));
+            const ek = `${egx},${egz}`;
+            if (!seenE.has(ek)) { seenE.add(ek); endRow.push({ gx: egx, gz: egz }); }
+          }
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const bx = sX + dx * t;
+            const bz = sZ + dz * t;
+            for (let lane = 0; lane < w; lane++) {
+              const off = lane - (w - 1) * 0.5;
+              const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(bx + nx * off)));
+              const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(bz + nz * off)));
+              const key = `${gx},${gz}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                tiles.push({ gx, gz, step: i, lane });
+              }
+            }
+          }
+          return {
+            axis: 'diag',
+            width: w,
+            length: Math.max(2, Math.round(dist) + 1),
+            startX: sX, startZ: sZ,
+            endX: rawEX, endZ: rawEZ,
+            tiles, startRow, endRow
+          };
+        }
+
+        const axis = adx >= adz ? 'x' : 'z';
+        const eX = axis === 'x' ? rawEX : sX;
+        const eZ = axis === 'z' ? rawEZ : sZ;
         const len = axis === 'x' ? Math.abs(eX - sX) + 1 : Math.abs(eZ - sZ) + 1;
         const minLong = axis === 'x' ? Math.min(sX, eX) : Math.min(sZ, eZ);
         const maxLong = axis === 'x' ? Math.max(sX, eX) : Math.max(sZ, eZ);
@@ -9561,6 +9804,8 @@
           world.resources.gold = 999999;
         } else {
           world.resources.gold -= def.cost;
+          if (def.woodCost > 0) world.resources.wood = Math.max(0, (world.resources.wood ?? 0) - def.woodCost);
+          if (def.stoneCost > 0) world.resources.stone = Math.max(0, (world.resources.stone ?? 0) - def.stoneCost);
         }
         if (def.cost > 0) {
           this.recordLedger('gold', def.category === 'military' ? 'militaryOut' : 'otherOut', def.cost);
@@ -9656,6 +9901,12 @@
           this.revealFogCircle(world.capitalPos.x, world.capitalPos.z, 20);
         }
 
+        // Assign contract builders & pay one-time 50銭 fee when construction starts
+        let contractPaidCount = 0;
+        if (!instantComplete) {
+          contractPaidCount = this.assignContractBuildersToSite(b);
+        }
+
         // Immediately update territories & governable range on building placement
         this.recomputeTerritories();
         this.computeLandReachability();
@@ -9675,11 +9926,52 @@
           }
         } else {
           this.audio.playBuild();
+          if (contractPaidCount > 0) {
+            this.ui?.showNotice(`${def.name}の普請を開始（担当大工 ${contractPaidCount}名に請負賃金 ${contractPaidCount * BUILDER_CONTRACT_FEE}銭を支払）`);
+          }
         }
         if (replacedWalls > 0) {
           this.ui.showNotice(`城壁 ${replacedWalls}区画を城門へ自動接続しました`);
         }
         return { ok: true, building: b, instantComplete };
+      }
+
+      assignContractBuildersToSite(b) {
+        if (!b || b.isForeign || b.state !== 'BUILDING') return 0;
+        const world = this.world;
+        const needed = Math.max(1, b.reqBuilders || 1);
+        const alreadyAssigned = world.citizens.filter(
+          (c) => !c.isForeign && c.prof === 'builder' && c.assignedBuildId === b.id
+        );
+        let remaining = needed - alreadyAssigned.length;
+        if (remaining <= 0) return 0;
+
+        const candidates = world.citizens
+          .filter((c) => !c.isForeign && c.prof === 'builder' && !c.missionId && !c.incapacitated && (c.imprisonedInId ?? -1) < 0 && c.assignedBuildId !== b.id)
+          .sort((a, d) => ((a.assignedBuildId >= 0 ? 1 : 0) - (d.assignedBuildId >= 0 ? 1 : 0)));
+
+        if (!Array.isArray(b._paidBuilderIds)) b._paidBuilderIds = [];
+        let paidBuilders = 0;
+        for (const c of candidates) {
+          if (remaining <= 0) break;
+          c.assignedBuildId = b.id;
+          c.targetBuildingId = b.id;
+          if (!c.tempOrder && !c.insideHome) c.state = 'TO_BUILD';
+          if (!b._paidBuilderIds.includes(c.id)) {
+            const infGold = Boolean(world.cheats && world.cheats.infiniteGold);
+            const pay = infGold ? BUILDER_CONTRACT_FEE : Math.min(BUILDER_CONTRACT_FEE, Math.max(0, Math.floor(world.resources.gold)));
+            if (pay > 0) {
+              if (!infGold) world.resources.gold -= pay;
+              c.money += pay;
+              this.recordLedger('gold', BUILDINGS[b.type]?.category === 'military' ? 'militaryOut' : 'otherOut', pay);
+              this.spawnFloatingText(c.x, c.z, `+${pay}銭(請負)`, '#52a8ff');
+            }
+            b._paidBuilderIds.push(c.id);
+            paidBuilders++;
+          }
+          remaining--;
+        }
+        return paidBuilders;
       }
 
       // No.31: Start Building Level Upgrade (Lv1 -> Lv2: 2x cost/days, Lv2 -> Lv3: 4x cost/days)
@@ -9694,11 +9986,21 @@
           return { ok: false, reason: 'この建物はこれ以上改築できません' };
         }
         const infGold = Boolean(world.cheats && world.cheats.infiniteGold);
-        if (!infGold && world.resources.gold < spec.cost) {
-          return { ok: false, reason: `改築費用が不足しています（必要: 銭${spec.cost}）` };
+        if (!infGold) {
+          if (world.resources.gold < spec.cost) {
+            return { ok: false, reason: `改築費用が不足しています（必要: 銭${spec.cost}）` };
+          }
+          if (spec.woodCost > 0 && (world.resources.wood ?? 0) < spec.woodCost) {
+            return { ok: false, reason: `木材が不足しています（必要: 木材${spec.woodCost}）` };
+          }
+          if (spec.stoneCost > 0 && (world.resources.stone ?? 0) < spec.stoneCost) {
+            return { ok: false, reason: `石材が不足しています（必要: 石材${spec.stoneCost}）` };
+          }
         }
         if (!infGold) {
           world.resources.gold -= spec.cost;
+          if (spec.woodCost > 0) world.resources.wood = Math.max(0, (world.resources.wood ?? 0) - spec.woodCost);
+          if (spec.stoneCost > 0) world.resources.stone = Math.max(0, (world.resources.stone ?? 0) - spec.stoneCost);
           this.recordLedger('gold', BUILDINGS[b.type]?.category === 'military' ? 'militaryOut' : 'otherOut', spec.cost);
         }
         b.upgradingToLevel = spec.nextLv;
@@ -9707,11 +10009,13 @@
         b.requiredDays = spec.days;
         b.reqBuilders = spec.builders;
         b.assignedBuilders = 0;
+        b._paidBuilderIds = [];
+        this.assignContractBuildersToSite(b);
         this.rebalanceProfessions();
         this.computeRates();
         this.audio.playBuild();
         if (this.ui?.markUnsaved) this.ui.markUnsaved();
-        this.ui?.showNotice(`【改築開始】${BUILDINGS[b.type].name} Lv.${spec.curLv} → Lv.${spec.nextLv}（工期${spec.days}日・大工${spec.builders}人）`);
+        this.ui?.showNotice(`【改築開始】${BUILDINGS[b.type].name} Lv.${spec.curLv} → Lv.${spec.nextLv}（${formatResourceCost(spec.cost, spec.woodCost, spec.stoneCost)} / 工期${spec.days}日・大工${spec.builders}人）`);
         return { ok: true, spec, building: b };
       }
 
@@ -9772,6 +10076,8 @@
             buildingId: b.id,
             name: def.name,
             refund: Math.floor(def.cost * 0.35),
+            woodRefund: Math.floor((def.woodCost || 0) * 0.35),
+            stoneRefund: Math.floor((def.stoneCost || 0) * 0.35),
             state: b.state
           };
         }
@@ -9791,16 +10097,23 @@
             world.buildingGrid[(b.gz + dz) * MAP_SIZE + (b.gx + dx)] = -1;
           }
         }
+        for (const c of world.citizens) {
+          if (!c.isForeign && c.assignedBuildId === b.id) c.assignedBuildId = -1;
+        }
         const def = BUILDINGS[b.type];
         const refund = Math.floor(def.cost * 0.35);
+        const woodRefund = Math.floor((def.woodCost || 0) * 0.35);
+        const stoneRefund = Math.floor((def.stoneCost || 0) * 0.35);
         world.resources.gold += refund;
+        if (woodRefund > 0) world.resources.wood = Math.min(world.resources.woodCap || 200, (world.resources.wood ?? 0) + woodRefund);
+        if (stoneRefund > 0) world.resources.stone = Math.min(world.resources.stoneCap || 150, (world.resources.stone ?? 0) + stoneRefund);
         this.recordLedger('gold', def.category === 'military' ? 'militaryIn' : 'otherIn', refund);
         this.computeLandReachability();
         this.rebalanceProfessions();
         this.computeRates();
         this.recomputeAllCitizensSatisfaction();
         this.audio.playDemolish();
-        return { ok: true, name: def.name, refund };
+        return { ok: true, name: def.name, refund, woodRefund, stoneRefund };
       }
 
       // Housing strictly uses active machiya (small=5, medium=12). Builders cannot auto-promote without 番匠屋.
@@ -9953,8 +10266,23 @@
         // No.34: Allow up to 2x reqBuilders per construction site so speed scales from 0% up to 200%
         const priorityCapReached = (s) => (builderLoad.get(s.id) || 0) >= Math.max(2, (s.reqBuilders || 2) * 2);
 
+        const activeSiteIds = new Set(sitePool.map((s) => s.id));
         for (const c of playerCitizens) {
           if (c.prof !== 'builder' || c.missionId) continue;
+          if (c.assignedBuildId >= 0 && activeSiteIds.has(c.assignedBuildId)) {
+            builderLoad.set(c.assignedBuildId, (builderLoad.get(c.assignedBuildId) || 0) + 1);
+          } else {
+            c.assignedBuildId = -1;
+          }
+        }
+
+        for (const c of playerCitizens) {
+          if (c.prof !== 'builder' || c.missionId) continue;
+          if (c.assignedBuildId >= 0 && activeSiteIds.has(c.assignedBuildId)) {
+            c.targetBuildingId = c.assignedBuildId;
+            if (!c.tempOrder && !c.insideHome && c.state !== 'TO_BUILD' && c.state !== 'BUILDING') c.state = 'TO_BUILD';
+            continue;
+          }
           if (sitePool.length > 0) {
             let targetSite = prioritySites.find((s) => !priorityCapReached(s));
             if (!targetSite && prioritySites.length > 0) {
@@ -10011,7 +10339,8 @@
         const season = SEASONS[world.time.seasonIndex];
         let goldFacIn = 0, goldUpkeepOut = 0;
         let foodFarmIn = 0, foodFacOut = 0;
-        let popCap = 0, foodCap = 0, moraleTarget = 72, troopCap = 0, constructing = 0;
+        let popCap = 0, foodCap = 0, woodCap = 0, stoneCap = 0, saltCap = 0, moraleTarget = 72, troopCap = 0, constructing = 0;
+        let woodDay = 0, stoneDay = 0, saltDay = 0;
 
         for (const b of world.buildings) {
           if (b.isForeign) continue;
@@ -10032,14 +10361,24 @@
           if (effFood > 0) foodFarmIn += effFood;
           else if (effFood < 0) foodFacOut += Math.abs(effFood);
 
+          if (def.woodDay) woodDay += Math.round(def.woodDay * (def.woodDay > 0 ? lvMult : 1));
+          if (def.stoneDay) stoneDay += Math.round(def.stoneDay * (def.stoneDay > 0 ? lvMult : 1));
+          if (def.saltDay) saltDay += Math.round(def.saltDay * (def.saltDay > 0 ? lvMult : 1));
+
           popCap += Math.round((def.popCap || 0) * lvMult);
           foodCap += Math.round((def.foodCap || 0) * lvMult);
+          woodCap += Math.round((def.woodCap || 0) * lvMult);
+          stoneCap += Math.round((def.stoneCap || 0) * lvMult);
+          saltCap += Math.round((def.saltCap || 0) * lvMult);
           // No.24: Positive building morale buffs completely removed
           if ((def.moraleBonus || 0) < 0) moraleTarget += def.moraleBonus;
           troopCap += Math.round((def.troopCap || 0) * lvMult);
         }
 
         if (foodCap <= 0) foodCap = 300;
+        if (woodCap <= 0) woodCap = 200;
+        if (stoneCap <= 0) stoneCap = 150;
+        if (saltCap <= 0) saltCap = 100;
 
         const playerCitizens = world.citizens.filter((c) => !c.isForeign);
         const playerPop = playerCitizens.length;
@@ -10071,6 +10410,15 @@
         world.resources.popCap = popCap;
         world.resources.foodCap = foodCap;
         world.resources.food = Math.max(0, Math.min(foodCap, world.resources.food));
+        world.resources.woodCap = woodCap;
+        world.resources.wood = Math.max(0, Math.min(woodCap, world.resources.wood ?? 0));
+        world.resources.woodRate = woodDay;
+        world.resources.stoneCap = stoneCap;
+        world.resources.stone = Math.max(0, Math.min(stoneCap, world.resources.stone ?? 0));
+        world.resources.stoneRate = stoneDay;
+        world.resources.saltCap = saltCap;
+        world.resources.salt = Math.max(0, Math.min(saltCap, world.resources.salt ?? 0));
+        world.resources.saltRate = saltDay;
         world.resources.goldRate = goldDay;
         world.resources.foodRate = foodDay;
         world.resources.troopCap = troopCap;
@@ -10080,7 +10428,7 @@
         );
 
         return {
-          goldDay, foodDay, popCap, foodCap,
+          goldDay, foodDay, woodDay, stoneDay, saltDay, popCap, foodCap, woodCap, stoneCap, saltCap,
           goldFacIn, goldUpkeepOut, foodFarmIn, foodPopOut, foodFacOut,
           moraleTarget: Math.max(10, Math.min(100, moraleTarget)),
           constructing, playerPop
@@ -10106,6 +10454,7 @@
         for (const c of world.citizens) {
           if (c.isForeign) continue;
           c.lastWageUnpaid = false;
+          if (c.prof === 'builder') continue; // No.36: Builders use per-project contract fee (50銭/件)
           const wage = Math.max(0, Math.round(wages[c.prof] || 0));
           if (wage <= 0) continue;
 
@@ -10193,12 +10542,15 @@
         if (taxDelinquent > 0) {
           this.ui?.showNotice(`【23:00 住民税徴収】未納により ${taxDelinquent}名が町家から退去しました`);
         }
-        return { totalTaxCollected, taxDelinquent };
+        return { totalTaxCollected, taxDelinquent, evictedCount };
       }
 
       runNightlySettlement(settlementDay) {
-        this.runWagePayment(settlementDay);
-        this.runResidentTaxCollection(settlementDay);
+        const wageRes = this.runWagePayment(settlementDay) || {};
+        const taxRes = this.runResidentTaxCollection(settlementDay) || {};
+        const totalWagesPaid = wageRes.totalWagesPaid || 0;
+        const totalTaxCollected = taxRes.totalTaxCollected || 0;
+        const evictedCount = taxRes.evictedCount || 0;
         const world = this.world;
         const unpaidCount = world.citizens.filter((c) => !c.isForeign && c.lastWageUnpaid).length;
         const taxDelinquent = world.citizens.filter((c) => !c.isForeign && c.evictedUntilDay > world.time.totalDays).length;
@@ -10280,13 +10632,13 @@
           else if (money < baseNeed * 4.5) sc.wallet = 2;
           else sc.wallet = 3;
 
-          // 4. 賃金 (weight 1.3) — No.31: stricter wage/tax ratio
+          // 4. 賃金 (weight 1.3) — No.31 & No.36: builder evaluated at 50銭/件 contract fee
           if (c.lastWageUnpaid) {
             sc.wage = 0;
           } else if (c.prof === 'unemployed') {
             sc.wage = (home && home.state === 'ACTIVE' && resTax > 0) ? 0 : 1;
           } else {
-            const w = Math.max(0, wages[c.prof] || 0);
+            const w = c.prof === 'builder' ? BUILDER_CONTRACT_FEE : Math.max(0, wages[c.prof] || 0);
             if (resTax <= 0) {
               sc.wage = w >= 26 ? 3 : w >= 12 ? 2 : 1;
             } else {
@@ -10365,7 +10717,11 @@
         const overPopPenalty = capActive ? Math.max(0, pop - world.resources.popCap) * 2.25 : 0;
         const evtOff = (world.moraleEventOffset || 0);
         const effEvtOff = evtOff > 0 ? evtOff * 0.67 : evtOff * 1.2;
-        const morale = Math.round(Math.max(0, Math.min(100, avgSat - overPopPenalty + effEvtOff)));
+        let morale = Math.round(Math.max(0, Math.min(100, avgSat - overPopPenalty + effEvtOff)));
+        // No.36: Guarantee morale floor of 50% during the first 3 days
+        if ((world.time?.totalDays ?? 1) <= 3) {
+          morale = Math.max(50, morale);
+        }
         world.resources.morale = morale;
         return morale;
       }
@@ -11666,7 +12022,7 @@
         return placed;
       }
 
-      findZoneBuildSite(nation, city, buildType, myBit) {
+      findZoneBuildSite(nation, city, buildType, myBit, allowReplace = true) {
         const world = this.world;
         const def = BUILDINGS[buildType];
         if (!def) return null;
@@ -11681,53 +12037,118 @@
           minR = 5; maxR = 18;
         }
 
-        let best = null;
-        let bestScore = -9999;
-        for (let attempt = 0; attempt < 36; attempt++) {
-          const ang = Math.random() * Math.PI * 2;
-          const r = minR + Math.random() * (maxR - minR);
-          const gx = Math.max(4, Math.min(MAP_SIZE - def.w - 4, Math.floor(cx + Math.cos(ang) * r)));
-          const gz = Math.max(4, Math.min(MAP_SIZE - def.h - 4, Math.floor(cz + Math.sin(ang) * r)));
-          if (world.capitalPos && Math.hypot(gx - world.capitalPos.x, gz - world.capitalPos.z) < 48) continue;
+        const evalPass = (withReplace) => {
+          let best = null;
+          let bestScore = -9999;
+          for (let attempt = 0; attempt < 36; attempt++) {
+            const ang = Math.random() * Math.PI * 2;
+            const r = minR + Math.random() * (maxR - minR);
+            const gx = Math.max(4, Math.min(MAP_SIZE - def.w - 4, Math.floor(cx + Math.cos(ang) * r)));
+            const gz = Math.max(4, Math.min(MAP_SIZE - def.h - 4, Math.floor(cz + Math.sin(ang) * r)));
+            if (world.capitalPos && Math.hypot(gx - world.capitalPos.x, gz - world.capitalPos.z) < 48) continue;
 
-          let baseH = -1;
-          let ok = true;
-          for (let dz = 0; dz < def.h && ok; dz++) {
-            for (let dx = 0; dx < def.w && ok; dx++) {
-              const tx = gx + dx, tz = gz + dz;
-              const idx = tz * MAP_SIZE + tx;
-              if (world.buildable[idx] === 0 || world.buildingGrid[idx] !== -1 || world.infra[idx] !== 0) {
-                ok = false; break;
+            let baseH = -1;
+            let ok = true;
+            const blockingIds = new Set();
+            let replacePenalty = 0;
+            for (let dz = 0; dz < def.h && ok; dz++) {
+              for (let dx = 0; dx < def.w && ok; dx++) {
+                const tx = gx + dx, tz = gz + dz;
+                const idx = tz * MAP_SIZE + tx;
+                if (world.buildable[idx] === 0 || world.infra[idx] !== 0) {
+                  ok = false; break;
+                }
+                const occId = world.buildingGrid[idx];
+                if (occId !== -1) {
+                  if (!withReplace) { ok = false; break; }
+                  const ob = world.buildings[occId];
+                  // Only relocate/demolish own low-priority non-hub buildings (prefer suiden first!)
+                  if (!ob || !ob.isForeign || ob.nationId !== nation.id || ob.type === 'capital' || ob.type === 'kanga' || ob.type === 'heisha' || ob.type === buildType) {
+                    ok = false; break;
+                  }
+                  if (!blockingIds.has(occId)) {
+                    blockingIds.add(occId);
+                    replacePenalty += ob.type === 'suiden' ? 4 : 9;
+                  }
+                }
+                if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
+                  ok = false; break;
+                }
+                if (baseH < 0) baseH = world.height[idx];
+                else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
               }
-              if (world.territoryOwners && world.territoryOwners[idx] !== 0 && world.territoryOwners[idx] !== myBit) {
-                ok = false; break;
+            }
+            if (!ok) continue;
+
+            let adjRoad = 0;
+            for (let dz = -1; dz <= def.h; dz++) {
+              for (let dx = -1; dx <= def.w; dx++) {
+                if (dx >= 0 && dx < def.w && dz >= 0 && dz < def.h) continue;
+                const rx = gx + dx, rz = gz + dz;
+                if (rx > 0 && rz > 0 && rx < MAP_SIZE && rz < MAP_SIZE) {
+                  if (world.infra[rz * MAP_SIZE + rx] === 1) adjRoad++;
+                }
               }
-              if (baseH < 0) baseH = world.height[idx];
-              else if (Math.abs(world.height[idx] - baseH) > 0.001) ok = false;
+            }
+            const dist = Math.hypot(gx + def.w * 0.5 - cx, gz + def.h * 0.5 - cz);
+            const targetMid = (minR + maxR) * 0.5;
+            const score = adjRoad * 4 - Math.abs(dist - targetMid) * 0.6 - replacePenalty;
+            if (score > bestScore) {
+              bestScore = score;
+              best = { gx, gz, baseH, blockingIds: [...blockingIds] };
             }
           }
-          if (!ok) continue;
+          return best;
+        };
 
-          // Score by road adjacency & desired zone distance
-          let adjRoad = 0;
-          for (let dz = -1; dz <= def.h; dz++) {
-            for (let dx = -1; dx <= def.w; dx++) {
-              if (dx >= 0 && dx < def.w && dz >= 0 && dz < def.h) continue;
-              const rx = gx + dx, rz = gz + dz;
-              if (rx > 0 && rz > 0 && rx < MAP_SIZE && rz < MAP_SIZE) {
-                if (world.infra[rz * MAP_SIZE + rx] === 1) adjRoad++;
-              }
-            }
-          }
-          const dist = Math.hypot(gx + def.w * 0.5 - cx, gz + def.h * 0.5 - cz);
-          const targetMid = (minR + maxR) * 0.5;
-          const score = adjRoad * 4 - Math.abs(dist - targetMid) * 0.6;
-          if (score > bestScore) {
-            bestScore = score;
-            best = { gx, gz, baseH };
-          }
+        const cleanSite = evalPass(false);
+        if (cleanSite) return cleanSite;
+        // No.36: Fallback pass allowing relocation/demolition of blocking own buildings (e.g. suiden)
+        if (allowReplace && buildType !== 'suiden') {
+          return evalPass(true);
         }
-        return best;
+        return null;
+      }
+
+      relocateOrDemolishForeignBuildings(nation, blockingIds, myBit) {
+        if (!blockingIds || blockingIds.length === 0) return;
+        const world = this.world;
+        for (const bid of blockingIds) {
+          const ob = world.buildings[bid];
+          if (!ob || !ob.isForeign || ob.nationId !== nation.id) continue;
+          // Clear old footprint from buildingGrid and nation lists
+          for (let dz = 0; dz < ob.h; dz++) {
+            for (let dx = 0; dx < ob.w; dx++) {
+              const idx = (ob.gz + dz) * MAP_SIZE + (ob.gx + dx);
+              if (world.buildingGrid[idx] === ob.id) world.buildingGrid[idx] = -1;
+            }
+          }
+          ob._removed = true;
+          ob.state = 'DESTROYED';
+          if (ob.meshGroup) ob.meshGroup.visible = false;
+          if (Array.isArray(nation.buildingIds)) {
+            nation.buildingIds = nation.buildingIds.filter((id) => id !== ob.id);
+          }
+          if (Array.isArray(nation.marketIds)) {
+            nation.marketIds = nation.marketIds.filter((id) => id !== ob.id);
+          }
+          // Try relocating cleanly to a free outer lot of any city in this nation
+          let relocated = false;
+          for (const c of (nation.cities || [{ cx: nation.cx, cz: nation.cz }])) {
+            const relocSite = this.findZoneBuildSite(nation, c, ob.type, myBit, false);
+            if (relocSite) {
+              this.spawnForeignBuildingRecord(nation, ob.type, relocSite.gx, relocSite.gz, relocSite.baseH, ob.rot || 0, { state: 'ACTIVE' });
+              this.laySimpleRoadLine(relocSite.gx + ob.w * 0.5, relocSite.gz + ob.h * 0.5, c.cx, c.cz, 6);
+              relocated = true;
+              break;
+            }
+          }
+          if (!relocated) {
+            const refund = Math.floor(((BUILDINGS[ob.type]?.cost) || 40) * 0.4);
+            nation.resources.gold = (nation.resources.gold || 0) + refund;
+          }
+          nation.buildingCount = (nation.buildingIds || []).length;
+        }
       }
 
       spawnForeignBuildingRecord(nation, type, gx, gz, baseH, rot = 0, extra = {}) {
@@ -12344,6 +12765,9 @@
             continue;
           }
 
+          if (site.blockingIds && site.blockingIds.length > 0) {
+            this.relocateOrDemolishForeignBuildings(s, site.blockingIds, myBit);
+          }
           s.resources.gold -= def.cost;
           const fb = this.spawnForeignBuildingRecord(s, pickType, site.gx, site.gz, site.baseH, 0, { state: 'BUILDING' });
           if (!fb) continue;
@@ -12489,6 +12913,9 @@
                 }
                 b.state = 'ACTIVE';
                 b.progressDays = b.requiredDays;
+                for (const cit of world.citizens) {
+                  if (!cit.isForeign && cit.assignedBuildId === b.id) cit.assignedBuildId = -1;
+                }
                 anyCompleted = true;
                 this.audio.playComplete();
                 if (wasUpgrade) {
@@ -12673,6 +13100,9 @@
         if (rates.foodPopOut > 0) this.recordLedger('food', 'otherOut', rates.foodPopOut);
 
         world.resources.food = Math.max(0, Math.min(rates.foodCap, world.resources.food + rates.foodDay));
+        world.resources.wood = Math.max(0, Math.min(rates.woodCap, (world.resources.wood ?? 0) + (rates.woodDay || 0)));
+        world.resources.stone = Math.max(0, Math.min(rates.stoneCap, (world.resources.stone ?? 0) + (rates.stoneDay || 0)));
+        world.resources.salt = Math.max(0, Math.min(rates.saltCap, (world.resources.salt ?? 0) + (rates.saltDay || 0)));
 
         // Update citizen daily food, employment, road EMA & morale offset decay
         const hasEnoughFood = world.resources.food > 0 || rates.foodDay >= 0;
@@ -13116,6 +13546,56 @@
           }
 
           if (c.imprisonedInId >= 0) continue;
+
+          // No.36: Track stayed tiles over past 6 in-game hours to detect trapped/stuck citizens
+          const isStuckExempt = c.insideHome || c._homelessSleeping || c.missionId || c.state === 'INDOORS' || c.state === 'TEMP_WAIT';
+          if (isStuckExempt) {
+            c._posHist = [];
+            c._stuckDays = 0;
+            c.showStuckBubble = false;
+          } else {
+            const nowAbsMins = world.time.totalDays * 1440 + world.time.totalMinutes;
+            if (!Array.isArray(c._posHist)) c._posHist = [];
+            const lastSample = c._posHist.length > 0 ? c._posHist[c._posHist.length - 1] : null;
+            if (!lastSample || (nowAbsMins - lastSample.m) >= 30) {
+              c._posHist.push({ m: nowAbsMins, x: c.x, z: c.z });
+              while (c._posHist.length > 0 && (nowAbsMins - c._posHist[0].m) > 360) {
+                c._posHist.shift();
+              }
+            }
+            if (c._posHist.length >= 2 && (nowAbsMins - c._posHist[0].m) >= 300) {
+              const ax = c._posHist[0].x, az = c._posHist[0].z;
+              let maxDisp = 0;
+              for (const s of c._posHist) {
+                const d = Math.hypot(s.x - ax, s.z - az);
+                if (d > maxDisp) maxDisp = d;
+              }
+              if (maxDisp <= 1.35) {
+                c._stuckDays = (c._stuckDays || 0) + gameDaysDelta;
+              } else {
+                c._stuckDays = 0;
+                c.showStuckBubble = false;
+              }
+            }
+            if ((c._stuckDays || 0) >= 3.0) {
+              c.showStuckBubble = true;
+            }
+            if ((c._stuckDays || 0) >= 5.0) {
+              const anchor = world.capitalPos || world.campAnchor || { x: Math.floor(MAP_SIZE * 0.5), z: Math.floor(MAP_SIZE * 0.5) };
+              const safe = findNearestPassableLand(world, anchor.x, anchor.z, 12);
+              c.x = safe.x;
+              c.z = safe.z;
+              c.path = [];
+              c.pathIndex = 0;
+              c._posHist = [];
+              c._stuckDays = 0;
+              c.showStuckBubble = false;
+              c.state = 'IDLE';
+              c.destLabel = '立ち往生から皇城へ救出';
+              this.spawnFloatingText(safe.x, safe.z, '救出転送', '#6bd4ff');
+              this.ui?.showNotice(`【救出転送】${c.name || '住民'}が立ち往生のため皇城付近へ自動転送されました`);
+            }
+          }
 
           // Unemployment check: >=2 days no workplace -> "職場なし" bubble; >=4 days -> unemployed
           if (c.prof !== 'unemployed' && c.workBuildingId === -1 && !c.starterBuilder && !c.missionId) {
@@ -15443,10 +15923,17 @@
             }
           }
 
-          // Priority 2: Builder assignment (player only, approaches building perimeter without clipping)
+          // Priority 2: Builder assignment (player only, prioritizes contract assignedBuildId, approaches perimeter)
           if (!c.isForeign && c.prof === 'builder') {
-            const site = c.targetBuildingId !== -1 ? world.buildings[c.targetBuildingId] : null;
+            const assignedSite = (c.assignedBuildId >= 0) ? world.buildings[c.assignedBuildId] : null;
+            if (c.assignedBuildId >= 0 && (!assignedSite || assignedSite.state !== 'BUILDING')) {
+              c.assignedBuildId = -1;
+            }
+            const site = (assignedSite && assignedSite.state === 'BUILDING')
+              ? assignedSite
+              : (c.targetBuildingId !== -1 ? world.buildings[c.targetBuildingId] : null);
             if (site && site.state === 'BUILDING') {
+              c.targetBuildingId = site.id;
               c.destLabel = `${BUILDINGS[site.type].name}（普請現場）`;
               const app = this.getBuildingPerimeterApproach(site, c.x, c.z);
               const dist = Math.hypot(app.x - c.x, app.z - c.z);
@@ -18020,10 +18507,10 @@
         const hayMat = this.getHumMat('#cbb47a');
 
         // Helper closures for crisp voxel stepped rectangular Kawara roofs (zero diagonal cones!)
-        const addFlaredRoof = (rw, rd, ry, rh, mat) => {
+        const addFlaredRoof = (rw, rd, ry, rh, mat, rz = 0, rx = 0) => {
           const baseY = ry - rh * 0.44;
           const fascia = new THREE.Mesh(this.getCachedBoxGeo(rw * 1.02, 0.12, rd * 1.02), darkWoodMat);
-          fascia.position.y = baseY - 0.04;
+          fascia.position.set(rx, baseY - 0.04, rz);
           finGroup.add(fascia);
           const tierCount = 4;
           const tierH = (rh * 0.90) / tierCount;
@@ -18033,7 +18520,7 @@
             const sx = alongX ? rw * (1.10 - p * 0.52) : rw * (1.10 - p * 0.68);
             const sz = alongX ? rd * (1.10 - p * 0.68) : rd * (1.10 - p * 0.52);
             const tier = new THREE.Mesh(this.getCachedBoxGeo(Math.max(0.32, sx), tierH + 0.03, Math.max(0.32, sz)), mat);
-            tier.position.y = baseY + tierH * (ti + 0.5);
+            tier.position.set(rx, baseY + tierH * (ti + 0.5), rz);
             tier.castShadow = !this.isSoftwareGl;
             finGroup.add(tier);
           }
@@ -18043,11 +18530,11 @@
             this.getCachedBoxGeo(alongX ? ridgeLen : 0.24, 0.20, alongX ? 0.24 : ridgeLen),
             darkWoodMat
           );
-          ridge.position.y = topY + 0.08;
+          ridge.position.set(rx, topY + 0.08, rz);
           finGroup.add(ridge);
           for (const side of [-1, 1]) {
             const oni = new THREE.Mesh(this.getCachedBoxGeo(0.20, 0.28, 0.26), goldMat);
-            oni.position.set(alongX ? side * ridgeLen * 0.5 : 0, topY + 0.14, alongX ? 0 : side * ridgeLen * 0.5);
+            oni.position.set(rx + (alongX ? side * ridgeLen * 0.5 : 0), topY + 0.14, rz + (alongX ? 0 : side * ridgeLen * 0.5));
             finGroup.add(oni);
           }
         };
@@ -18264,6 +18751,53 @@
             bale.position.set(wSpan * 0.24, 0.62 + (bi === 2 ? 0.28 : 0), dSpan * 0.40 - (bi === 1 ? 0.34 : 0));
             finGroup.add(bale);
           }
+        } else if (b.type === 'mokuzaijo') {
+          // Lumber Mill: timber shed, stacked log piles & sawhorse
+          const shed = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.56, 1.45, dSpan * 0.58), timberMat);
+          shed.position.set(-wSpan * 0.16, 1.12, -dSpan * 0.08); shed.castShadow = !this.isSoftwareGl; finGroup.add(shed);
+          addFlaredRoof(wSpan * 0.66, dSpan * 0.70, 2.28, 0.95, kawaraMat, -dSpan * 0.08, -wSpan * 0.16);
+          const logGeo = this.getCachedCylinderGeo(0.20, 0.20, dSpan * 0.54, 6);
+          for (let li = 0; li < 4; li++) {
+            const lg = new THREE.Mesh(logGeo, m.log);
+            lg.rotation.x = Math.PI * 0.5;
+            const col = li < 2 ? li : (li - 2) + 0.5;
+            const row = li < 2 ? 0 : 1;
+            lg.position.set(wSpan * 0.22 + col * 0.42, 0.62 + row * 0.32, 0.18);
+            finGroup.add(lg);
+          }
+        } else if (b.type === 'isekijo') {
+          // Quarry Yard: stone crane shed, stepped granite blocks & chisel frame
+          const hut = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.52, 1.45, dSpan * 0.56), stoneMat);
+          hut.position.set(-wSpan * 0.18, 1.12, -dSpan * 0.08); hut.castShadow = !this.isSoftwareGl; finGroup.add(hut);
+          addFlaredRoof(wSpan * 0.62, dSpan * 0.68, 2.28, 0.92, slateMat, -dSpan * 0.08, -wSpan * 0.18);
+          for (let bi = 0; bi < 3; bi++) {
+            const blk = new THREE.Mesh(this.getCachedBoxGeo(0.75, 0.55 + (bi === 2 ? 0.2 : 0), 0.75), stoneMat);
+            blk.position.set(wSpan * 0.22 + (bi % 2) * 0.56, 0.68 + (bi === 2 ? 0.52 : 0), 0.24 - Math.floor(bi / 2) * 0.36);
+            finGroup.add(blk);
+          }
+        } else if (b.type === 'enden') {
+          // Coastal Salt Pan: shallow brine evaporation ponds framed by timber dikes + white salt mounds
+          const dike = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.94, 0.22, dSpan * 0.90), timberMat);
+          dike.position.set(0, 0.14, 0); finGroup.add(dike);
+          const brineMat = this.getHumMat('#88c8d8');
+          const saltMat = this.getHumMat('#f2efe6');
+          for (const px of [-wSpan * 0.22, wSpan * 0.22]) {
+            const pan = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.38, 0.12, dSpan * 0.70), brineMat);
+            pan.position.set(px, 0.24, 0); finGroup.add(pan);
+          }
+          for (const mx of [-wSpan * 0.22, wSpan * 0.22]) {
+            const mound = new THREE.Mesh(this.getCachedCylinderGeo(0.18, 0.52, 0.45, 6), saltMat);
+            mound.position.set(mx, 0.48, -dSpan * 0.16); finGroup.add(mound);
+          }
+        } else if (b.type === 'daisoko') {
+          // Great Storehouse: grand wide timber & plaster warehouse with twin doors & stone foundation
+          const base = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.88, 0.62, dSpan * 0.84), stoneMat);
+          base.position.set(0, 0.72, 0); finGroup.add(base);
+          const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.82, 2.05, dSpan * 0.78), plasterMat);
+          hall.position.set(0, 1.95, 0); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
+          const band = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.86, 0.22, dSpan * 0.82), darkWoodMat);
+          band.position.set(0, 2.85, 0); finGroup.add(band);
+          addFlaredRoof(wSpan * 0.94, dSpan * 0.92, 3.65, 1.48, kawaraMat);
         } else if (b.type === 'toshokan') {
           // Scholars' Library Pavilion: deep indigo-slate double eaves, vermilion reading colonnade & gold finial
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.78, 2.15, dSpan * 0.70), plasterMat);
@@ -18362,7 +18896,8 @@
           yard.position.y = 0.45; finGroup.add(yard);
           const hall = new THREE.Mesh(this.getCachedBoxGeo(wSpan * 0.56, 1.85, dSpan * 0.38), vermMat);
           hall.position.set(0, 1.35, -dSpan * 0.22); hall.castShadow = !this.isSoftwareGl; finGroup.add(hall);
-          addFlaredRoof(wSpan * 0.68, dSpan * 0.48, 2.85, 1.25, kawaraMat);
+          // No.36: Align barracks roof directly centered over the hall (-dSpan * 0.22)
+          addFlaredRoof(wSpan * 0.68, dSpan * 0.48, 2.85, 1.25, kawaraMat, -dSpan * 0.22);
           const pole = new THREE.Mesh(this.getCachedCylinderGeo(0.08, 0.08, 3.6, 5), stoneMat);
           pole.position.set(wSpan * 0.3, 2.2, dSpan * 0.25); finGroup.add(pole);
           const flag = new THREE.Mesh(this.getCachedBoxGeo(0.9, 1.2, 0.1), b.isForeign ? m.foreignHeishaFlag : vermMat);
@@ -18611,12 +19146,15 @@
           kyugoshisetsu: dSpan * 0.30,
           tenshokusho: dSpan * 0.36,
           shufukusho: dSpan * 0.36,
-          rougoku: dSpan * 0.39
+          rougoku: dSpan * 0.39,
+          mokuzaijo: dSpan * 0.22,
+          isekijo: dSpan * 0.22,
+          daisoko: dSpan * 0.39
         };
         const doorFrontZ = doorFrontZMap[b.type] !== undefined ? doorFrontZMap[b.type] : dSpan * 0.36;
 
-        // Visible wooden entry door + lintel flush on actual front wall (excluding ichiba/gates/suiden/yagura)
-        if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura' && b.type !== 'ichiba') {
+        // Visible wooden entry door + lintel flush on actual front wall (excluding ichiba/gates/suiden/yagura/enden)
+        if (!isGateType(b.type) && b.type !== 'suiden' && b.type !== 'yagura' && b.type !== 'ichiba' && b.type !== 'enden') {
           const doorW = Math.min(0.92, wSpan * 0.32);
           const doorH = 1.15;
           const doorFrame = new THREE.Mesh(this.getCachedBoxGeo(doorW + 0.16, doorH + 0.14, 0.10), this.getHumMat('#5e432d'));
@@ -19039,6 +19577,81 @@
           const g = new THREE.Group();
           const deckTopY = elevToWorldY(br.deckElev) + 0.24;
           const deckThick = 0.34;
+          if (br.axis === 'diag') {
+            const sxW = (br.startX + 0.5) * TILE_SIZE;
+            const szW = (br.startZ + 0.5) * TILE_SIZE;
+            const exW = (br.endX + 0.5) * TILE_SIZE;
+            const ezW = (br.endZ + 0.5) * TILE_SIZE;
+            const dxW = exW - sxW;
+            const dzW = ezW - szW;
+            const spanDist = Math.hypot(dxW, dzW);
+            const lenWorld = Math.max(TILE_SIZE * 2, spanDist + TILE_SIZE);
+            const widWorld = br.width * TILE_SIZE;
+            const mx = (sxW + exW) * 0.5;
+            const mz = (szW + ezW) * 0.5;
+            const yaw = -Math.atan2(dzW, dxW);
+
+            const dg = new THREE.Group();
+            dg.position.set(mx, 0, mz);
+            dg.rotation.y = yaw;
+
+            const deck = new THREE.Mesh(this.getCachedBoxGeo(lenWorld, deckThick, widWorld), deckMat);
+            deck.position.set(0, deckTopY - deckThick * 0.5, 0);
+            deck.receiveShadow = !this.isSoftwareGl;
+            deck.castShadow = !this.isSoftwareGl;
+            dg.add(deck);
+
+            // Aligned diagonal piers reaching actual ground below
+            const pierCount = Math.max(1, Math.floor(spanDist / (TILE_SIZE * 3)));
+            for (let pi = 1; pi <= pierCount; pi++) {
+              const t = pi / (pierCount + 1);
+              const lx = (t - 0.5) * spanDist;
+              const wx = sxW + dxW * t;
+              const wz = szW + dzW * t;
+              const gx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(wx / TILE_SIZE)));
+              const gz = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(wz / TILE_SIZE)));
+              const groundY = elevToWorldY(heights[gz * MAP_SIZE + gx]) - 0.5;
+              const pierH = Math.max(0.8, (deckTopY - deckThick) - groundY);
+              const pier = new THREE.Mesh(this.getCachedBoxGeo(0.58, pierH, 0.58), pierMat);
+              pier.position.set(lx, groundY + pierH * 0.5, 0);
+              pier.castShadow = !this.isSoftwareGl;
+              dg.add(pier);
+              const cap = new THREE.Mesh(this.getCachedBoxGeo(0.78, 0.24, Math.max(0.9, widWorld * 0.96)), pierMat);
+              cap.position.set(lx, deckTopY - deckThick - 0.12, 0);
+              dg.add(cap);
+            }
+
+            // Continuous rotated side railings, posts & finials
+            const railH = 0.76;
+            const edgeOffset = widWorld * 0.5 - 0.12;
+            const postSteps = Math.max(2, Math.round(lenWorld / TILE_SIZE));
+            for (const side of [-1, 1]) {
+              const rz = side * edgeOffset;
+              const topRail = new THREE.Mesh(this.getCachedBoxGeo(lenWorld, 0.14, 0.16), railMat);
+              topRail.position.set(0, deckTopY + railH, rz);
+              dg.add(topRail);
+              const midRail = new THREE.Mesh(this.getCachedBoxGeo(lenWorld, 0.10, 0.12), railMat);
+              midRail.position.set(0, deckTopY + railH * 0.5, rz);
+              dg.add(midRail);
+              for (let ps = 0; ps <= postSteps; ps++) {
+                const lx = -lenWorld * 0.5 + (ps / postSteps) * lenWorld;
+                const isMajor = ps === 0 || ps === postSteps || ps % 3 === 0;
+                const ph = isMajor ? railH + 0.26 : railH + 0.12;
+                const post = new THREE.Mesh(this.getCachedBoxGeo(isMajor ? 0.24 : 0.16, ph, isMajor ? 0.24 : 0.16), railMat);
+                post.position.set(lx, deckTopY + ph * 0.5, rz);
+                dg.add(post);
+                if (isMajor) {
+                  const finial = new THREE.Mesh(this.getCachedBoxGeo(0.28, 0.14, 0.28), capMat);
+                  finial.position.set(lx, deckTopY + ph + 0.06, rz);
+                  dg.add(finial);
+                }
+              }
+            }
+            g.add(dg);
+            this.bridgeGroup.add(g);
+            continue;
+          }
+
           const isX = br.axis === 'x';
           const lenWorld = br.length * TILE_SIZE;
           const widWorld = br.width * TILE_SIZE;
@@ -19378,14 +19991,21 @@
             ud.statusBubble.visible = false;
             hm.add(ud.statusBubble);
           }
-          if (!c.isForeign && c.isCongested && !c.incapacitated) {
+          if (!c.isForeign && c.showStuckBubble && !c.incapacitated) {
+            ud.statusBubble.material.map = this.getStatusBubbleTex('行動不能（立ち往生）', 'rgba(78,24,18,0.95)', '#ffd466');
+            ud.statusBubble.scale.set(2.45, 0.58, 1);
+            ud.statusBubble.visible = true;
+          } else if (!c.isForeign && c.isCongested && !c.incapacitated) {
             ud.statusBubble.material.map = this.getStatusBubbleTex('渋滞', 'rgba(70,22,18,0.92)', '#ffd268');
+            ud.statusBubble.scale.set(1.55, 0.54, 1);
             ud.statusBubble.visible = true;
           } else if (!c.isForeign && c.showNoWorkBubble && !c.incapacitated) {
             ud.statusBubble.material.map = this.getStatusBubbleTex('職場なし', 'rgba(30,28,24,0.92)', '#ff9e42');
+            ud.statusBubble.scale.set(1.55, 0.54, 1);
             ud.statusBubble.visible = true;
           } else if (!c.isForeign && c.incapacitated) {
             ud.statusBubble.material.map = this.getStatusBubbleTex('行動不能', 'rgba(60,18,16,0.92)', '#ff6e60');
+            ud.statusBubble.scale.set(1.55, 0.54, 1);
             ud.statusBubble.visible = true;
           } else {
             ud.statusBubble.visible = false;
@@ -21211,11 +21831,22 @@
       hudFood: document.getElementById('hudFood'),
       hudFoodCap: document.getElementById('hudFoodCap'),
       hudFoodRate: document.getElementById('hudFoodRate'),
+      hudWood: document.getElementById('hudWood'),
+      hudWoodCap: document.getElementById('hudWoodCap'),
+      hudWoodRate: document.getElementById('hudWoodRate'),
+      hudStone: document.getElementById('hudStone'),
+      hudStoneCap: document.getElementById('hudStoneCap'),
+      hudStoneRate: document.getElementById('hudStoneRate'),
+      btnResourceList: document.getElementById('btnResourceList'),
+      resourcePopup: document.getElementById('resourcePopup'),
+      btnCloseResourcePopup: document.getElementById('btnCloseResourcePopup'),
+      resPopupSalt: document.getElementById('resPopupSalt'),
+      resPopupWood: document.getElementById('resPopupWood'),
+      resPopupStone: document.getElementById('resPopupStone'),
+      resPopupFood: document.getElementById('resPopupFood'),
       hudPop: document.getElementById('hudPop'),
       hudPopCap: document.getElementById('hudPopCap'),
       hudMorale: document.getElementById('hudMorale'),
-      hudTroops: document.getElementById('hudTroops'),
-      hudConstructing: document.getElementById('hudConstructing'),
       btnGoldBreakdown: document.getElementById('btnGoldBreakdown'),
       btnFoodBreakdown: document.getElementById('btnFoodBreakdown'),
       goldPopup: document.getElementById('goldPopup'),
@@ -22067,6 +22698,43 @@
         ctx.fillRect(cx - 22 * scale, cy - 10 * scale, 44 * scale, 20 * scale);
         ctx.fillStyle = '#628a4f';
         for (let i = -16; i <= 14; i += 8) ctx.fillRect(cx + i * scale, cy - 6 * scale, 4 * scale, 12 * scale);
+      } else if (def.id === 'mokuzaijo') {
+        ctx.fillStyle = '#6d4c32';
+        ctx.fillRect(cx - 22 * scale, cy - 16 * scale, 22 * scale, 16 * scale);
+        ctx.fillStyle = '#3a414d';
+        ctx.fillRect(cx - 24 * scale, cy - 22 * scale, 26 * scale, 6 * scale);
+        ctx.fillStyle = '#8b623d';
+        ctx.fillRect(cx + 4 * scale, cy - 6 * scale, 16 * scale, 5 * scale);
+        ctx.fillRect(cx + 6 * scale, cy - 11 * scale, 12 * scale, 5 * scale);
+      } else if (def.id === 'isekijo') {
+        ctx.fillStyle = '#7e7a72';
+        ctx.fillRect(cx - 22 * scale, cy - 16 * scale, 22 * scale, 16 * scale);
+        ctx.fillStyle = '#3a414d';
+        ctx.fillRect(cx - 24 * scale, cy - 22 * scale, 26 * scale, 6 * scale);
+        ctx.fillStyle = '#a8a298';
+        ctx.fillRect(cx + 4 * scale, cy - 8 * scale, 9 * scale, 8 * scale);
+        ctx.fillRect(cx + 12 * scale, cy - 13 * scale, 9 * scale, 13 * scale);
+      } else if (def.id === 'enden') {
+        ctx.fillStyle = '#7a5c3f';
+        ctx.fillRect(cx - 24 * scale, cy - 8 * scale, 48 * scale, 16 * scale);
+        ctx.fillStyle = '#7ec4d6';
+        ctx.fillRect(cx - 21 * scale, cy - 5 * scale, 19 * scale, 10 * scale);
+        ctx.fillRect(cx + 2 * scale, cy - 5 * scale, 19 * scale, 10 * scale);
+        ctx.fillStyle = '#f2efe6';
+        ctx.fillRect(cx - 14 * scale, cy - 9 * scale, 7 * scale, 5 * scale);
+        ctx.fillRect(cx + 8 * scale, cy - 9 * scale, 7 * scale, 5 * scale);
+      } else if (def.id === 'daisoko') {
+        ctx.fillStyle = '#7c7468';
+        ctx.fillRect(cx - 24 * scale, cy - 6 * scale, 48 * scale, 8 * scale);
+        ctx.fillStyle = '#d4cbb8';
+        ctx.fillRect(cx - 22 * scale, cy - 24 * scale, 44 * scale, 18 * scale);
+        ctx.fillStyle = '#3a414d';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 38 * scale);
+        ctx.lineTo(cx + 28 * scale, cy - 22 * scale);
+        ctx.lineTo(cx - 28 * scale, cy - 22 * scale);
+        ctx.closePath();
+        ctx.fill();
       } else if (def.id === 'ichiba') {
         ctx.fillStyle = '#8b7f6b';
         ctx.fillRect(cx - 34 * scale, cy - 8 * scale, 68 * scale, 18 * scale);
@@ -22301,7 +22969,7 @@
         card.innerHTML = `
           <canvas class="b-thumb" width="84" height="60"></canvas>
           <div class="b-name">${b.name}</div>
-          <div class="b-meta tabular">${isLocked ? lockLabel : `${b.w}×${b.h} · 銭${b.cost}`}</div>
+          <div class="b-meta tabular">${isLocked ? lockLabel : `${b.w}×${b.h} · ${formatResourceCost(b.cost, b.woodCost, b.stoneCost)}`}</div>
         `;
         renderBuildingCardPreview(card.querySelector('canvas'), b);
         card.addEventListener('click', () => {
@@ -22326,13 +22994,19 @@
       const eff = [];
       if (b.goldDay) eff.push(`銭 ${b.goldDay > 0 ? '+' : ''}${b.goldDay}/日`);
       if (b.foodDay) eff.push(`兵糧 ${b.foodDay > 0 ? '+' : ''}${b.foodDay}/日`);
+      if (b.woodDay) eff.push(`木材 +${b.woodDay}/日`);
+      if (b.stoneDay) eff.push(`石材 +${b.stoneDay}/日`);
+      if (b.saltDay) eff.push(`塩 +${b.saltDay}/日`);
       if (b.foodCap) eff.push(`兵糧貯蔵 +${b.foodCap}`);
+      if (b.woodCap) eff.push(`木材貯蔵 +${b.woodCap}`);
+      if (b.stoneCap) eff.push(`石材貯蔵 +${b.stoneCap}`);
+      if (b.saltCap) eff.push(`塩貯蔵 +${b.saltCap}`);
       if (b.popCap) eff.push(`人口上限 +${b.popCap}`);
       if ((b.moraleBonus || 0) < 0) eff.push(`民意 ${b.moraleBonus}`);
       if (b.troopCap) eff.push(`兵力上限 +${b.troopCap}`);
 
       dom.detailStats.innerHTML = `
-        <div class="stat-pair"><span>建設費用</span><span>銭 ${b.cost}</span></div>
+        <div class="stat-pair"><span>建設費用</span><span>${formatResourceCost(b.cost, b.woodCost, b.stoneCost)}</span></div>
         <div class="stat-pair"><span>占有面積</span><span>${b.w}×${b.h} マス</span></div>
         <div class="stat-pair"><span>工期・大工</span><span>${b.days > 0 ? `${b.days.toFixed(1)}日 · 大工${b.builders}人` : '即時敷設'}</span></div>
         <div class="stat-pair"><span>効果</span><span>${eff.join(' / ') || '通行・防衛'}</span></div>
@@ -22378,8 +23052,8 @@
           <h3>経済・兵站収支</h3>
           <div class="report-row"><span>国庫（銭）</span><span>${world.resources.gold} (${rates.goldDay >= 0 ? '+' : ''}${rates.goldDay}/日)</span></div>
           <div class="report-row"><span>兵糧備蓄 / 上限</span><span>${world.resources.food} / ${world.resources.foodCap} (${rates.foodDay >= 0 ? '+' : ''}${rates.foodDay}/日)</span></div>
-          <div class="report-row"><span>建築中件数</span><span>${rates.constructing} 件</span></div>
-          <div class="report-row"><span>自領施設数</span><span>${playerBldgCount} 棟</span></div>
+          <div class="report-row"><span>木材・石材・塩</span><span>木${world.resources.wood ?? 0} (${rates.woodDay >= 0 ? '+' : ''}${rates.woodDay}) · 石${world.resources.stone ?? 0} (${rates.stoneDay >= 0 ? '+' : ''}${rates.stoneDay}) · 塩${world.resources.salt ?? 0} (${rates.saltDay >= 0 ? '+' : ''}${rates.saltDay})</span></div>
+          <div class="report-row"><span>建築中 / 自領施設</span><span>${rates.constructing} 件 / ${playerBldgCount} 棟</span></div>
         </div>
         <div class="report-box">
           <h3>人口・民意</h3>
@@ -22695,9 +23369,12 @@
     function openDemolishConfirm(res) {
       uiState.pendingDemolishId = res.buildingId;
       dom.demolishTargetName.textContent = res.name;
-      dom.demolishRefundInfo.textContent = `銭 +${res.refund}`;
+      const refParts = [`銭 +${res.refund}`];
+      if (res.woodRefund > 0) refParts.push(`木 +${res.woodRefund}`);
+      if (res.stoneRefund > 0) refParts.push(`石 +${res.stoneRefund}`);
+      dom.demolishRefundInfo.textContent = refParts.join(' · ');
       dom.demolishWarnText.textContent = res.state === 'BUILDING'
-        ? `普請工事中の「${res.name}」を取り壊しますか？ 投資費用の一部（銭 ${res.refund}）のみ回収されます。`
+        ? `普請工事中の「${res.name}」を取り壊しますか？ 投資資材の一部（${refParts.join('・')}）のみ回収されます。`
         : `稼働中の重要施設「${res.name}」を本当に撤去（解体）しますか？ 撤去すると元に戻すことはできません。`;
       dom.demolishModal.classList.remove('hidden');
     }
@@ -22882,7 +23559,7 @@
 
       const w = econ.wages;
       dom.domWageSummary.textContent =
-        `農民 ${w.farmer}銭 · 大工 ${w.builder}銭 · 兵士 ${w.soldier}銭 · 商人 ${w.merchant}銭 · 役人 ${w.official}銭 ／ 合計支払見込 ${sim.getWageBillPerDay()}銭/日`;
+        `農民 ${w.farmer}銭 · 職人 ${w.artisan ?? 21}銭 · 兵士 ${w.soldier}銭 · 商人 ${w.merchant}銭 · 役人 ${w.official}銭 · 大工 請負${BUILDER_CONTRACT_FEE}銭/件 ／ 日給合計 ${sim.getWageBillPerDay()}銭/日`;
 
       document.querySelectorAll('.domestic-tabs .subcat-btn[data-domtab]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.domtab === uiState.activeDomTab);
@@ -22923,12 +23600,29 @@
       dom.hudFoodRate.textContent = `${r.foodRate >= 0 ? '+' : ''}${r.foodRate}/日`;
       dom.hudFoodRate.className = r.foodRate >= 0 ? 'm-pos' : 'm-neg';
 
+      if (dom.hudWood) dom.hudWood.textContent = r.wood ?? 0;
+      if (dom.hudWoodCap) dom.hudWoodCap.textContent = `/ ${r.woodCap ?? 200}`;
+      if (dom.hudWoodRate) {
+        const wr = r.woodRate ?? 0;
+        dom.hudWoodRate.textContent = `${wr >= 0 ? '+' : ''}${wr}/日`;
+        dom.hudWoodRate.className = wr >= 0 ? 'm-pos' : 'm-neg';
+      }
+      if (dom.hudStone) dom.hudStone.textContent = r.stone ?? 0;
+      if (dom.hudStoneCap) dom.hudStoneCap.textContent = `/ ${r.stoneCap ?? 150}`;
+      if (dom.hudStoneRate) {
+        const sr = r.stoneRate ?? 0;
+        dom.hudStoneRate.textContent = `${sr >= 0 ? '+' : ''}${sr}/日`;
+        dom.hudStoneRate.className = sr >= 0 ? 'm-pos' : 'm-neg';
+      }
+      if (dom.resPopupSalt) dom.resPopupSalt.textContent = `${r.salt ?? 0} / ${r.saltCap ?? 100} (${(r.saltRate ?? 0) >= 0 ? '+' : ''}${r.saltRate ?? 0}/日)`;
+      if (dom.resPopupWood) dom.resPopupWood.textContent = `${r.wood ?? 0} / ${r.woodCap ?? 200} (${(r.woodRate ?? 0) >= 0 ? '+' : ''}${r.woodRate ?? 0}/日)`;
+      if (dom.resPopupStone) dom.resPopupStone.textContent = `${r.stone ?? 0} / ${r.stoneCap ?? 150} (${(r.stoneRate ?? 0) >= 0 ? '+' : ''}${r.stoneRate ?? 0}/日)`;
+      if (dom.resPopupFood) dom.resPopupFood.textContent = `${r.food} / ${r.foodCap} (${r.foodRate >= 0 ? '+' : ''}${r.foodRate}/日)`;
+
       const playerPop = sim.getPlayerPopCount();
       dom.hudPop.textContent = playerPop;
       dom.hudPopCap.textContent = `/ ${r.popCap}`;
       dom.hudMorale.textContent = `${r.morale}%`;
-      dom.hudTroops.textContent = r.troops;
-      dom.hudConstructing.textContent = `${world.buildings.filter((b) => !b.isForeign && b.state === 'BUILDING').length}件`;
 
       const counts = { builder: 0, soldier: 0, official: 0, merchant: 0, farmer: 0, artisan: 0, unemployed: 0 };
       for (const c of world.citizens) {
@@ -23020,11 +23714,12 @@
         } else {
           dom.btnRotateBuilding.style.display = 'inline-block';
           if (uiState.stagedBuilding) {
-            dom.placementText.textContent = `仮置き中: ${def.name} (${sz.w}×${sz.h}) · 銭${def.cost} (再クリックで取消)`;
+            const costLbl = formatResourceCost(def.cost, def.woodCost, def.stoneCost);
+            dom.placementText.textContent = `仮置き中: ${def.name} (${sz.w}×${sz.h}) · ${costLbl} (再クリックで取消)`;
             dom.btnCommitStaging.style.display = 'inline-block';
-            dom.btnCommitStaging.textContent = `決定 (銭${def.cost})`;
+            dom.btnCommitStaging.textContent = `決定 (${costLbl})`;
             dom.btnTouchCommit.style.display = 'inline-flex';
-            dom.btnTouchCommit.textContent = `決定(銭${def.cost})`;
+            dom.btnTouchCommit.textContent = `決定(${costLbl})`;
           } else {
             dom.placementText.textContent = `設置準備: ${def.name} (${sz.w}×${sz.h}) · 平坦な土地に仮置き`;
             dom.btnCommitStaging.style.display = 'none';
@@ -23384,12 +24079,18 @@
                       ? (bLv === 1 ? '石造塔化・視界18.3・弓攻撃15解禁' : '高層塔化・視界30.6・弓攻撃30強化')
                       : `耐久度・効果量が向上（Lv.${spec.nextLv}）`;
                   }
-                  if (dom.inspUpgradeCost) dom.inspUpgradeCost.textContent = `銭 ${spec.cost}`;
+                  if (dom.inspUpgradeCost) dom.inspUpgradeCost.textContent = formatResourceCost(spec.cost, spec.woodCost, spec.stoneCost);
                   if (dom.inspUpgradeDaysBuilders) dom.inspUpgradeDaysBuilders.textContent = `${spec.days.toFixed(1)}日 / 大工${spec.builders}人`;
                   if (dom.btnUpgradeBuilding) {
-                    const canAfford = (world.cheats?.infiniteGold) || world.resources.gold >= spec.cost;
+                    const infG = Boolean(world.cheats?.infiniteGold);
+                    const hasGold = infG || world.resources.gold >= spec.cost;
+                    const hasWood = infG || (world.resources.wood ?? 0) >= spec.woodCost;
+                    const hasStone = infG || (world.resources.stone ?? 0) >= spec.stoneCost;
+                    const canAfford = hasGold && hasWood && hasStone;
                     dom.btnUpgradeBuilding.disabled = !canAfford;
-                    dom.btnUpgradeBuilding.textContent = canAfford ? `Lv.${spec.nextLv}へ改築する` : '資金不足';
+                    dom.btnUpgradeBuilding.textContent = canAfford
+                      ? `Lv.${spec.nextLv}へ改築する`
+                      : (!hasGold ? '資金不足' : !hasWood ? '木材不足' : '石材不足');
                   }
                 } else if (!b.isForeign && def.maxLevel && bLv >= def.maxLevel) {
                   dom.inspUpgradePanel.style.display = 'flex';
@@ -23429,7 +24130,7 @@
               if (!b.isForeign && b.type === 'kanjosho') {
                 dom.inspKanjoshoPanel.style.display = 'flex';
                 const wKey = `kanjosho_${b.id}`;
-                const wageProfs = ['farmer', 'builder', 'soldier', 'merchant', 'official'];
+                const wageProfs = ['farmer', 'artisan', 'soldier', 'merchant', 'official'];
                 if (uiState.inspWageKey !== wKey) {
                   uiState.inspWageKey = wKey;
                   dom.wageControlList.innerHTML = '';
@@ -23440,7 +24141,7 @@
                       <span>${PROFESSIONS[pid].name}</span>
                       <div class="wage-controls">
                         <button type="button" class="btn-sumi" data-wage-prof="${pid}" data-delta="-2">-2</button>
-                        <strong class="wage-cur" data-wage-val="${pid}" style="min-width:44px;text-align:center;color:var(--gold);">${world.economy.wages[pid]}銭</strong>
+                        <strong class="wage-cur" data-wage-val="${pid}" style="min-width:44px;text-align:center;color:var(--gold);">${world.economy.wages[pid] ?? DEFAULT_WAGES[pid]}銭</strong>
                         <button type="button" class="btn-sumi" data-wage-prof="${pid}" data-delta="2">+2</button>
                       </div>
                     `;
@@ -23449,7 +24150,7 @@
                         audio.playClack();
                         const pKey = btn.dataset.wageProf;
                         const delta = Number(btn.dataset.delta);
-                        world.economy.wages[pKey] = Math.max(0, Math.min(200, (world.economy.wages[pKey] || 0) + delta));
+                        world.economy.wages[pKey] = Math.max(0, Math.min(200, (world.economy.wages[pKey] ?? DEFAULT_WAGES[pKey] ?? 0) + delta));
                         sim.rebalanceProfessions();
                         sim.computeRates();
                         sim.recomputeAllCitizensSatisfaction();
@@ -23459,10 +24160,14 @@
                     });
                     dom.wageControlList.appendChild(row);
                   }
+                  const builderRow = document.createElement('div');
+                  builderRow.className = 'wage-row';
+                  builderRow.innerHTML = `<span>${PROFESSIONS.builder.name}（請負制）</span><strong style="color:var(--gold);font-size:11px;">請負 ${BUILDER_CONTRACT_FEE}銭/件（着工時払）</strong>`;
+                  dom.wageControlList.appendChild(builderRow);
                 }
                 for (const pid of wageProfs) {
                   const valEl = dom.wageControlList.querySelector(`[data-wage-val="${pid}"]`);
-                  if (valEl) valEl.textContent = `${world.economy.wages[pid]}銭`;
+                  if (valEl) valEl.textContent = `${world.economy.wages[pid] ?? DEFAULT_WAGES[pid]}銭`;
                 }
               }
 
@@ -24242,6 +24947,7 @@
           rc.hp = rc.hp ?? ((rc.combat && rc.combat.hp !== undefined) ? rc.combat.hp : rc.maxHp);
         }
         if (rc.homeHealAccumMins === undefined) rc.homeHealAccumMins = 0;
+        if (rc.assignedBuildId === undefined) rc.assignedBuildId = -1;
         return rc;
       });
 
@@ -24273,6 +24979,7 @@
         slope: terrain.slope,
         buildable: terrain.buildable,
         waterAptitude: terrain.waterAptitude,
+        seaDist: terrain.seaDist,
         infra,
         bridges: restoredBridges,
         nextBridgeId: st.nextBridgeId || (restoredBridges.length + 1),
@@ -24337,6 +25044,7 @@
           { lastSettlementDay: 0, lastWagePayDay: 0, lastTaxCollectDay: 0 },
           clonePlain(st.economy || {}),
           {
+            wages: Object.assign({ ...DEFAULT_WAGES }, clonePlain(st.economy?.wages || {}), { builder: 0 }),
             lastWagePayDay: (st.economy && st.economy.lastWagePayDay !== undefined) ? st.economy.lastWagePayDay : ((st.economy && st.economy.lastSettlementDay) || 0),
             lastTaxCollectDay: (st.economy && st.economy.lastTaxCollectDay !== undefined) ? st.economy.lastTaxCollectDay : ((st.economy && st.economy.lastSettlementDay) || 0)
           }
@@ -24344,7 +25052,10 @@
         floatingTexts: [],
         nextFloatId: st.nextFloatId || 1,
         diplomacy: clonePlain(st.diplomacy || { missions: [], nextMissionId: 1, activeNegotiation: null, selectedNationId: -1 }),
-        resources: clonePlain(st.resources),
+        resources: Object.assign(
+          { wood: 200, woodCap: 200, woodRate: 0, stone: 150, stoneCap: 150, stoneRate: 0, salt: 0, saltCap: 100, saltRate: 0 },
+          clonePlain(st.resources)
+        ),
         fogOfWar,
         exploredFogMemory,
         fogTexData,
@@ -25862,6 +26573,21 @@
       dom.jobPopup.classList.toggle('visible', willOpen);
     });
     dom.btnCloseJobs.addEventListener('click', () => dom.jobPopup.classList.remove('visible'));
+
+    if (dom.btnResourceList && dom.resourcePopup) {
+      dom.btnResourceList.addEventListener('click', () => {
+        audio.unlockAndStart();
+        audio.playClack();
+        const willOpen = !dom.resourcePopup.classList.contains('visible');
+        dom.jobPopup.classList.remove('visible');
+        dom.goldPopup.classList.remove('visible');
+        dom.foodPopup.classList.remove('visible');
+        dom.resourcePopup.classList.toggle('visible', willOpen);
+      });
+    }
+    if (dom.btnCloseResourcePopup && dom.resourcePopup) {
+      dom.btnCloseResourcePopup.addEventListener('click', () => dom.resourcePopup.classList.remove('visible'));
+    }
 
     // Domestic Policy & Taxation Modal Listeners
     dom.btnCloseDomestic.addEventListener('click', () => dom.domesticModal.classList.add('hidden'));
